@@ -12,4 +12,5 @@ public class ProfileVO {
     private String realName;
     private String roleCode;
     private List<FavoriteEventVO> favorites;
+    private List<NewsBriefVO> recommendedNews;
 }

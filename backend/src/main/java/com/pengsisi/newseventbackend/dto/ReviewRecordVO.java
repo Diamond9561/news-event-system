@@ -10,6 +10,7 @@ public class ReviewRecordVO {
 
     private Long id;
     private Long newsId;
+    private String newsTitle;
     private Long reviewerId;
     private String reviewerName;
     private String action;

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.common.BizException;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.dto.ReviewRecordVO;
+import com.pengsisi.newseventbackend.dto.ReviewStatsVO;
 import com.pengsisi.newseventbackend.entity.News;
 import com.pengsisi.newseventbackend.entity.ReviewRecord;
 import com.pengsisi.newseventbackend.entity.SysUser;
@@ -101,6 +102,61 @@ public class ReviewService {
                 comment != null && !comment.isBlank() ? comment : "新闻下线");
     }
 
+    public ReviewStatsVO stats(Long reviewerId) {
+        ReviewStatsVO vo = new ReviewStatsVO();
+        vo.setPendingCount(newsMapper.selectCount(
+                new LambdaQueryWrapper<News>().eq(News::getStatus, "pending")
+        ));
+        vo.setPublishedCount(newsMapper.selectCount(
+                new LambdaQueryWrapper<News>().eq(News::getStatus, "published")
+        ));
+        vo.setMyApproveCount(countMyAction(reviewerId, "approve"));
+        vo.setMyRejectCount(countMyAction(reviewerId, "reject"));
+        vo.setMyOfflineCount(countMyAction(reviewerId, "offline"));
+        vo.setMyTotalCount(vo.getMyApproveCount() + vo.getMyRejectCount() + vo.getMyOfflineCount());
+        return vo;
+    }
+
+    private Long countMyAction(Long reviewerId, String action) {
+        return reviewRecordMapper.selectCount(
+                new LambdaQueryWrapper<ReviewRecord>()
+                        .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .eq(ReviewRecord::getAction, action)
+        );
+    }
+
+    public List<ReviewRecordVO> myRecords(Long reviewerId) {
+        List<ReviewRecord> records = reviewRecordMapper.selectList(
+                new LambdaQueryWrapper<ReviewRecord>()
+                        .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .orderByDesc(ReviewRecord::getCreateTime)
+                        .orderByDesc(ReviewRecord::getId)
+        );
+        if (records.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> newsIds = records.stream().map(ReviewRecord::getNewsId).distinct().toList();
+        Map<Long, News> newsMap = newsMapper.selectBatchIds(newsIds).stream()
+                .collect(Collectors.toMap(News::getId, Function.identity()));
+        SysUser reviewer = sysUserMapper.selectById(reviewerId);
+        String reviewerName = reviewer != null
+                ? (reviewer.getRealName() != null ? reviewer.getRealName() : reviewer.getUsername())
+                : null;
+        return records.stream().map(record -> {
+            ReviewRecordVO vo = new ReviewRecordVO();
+            vo.setId(record.getId());
+            vo.setNewsId(record.getNewsId());
+            News news = newsMap.get(record.getNewsId());
+            vo.setNewsTitle(news != null ? news.getTitle() : null);
+            vo.setReviewerId(record.getReviewerId());
+            vo.setReviewerName(reviewerName);
+            vo.setAction(record.getAction());
+            vo.setComment(record.getComment());
+            vo.setCreateTime(record.getCreateTime());
+            return vo;
+        }).toList();
+    }
+
     public List<ReviewRecordVO> records(Long newsId, Long currentUserId, String roleCode) {
         News news = newsMapper.selectById(newsId);
         if (news == null) {
@@ -136,6 +192,7 @@ public class ReviewService {
             ReviewRecordVO vo = new ReviewRecordVO();
             vo.setId(record.getId());
             vo.setNewsId(record.getNewsId());
+            vo.setNewsTitle(news.getTitle());
             vo.setReviewerId(record.getReviewerId());
             SysUser user = userMap.get(record.getReviewerId());
             vo.setReviewerName(user != null ? (user.getRealName() != null ? user.getRealName() : user.getUsername()) : null);

@@ -19,4 +19,5 @@ public class EventBriefVO {
     private String focusLevel;
     private String status;
     private String latestProgress;
+    private String coverImage;
 }

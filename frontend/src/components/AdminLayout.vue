@@ -14,6 +14,10 @@
         active-text-color="#ffffff"
         router
       >
+        <el-menu-item v-if="hasRole(['EDITOR'])" index="/admin/editor">
+          采编工作台
+        </el-menu-item>
+
         <el-menu-item v-if="hasRole(['EDITOR'])" index="/admin/news">
           新闻管理
         </el-menu-item>
@@ -23,7 +27,11 @@
         </el-menu-item>
 
         <el-menu-item v-if="hasRole(['REVIEWER'])" index="/admin/review">
-          审核台
+          审核工作台
+        </el-menu-item>
+
+        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/dashboard">
+          系统概览
         </el-menu-item>
 
         <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/users">
@@ -38,12 +46,16 @@
           标签管理
         </el-menu-item>
 
+        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/categories">
+          分类管理
+        </el-menu-item>
+
         <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/logs">
           操作日志
         </el-menu-item>
 
         <el-menu-item v-if="hasRole(['ANALYST'])" index="/admin/analytics">
-          研判统计
+          研判工作台
         </el-menu-item>
       </el-menu>
 
@@ -87,14 +99,17 @@ const userStore = useUserStore()
 const activeMenu = computed(() => route.path)
 
 const titleMap = {
+  '/admin/editor': '采编工作台',
   '/admin/news': '新闻管理',
-  '/admin/review': '审核台',
+  '/admin/review': '审核工作台',
   '/admin/events': '事件管理',
+  '/admin/dashboard': '系统概览',
   '/admin/sources': '信源管理',
   '/admin/tags': '标签管理',
+  '/admin/categories': '分类管理',
   '/admin/users': '用户管理',
   '/admin/logs': '操作日志',
-  '/admin/analytics': '研判统计',
+  '/admin/analytics': '研判工作台',
 }
 
 const pageTitle = computed(() => titleMap[route.path] || '后台管理')

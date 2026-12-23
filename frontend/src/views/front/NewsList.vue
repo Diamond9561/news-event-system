@@ -25,6 +25,16 @@
             @keyup.enter="handleSearch"
           />
         </el-form-item>
+        <el-form-item label="分类">
+          <el-select v-model="query.categoryId" clearable placeholder="全部分类" style="width: 140px">
+            <el-option
+              v-for="item in categoryStore.categories"
+              :key="item.id"
+              :label="item.categoryName"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="标签">
           <el-select v-model="query.tagId" clearable placeholder="全部标签" style="width: 150px">
             <el-option
@@ -58,6 +68,7 @@
         </el-form-item>
         <el-form-item label="排序">
           <el-select v-model="query.sort" style="width: 140px">
+            <el-option label="中国主题优先" value="china" />
             <el-option label="最新发布" value="latest" />
             <el-option label="最早发布" value="oldest" />
           </el-select>
@@ -103,6 +114,7 @@
         <p class="news-summary">{{ item.summary || '暂无摘要' }}</p>
 
         <div class="news-meta">
+          <span v-if="item.categoryName">分类：{{ item.categoryName }}</span>
           <span>信源：{{ item.sourceName || '-' }}</span>
           <span>地区：{{ item.region || '-' }}</span>
           <span v-if="item.eventName">关联事件：{{ item.eventName }}</span>
@@ -145,8 +157,10 @@ import FrontLayout from '@/components/FrontLayout.vue'
 import { getNewsPage } from '@/api/news'
 import { getTagList } from '@/api/tag'
 import { getSourceList } from '@/api/source'
+import { useCategoryStore } from '@/stores/category'
 
 const route = useRoute()
+const categoryStore = useCategoryStore()
 const router = useRouter()
 
 const loading = ref(false)
@@ -161,10 +175,11 @@ const query = reactive({
   pageSize: 10,
   keyword: '',
   region: '',
+  categoryId: '',
   tagId: '',
   sourceId: '',
   dateRange: [],
-  sort: 'latest',
+  sort: 'china',
 })
 
 const statusMap = {
@@ -186,7 +201,11 @@ function formatTime(value) {
 
 async function fetchOptions() {
   try {
-    const [tagRes, sourceRes] = await Promise.all([getTagList(), getSourceList()])
+    const [tagRes, sourceRes] = await Promise.all([
+      getTagList(),
+      getSourceList(),
+      categoryStore.fetchCategories(),
+    ])
     tags.value = tagRes.result || []
     sources.value = sourceRes.result || []
   } catch (e) {
@@ -204,6 +223,7 @@ async function fetchList() {
       pageSize: query.pageSize,
       keyword: query.keyword.trim() || undefined,
       region: query.region.trim() || undefined,
+      categoryId: query.categoryId === '' ? undefined : query.categoryId,
       tagId: query.tagId === '' ? undefined : query.tagId,
       sourceId: query.sourceId === '' ? undefined : query.sourceId,
       startDate: query.dateRange?.[0] || undefined,
@@ -230,15 +250,21 @@ function handleSearch() {
 function handleReset() {
   query.keyword = ''
   query.region = ''
+  query.categoryId = ''
   query.tagId = ''
   query.sourceId = ''
   query.dateRange = []
-  query.sort = 'latest'
+  query.sort = 'china'
   query.pageNum = 1
   fetchList()
 }
 
 function applyRouteQuery() {
+  const rawCategoryId = route.query.categoryId
+  if (rawCategoryId !== undefined && rawCategoryId !== '') {
+    const parsed = Number(rawCategoryId)
+    if (Number.isFinite(parsed)) query.categoryId = parsed
+  }
   const rawTagId = route.query.tagId
   if (rawTagId !== undefined && rawTagId !== '') {
     const parsed = Number(rawTagId)

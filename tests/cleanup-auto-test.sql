@@ -17,3 +17,8 @@ WHERE n.source_url LIKE 'https://auto-test.local/%';
 
 DELETE FROM news
 WHERE source_url LIKE 'https://auto-test.local/%';
+
+-- 清理自动化测试临时创建且未被引用的分类
+DELETE FROM news_category
+WHERE category_code LIKE 'auto_test_cat_%'
+  AND id NOT IN (SELECT category_id FROM news WHERE category_id IS NOT NULL);

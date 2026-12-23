@@ -18,6 +18,19 @@ public class NewsSaveRequest {
 
     private String keyPoints;
 
+    private String content;
+
+    private String coverImage;
+
+    private String contentImage;
+
+    private String imageCaption;
+
+    private String imageCredit;
+
+    @NotNull(message = "分类不能为空")
+    private Long categoryId;
+
     @NotNull(message = "信源不能为空")
     private Long sourceId;
 

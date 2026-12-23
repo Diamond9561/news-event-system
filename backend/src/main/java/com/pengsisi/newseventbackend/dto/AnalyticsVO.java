@@ -11,6 +11,7 @@ public class AnalyticsVO {
     private Long eventTotal;
     private Long pendingCount;
     private List<StatCountVO> regionStats;
+    private List<StatCountVO> categoryStats;
     private List<StatCountVO> eventTypeStats;
     private List<NewsTrendVO> publishTrend;
     private List<StatCountVO> sourceTrustStats;

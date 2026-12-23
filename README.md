@@ -1,12 +1,18 @@
-# 国际新闻事件管理系统
+# 国际新闻事件管理系统（v1.2）
 
-基于 Spring Boot 3 + MyBatis-Plus + MySQL + Vue 3 + Element Plus 的国际新闻事件管理系统，包含前台浏览端和后台管理端。项目用于课程演示，重点展示新闻、事件、信源、标签、审核、研判统计和角色权限的完整闭环。
+基于 Spring Boot 3 + MyBatis-Plus + MySQL + Vue 3 + Element Plus + ECharts 的国际新闻事件管理系统，用于课程项目演示。系统以**中国主题为主、国际主题为辅**，覆盖新闻采编、审核发布、事件追踪、分类管理、批量导入、研判统计和角色工作台。
 
-- 前台：首页数据概览、最新新闻、高度关注事件、热门标签、新闻多维筛选、事件详情、新闻详情、注册登录、事件收藏、个人中心。
-- 后台：新闻编辑、事件管理、审核发布、用户管理、信源管理、标签管理、操作日志、ECharts 研判统计和 CSV 研判简报导出。
-- 认证与权限：MD5 密码摘要 + JWT + HandlerInterceptor，不使用 Spring Security、Redis 等手册外技术。
+> 说明：仓库中的 `国际新闻事件管理系统-项目完成情况汇总.docx` 是阶段性汇总记录，不是当前完整功能说明。当前功能、数据规模、升级方式和测试结果以本 README、SQL 脚本和测试集为准。
 
-> 说明：仓库中的 `国际新闻事件管理系统-项目完成情况汇总.docx` 是阶段性汇总记录，不能代表当前代码的完整功能。当前功能、演示数据、验证方式以本 README、SQL 脚本和测试集为准。
+## 项目定位
+
+- 内容比例：中国主题约 80%，国际主题约 20%，允许 ±5% 浮动。
+- 当前种子数据：事件 20 个中国主题 + 5 个国际主题（80% / 20%）；已发布新闻 80 条中国主题 + 22 条国际主题（78.43% / 21.57%）。
+- 中国主题覆盖时政、外交、航天科技、经济高质量发展、科技创新、乡村振兴、民生保障、文化传承、生态文明、教育科技人才、区域协调发展、健康中国、数字经济、绿色低碳等方向。
+- 国际主题保留红海航运、全球芯片供应链、欧洲能源转型、全球气候应对、加沙人道主义救援等对照内容，中东内容保留但不占主体。
+- 信源以中国国内权威媒体为主：央视网、新华社、人民网、中国新闻网、中国政府网、光明网、经济日报、中国日报、中国青年报；国际信源保留路透社、BBC、半岛电视台少量对照。
+- 原文链接以中国国内站点为主；演示数据使用“信源主页 + `#demo-news-<id>` 定位片段”的可访问地址，不代表具体文章原文，详情页保留原文入口但注明演示数据性质。
+- 不引入 Spring Security、Redis、消息队列、自动爬虫；不批量复制外站全文、图片和视频；页面图片均为 AI 生成示意图，不热链外站图片。
 
 ## 技术栈
 
@@ -17,112 +23,121 @@
 | 数据库 | MySQL 8.0 |
 | 部署 | Docker Compose、Nginx |
 
-## 环境要求
-
-- JDK 17
-- Maven 3.9+（项目内置 Maven Wrapper）
-- MySQL 8.0
-- Node.js 22.18+ 或 24.12+（见当前 `frontend/package.json` 的 `engines`）
-- Docker Desktop（可选，用于容器化部署）
-
-> 手册原技术基线写的是 Node 18.18.2，但当前前端依赖为 Vite 8、Vue Router 5、Pinia 4，需要 Node 22.18+ 或 24.12+。降级到 Node 18 需要同时降级 Vite、Vue Router、Pinia 等依赖，存在构建风险；本次未擅自降级，详见文末“前端依赖版本说明”。
-
 ## 功能概览
 
-### 前台
+### 前台页面
 
-- 首页数据概览：公开新闻总数、追踪中事件数、信源数量、近 7 天发布数。
-- 首页高度关注事件：展示 `focus_level=high` 的事件卡片和最新进展。
-- 首页热门标签：按关联新闻数量生成标签云，点击后跳转到带 `tagId` 的新闻列表。
-- 新闻多维筛选：关键词、地区、标签、信源、发布时间范围、最新/最早排序，支持组合使用。
-- 事件筛选：地区、状态、事件类型、关注级别。
-- 事件详情：事件背景、最新进展、关联已发布新闻数、涉及信源数、持续天数、最近更新时间、信源分布和相关事件推荐。
-- 新闻详情：摘要下方展示 2-3 条“要点摘录”。
-- 个人中心：登录后查看账号信息、收藏事件和每个收藏事件的最新已发布新闻。
+- 首页：中国主题头条、大幅轮播图（4 张 hero 示意图，自动轮播、手动切换、指示器、悬停暂停）、要闻列表、高度关注事件、数据概览、分类新闻板块、事件追踪、热门标签、系统说明与课程项目声明页脚。
+- 新闻列表：关键词、地区、分类、标签、信源、发布日期范围、排序（中国主题优先/最新/最早）；支持从导航分类和热门标签带参数进入。
+- 事件列表：地区、状态、事件类型、关注级别筛选；默认中国主题优先。
+- 新闻详情：分类、来源/发布时间/地区、封面图（含图注与“AI 生成示意图”署名）、摘要、要点摘录、详细介绍（正文配图插入段落之间）、所属事件、标签、原文链接、相关新闻推荐、图片加载失败兜底。
+- 事件详情：事件封面、背景、最新进展、关键数据、信源分布、带小图的时间线、相关事件推荐。
+- 个人中心：用户信息、收藏事件及最新动态、按收藏事件所属分类推荐新闻。
+- 顶部导航：首页、时政、外交、国际、经济、科技、社会、文化、体育、生态、事件追踪；登录/个人中心入口。
 
-### 后台
+### 角色工作台
 
-- 新闻和事件编辑表单支持填写“要点摘录”“事件背景”“最新进展”。
-- 研判统计页使用 ECharts 展示：地区分布、事件类型占比、最近 7 天发布趋势、信源可信度分布、事件关注级别分布、标签热度 Top 10。
-- 保留新闻总数、事件总数、待审数量、审核通过率等关键指标卡。
-- 支持“导出研判简报（CSV）”，导出内容与页面数据一致。
-- 后台权限继续按角色矩阵控制，统计接口仅 ANALYST 可访问。
+登录后按角色进入专属工作台，菜单和落地页不同：
+
+| 角色 | 落地页 | 菜单与功能 |
+|---|---|---|
+| EDITOR | `/admin/editor` | 采编工作台：稿件统计（草稿/待审/被驳回/已发布）、新建新闻、批量导入、待修改列表；另有新闻管理、事件管理。 |
+| REVIEWER | `/admin/review` | 审核工作台：待审队列、稿件详情与原文核对、通过/驳回（驳回意见必填）/下线、我的审核记录、审核量统计。 |
+| ADMIN | `/admin/dashboard` | 系统概览：用户、信源、标签、分类、新闻、事件数据概览，用户/信源/标签/分类管理，操作日志；不能进入新闻编辑和审核，不能直接发稿。 |
+| ANALYST | `/admin/analytics` | 研判工作台：地区、分类、类型、趋势、可信度、关注级别、标签热度图表，高度关注事件，CSV 研判简报导出；只能查看和导出。 |
+| USER | `/profile` | 个人中心：收藏事件与最新动态、按关注分类推荐新闻；无后台菜单。 |
+
+### 新闻分类体系
+
+分类与标签、地区、事件类型是不同维度。当前分类为：
+
+- 时政、外交、国际、经济、科技、社会、文化、体育、生态。
+
+分类支持公开列表查询、新闻按分类筛选、ADMIN 分类管理；新闻新增/编辑必须选择分类。管理员可在 `/admin/categories` 新增、编辑、删除分类；被新闻引用的分类不能删除。
+
+### 详细介绍与图片
+
+- `news.content`：详细介绍，种子新闻均为 3 段自写内容，页面在段落之间插入正文配图。
+- `news.cover_image`、`news.content_image`、`news.image_caption`、`news.image_credit`。
+- `event.cover_image`、`event.image_caption`、`event.image_credit`。
+- 每条已发布新闻均有封面图和正文配图，每个事件均有封面图；图片加载失败自动切换 `fallback.svg`。
+- 图注统一标注“示意图”，`image_credit` 为“AI 生成示意图”。
+- 图片文件位于 `frontend/public/images/demo/`，引用格式为 `/images/demo/<文件名>`；来源与分配规则见 [docs/图片资源说明.md](docs/图片资源说明.md)。
+
+### 批量导入（EDITOR）
+
+- 下载 CSV 模板：`GET /api/editor/news/import/template`。
+- 上传先预览校验：`POST /api/editor/news/import/preview`。
+- 导入有效行：`POST /api/editor/news/import/commit`。
+- 逐行检查必填项、分类/信源/事件/标签是否存在、图片路径是否来自图片包；`source_url` 同时检查数据库已有和文件内重复。
+- 预览返回总行数、校验通过数、重复数、无效数和逐行报告；导入新闻默认为草稿，失败/重复行不会入库。
+- 详细介绍用 `||` 分隔段落，要点摘录用 `|` 分隔，标签用 `|` 分隔。
+
+### 研判统计
+
+- ECharts 图表：地区分布、新闻分类统计、事件类型占比、最近 7 天发布趋势、信源可信度分布、事件关注级别分布、标签热度 Top 10。
+- 指标卡：新闻总数、事件总数、待审数量、审核通过率/通过数/驳回数。
+- 支持“导出研判简报（CSV）”，导出内容包含汇总指标和全部图表数据。
+- 统计接口 `GET /api/analytics` 仅 ANALYST 可访问；CSV 在浏览器端生成。
 
 ## 演示数据规模
 
-`sql/seed.sql` 使用固定主键和 `ON DUPLICATE KEY UPDATE`，可重复执行。新扩充数据使用新主键区间，避免覆盖已有业务数据。
+全新执行 `sql/schema.sql` + `sql/seed.sql` 后：
 
-全新导入后种子数据规模：
-
-| 数据 | 数量 | 说明 |
-|---|---:|---|
-| 信源 `news_source` | 12 | 官方、通讯社、媒体；可信度 high / watch / normal |
-| 标签 `tag` | 15 | 主题、地区、组织 |
-| 事件 `event` | 10 | 类型覆盖安全、经济、能源、科技、气候、人道主义；地区覆盖中东、欧洲、亚太、美洲、全球 |
-| 新闻 `news` | 67 | 每个事件 6-7 条；状态分布见下表 |
-| 新闻-标签关联 `news_tag` | 159 | 每条新闻 1-3 个标签 |
-| 审核记录 `review_record` | 16 | 包含通过、驳回、下线 |
-| 用户收藏 `user_favorite_event` | 4 | `user` 账号收藏 4 个事件 |
-| 操作日志 `operation_log` | 17 | 覆盖 LOGIN、NEWS_SUBMIT、REVIEW_APPROVE、NEWS_PUBLISH、REVIEW_REJECT、NEWS_OFFLINE |
-
-新闻状态分布：
-
-| 状态 | 数量 |
+| 表 | 数量 |
 |---|---:|
-| published | 52 |
-| pending | 4 |
-| draft | 5 |
-| rejected | 3 |
-| offline | 3 |
+| `sys_role` | 5 |
+| `sys_user` | 5 |
+| `news_source` | 12 |
+| `tag` | 36 |
+| `news_category` | 9 |
+| `event` | 25 |
+| `news` | 130 |
+| `news_tag` | 390 |
+| `review_record` | 16 |
+| `user_favorite_event` | 8 |
+| `operation_log` | 17 |
 
-其他数据特征：
+关键比例与状态：
 
-- 近 7 天已发布新闻为 18 条（按执行 `seed.sql` 时的时间计算）。
-- 事件关注级别：high 3 个、watch 4 个、normal 3 个；追踪中 9 个、已归档 1 个。
-- 种子数据新增部分使用 `NOW() - INTERVAL n DAY`，因此每次执行时“最近 7 天”数据仍然有效，且不会出现未来时间。
-- 新闻 1-12 是较早的演示数据，发布时间固定为 2024 年；新增新闻 14-68 为相对当前时间的数据。
-- 新闻 1-12 的旧占位链接 `https://example.com/news/<id>` 会在重复执行时，仅当仍为占位链接时更新为信源主页定位链接。
-- 为满足演示数据需要，`source_url` 采用“真实信源主页 + `#demo-news-<id>` 定位片段”的形式，例如 `https://www.reuters.com/#demo-news-2`。它用于演示数据关联和唯一性约束，不代表具体文章原文。
-- 本地库如果曾手动创建测试新闻、测试用户、收藏或审核记录，`seed.sql` 不会删除这些数据；它们是课程项目本地验证产生的额外数据，不属于种子数据统计。
+- 事件：中国主题 20 / 国际主题 5，中国主题占比 80.00%。
+- 已发布新闻：中国主题 80 / 国际主题 22，中国主题占比 78.43%。
+- 新闻状态：published 102、pending 8、draft 8、rejected 7、offline 5。
+- 事件状态：tracking 25；关注级别 high 11、watch 11、normal 3。
+- 最近 7 天已发布新闻：18 条。
+- 每条新闻 3 个标签；每条已发布新闻均有 2 张图片；25 个事件均有封面图。
+- 新闻发布时间使用相对当前时间的分钟偏移，130 条种子新闻时间全部不同，不再使用 2024 年固定时间。
+- 已发布新闻的来源分布：中国国内信源 80 条、国际信源 22 条；信源可信度为 high 6、watch 5、normal 1。
 
-## 目录结构
+新闻分类分布（种子数据）：
 
-```text
-news-event-system/
-├─ backend/                         # Spring Boot 3 后端
-│  ├─ src/main/java/...             # Controller / Service / Mapper / Entity / DTO
-│  ├─ src/main/resources/application.yml
-│  ├─ src/test/                     # 后端测试
-│  ├─ pom.xml
-│  └─ mvnw / mvnw.cmd
-├─ frontend/                        # Vue 3 + Vite 前端
-│  ├─ src/api/                      # 接口封装
-│  ├─ src/components/               # FrontLayout / AdminLayout
-│  ├─ src/router/                   # 路由与角色守卫
-│  ├─ src/stores/                   # Pinia
-│  ├─ src/utils/request.js          # Axios 封装
-│  └─ src/views/front|admin/        # 前端页面
-├─ sql/
-│  ├─ schema.sql                    # 建库建表（含事件/新闻内容字段、operation_log）
-│  ├─ seed.sql                      # 可重复执行的初始化数据
-│  └─ upgrade-content-fields.sql    # 已有数据库的内容字段升级脚本
-├─ docs/
-│  └─ screenshots/                  # README 页面截图
-├─ deploy/                          # Docker / Nginx 部署配置
-│  ├─ Dockerfile.backend
-│  ├─ Dockerfile.frontend
-│  ├─ nginx.conf
-│  ├─ docker-compose.yml
-│  ├─ .env.example
-│  └─ README.md
-├─ tests/                           # Postman/Apifox 接口测试集
-│  ├─ news-event-system.postman_collection.json
-│  ├─ cleanup-auto-test.sql
-│  └─ README.md
-├─ 国际新闻事件管理系统-开发实施手册.docx
-├─ 国际新闻事件管理系统-项目完成情况汇总.docx   # 阶段性记录
-└─ README.md
-```
+| 分类 | 新闻数 | 已发布 |
+|---|---:|---:|
+| 时政 | 8 | 6 |
+| 外交 | 8 | 6 |
+| 国际 | 32 | 22 |
+| 经济 | 19 | 17 |
+| 科技 | 18 | 16 |
+| 社会 | 18 | 16 |
+| 文化 | 8 | 6 |
+| 体育 | 8 | 4 |
+| 生态 | 11 | 9 |
+
+说明：
+
+- 本地库如果保留了手工新闻 13、额外测试用户或历史日志，属于本地验证数据，不等于种子数据规模；升级脚本和 seed 不删除这些数据。
+- `seed.sql` 可重复执行，使用固定主键和全量 upsert 更新演示行；会重建种子演示新闻的标签关联，但不会删除手工新闻 13 等非种子数据。
+- 旧占位链接 `https://example.com/news/<id>` 仅在仍为该占位值时才更新为当前信源主页定位链接。
+
+## 图片资源
+
+图片包已解压到 `frontend/public/images/demo/`，仓库根目录原 zip 已删除：
+
+- 首页轮播 4 张：`hero-aerospace.webp`、`hero-high-speed-rail.webp`、`hero-green-ecology.webp`、`hero-tech-innovation.webp`
+- 分类配图 8 张：`category-politics.webp`、`category-economy.webp`、`category-culture.webp`、`category-rural.webp`、`category-sports.webp`、`category-livelihood.webp`、`category-climate.webp`、`category-international-shipping.webp`
+- 兜底占位图：`fallback.svg`
+
+所有图片为 AI 生成示意图，用于课程演示，不代表真实新闻现场。图片分配规则和来源说明见 [docs/图片资源说明.md](docs/图片资源说明.md)。
 
 ## 架构与数据流
 
@@ -131,8 +146,8 @@ news-event-system/
 ```mermaid
 flowchart LR
     subgraph Client[浏览器端]
-        FE["前台 Vue 3<br/>首页 / 新闻 / 事件 / 个人中心"]
-        BE["后台 Vue 3<br/>编辑 / 审核 / 管理员 / 研判"]
+        FE["前台 Vue 3<br/>首页 / 分类新闻 / 事件 / 个人中心"]
+        BE["角色工作台 Vue 3<br/>采编 / 审核 / 系统管理 / 研判"]
     end
 
     subgraph Proxy[接入层]
@@ -159,19 +174,58 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["EDITOR 创建或编辑新闻/事件"] --> B["提交新闻审核"]
-    B --> C{"REVIEWER 审核"}
+    A["EDITOR 采编工作台创建/编辑或批量导入新闻"] --> B["提交审核"]
+    B --> C{"REVIEWER 审核工作台"}
     C -->|通过| D["发布新闻"]
-    C -->|驳回| A
-    D --> E["前台新闻详情 / 事件详情 / 首页"]
-    D --> F["ANALYST 研判统计与 CSV 简报"]
-    E --> G["用户收藏事件 / 个人中心查看最新动态"]
-    H["ADMIN 用户、信源、标签、日志管理"] --> E
+    C -->|驳回并填写意见| A
+    D --> E["前台首页 / 分类新闻 / 新闻详情 / 事件详情"]
+    D --> F["ANALYST 研判工作台与 CSV 简报"]
+    E --> G["USER 收藏事件 / 个人中心推荐新闻"]
+    H["ADMIN 系统管理工作台<br/>用户、信源、标签、分类、日志"] --> E
+```
+
+## 目录结构
+
+```text
+news-event-system/
+├─ backend/                         # Spring Boot 3 后端
+│  ├─ src/main/java/...             # Controller / Service / Mapper / Entity / DTO
+│  ├─ src/main/resources/application.yml
+│  ├─ src/test/                     # 后端测试
+│  ├─ pom.xml
+│  └─ mvnw / mvnw.cmd
+├─ frontend/                        # Vue 3 + Vite 前端
+│  ├─ public/images/demo/           # AI 生成示意图与兜底图
+│  ├─ src/api/                      # 接口封装
+│  ├─ src/components/               # Layout / NewsImportDialog
+│  ├─ src/router/                   # 路由与角色守卫
+│  ├─ src/stores/                   # Pinia
+│  ├─ src/utils/                    # 请求、演示图片、角色首页
+│  └─ src/views/front|admin/        # 前台页面与角色工作台
+├─ sql/
+│  ├─ schema.sql                    # 建库建表（含分类、内容、图片字段）
+│  ├─ seed.sql                      # 可重复执行种子数据
+│  ├─ upgrade-category.sql          # 已有库升级：分类表与 category_id
+│  ├─ upgrade-news-content.sql      # 已有库升级：详细介绍与图片字段
+│  ├─ upgrade-china-positioning.sql # 已有库升级：内容再平衡与演示数据
+│  └─ upgrade-content-fields.sql    # 历史脚本：v1.0 到 v1.1 内容字段
+├─ tests/
+│  ├─ news-event-system.postman_collection.json
+│  ├─ fixtures/news-import.csv
+│  ├─ cleanup-auto-test.sql
+│  └─ README.md
+├─ docs/
+│  ├─ screenshots/                  # README 页面截图
+│  └─ 图片资源说明.md
+├─ deploy/                          # Docker / Nginx 部署配置
+├─ 国际新闻事件管理系统-开发实施手册.docx
+├─ 国际新闻事件管理系统-项目完成情况汇总.docx   # 阶段性记录
+└─ README.md
 ```
 
 ## 本地启动
 
-### 1. 初始化数据库
+### 1. 初始化全新数据库
 
 使用 DBeaver 或 MySQL 客户端依次执行：
 
@@ -189,28 +243,31 @@ mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 
 默认数据库名：`news_event`。
 
-`seed.sql` 是可重复执行的：固定主键 + `ON DUPLICATE KEY UPDATE`。重复执行不会删除行，也不会新增重复行；对于仍为旧占位链接的新闻 1-12，会条件更新 `source_url`，对于为空的背景、最新进展、要点摘录等字段会用 `COALESCE` 补齐。已存在的非空内容不会被覆盖。
+### 2. 已有数据库升级
 
-### 2. 已有数据库升级内容字段
-
-如果数据库是在新增内容字段之前创建的，需要先执行升级脚本，再执行扩充后的种子数据：
+v1.1 及更早数据库按以下顺序执行，不需要删库重建：
 
 ```bat
-mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-content-fields.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-category.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-news-content.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-china-positioning.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 ```
 
-升级脚本完成：
+升级脚本说明：
 
-- `event.description`：事件背景，`TEXT`
-- `event.latest_progress`：最新进展，`VARCHAR(500)`
-- `news.key_points`：要点摘录，`VARCHAR(1000)`
+| 脚本 | 作用 |
+|---|---|
+| `upgrade-category.sql` | 新建 `news_category`，增加 `news.category_id`，写入 9 个分类并回填已有新闻分类 |
+| `upgrade-news-content.sql` | 增加 `news.content`、封面/正文图/图注/署名字段，增加事件封面/图注/署名字段，并回填演示图片 |
+| `upgrade-china-positioning.sql` | 按中国 80% / 国际 20% 定位更新信源、标签、事件、新闻、日期、图片和内容，新增事件 21-25、新闻 109-131 |
+| `seed.sql` | 导入或幂等更新种子数据；执行后数据规模与全新初始化一致 |
 
-说明：
+注意：
 
-- 全新执行 `sql/schema.sql` 的数据库已经包含上述字段，不需要再执行升级脚本。
-- MySQL 不支持 `ADD COLUMN IF NOT EXISTS`，升级脚本只应在尚未包含这些字段的数据库执行一次；如果字段已存在，请跳过该脚本。
-- 升级脚本会只在字段为空时补齐已有事件 1-3 和新闻 1-12 的演示内容，不覆盖已编辑内容。
+- MySQL 不支持 `ADD COLUMN IF NOT EXISTS`，两个结构升级脚本只应对缺少对应表/字段的数据库执行一次；字段已存在时跳过对应结构脚本。
+- `seed.sql` 可重复执行，使用固定主键与全量 upsert 更新种子演示行，不删除手工新闻 13 等非种子数据。
+- 如数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（v1.0 → v1.1 字段）再执行上述 v1.2 顺序。
 
 ### 3. 启动后端
 
@@ -225,7 +282,7 @@ java -jar target\news-event-backend-1.0.0.jar
 - 地址：`http://localhost:8081`
 - Hello 接口：`http://localhost:8081/api/hello`
 
-`application.yml` 支持环境变量覆盖，冒号后的默认值仅用于本地开发：
+`application.yml` 支持环境变量覆盖：
 
 | 环境变量 | 说明 | 本地默认值 |
 |---|---|---|
@@ -263,113 +320,107 @@ Copy-Item deploy\.env.example deploy\.env
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-默认访问 `http://localhost:8080`。完整说明见 [deploy/README.md](deploy/README.md)。
+默认访问 `http://localhost:8080`。端口冲突时可在 `deploy/.env` 修改 `FRONTEND_PORT`。更多部署说明见 [deploy/README.md](deploy/README.md)。
 
-已有 Docker 数据卷如果是在内容字段加入之前创建的，也需要在容器数据库中执行 `sql/upgrade-content-fields.sql` 后再执行 `sql/seed.sql`；全新数据卷直接使用当前 `sql/schema.sql` 即可。
+已有 Docker 数据卷升级顺序与本地一致：在 MySQL 容器中依次执行 `upgrade-category.sql`、`upgrade-news-content.sql`、`upgrade-china-positioning.sql`、`seed.sql`，不需要删除数据卷。操作示例见 [deploy/README.md](deploy/README.md)。
 
-## 测试账号
+## 测试账号与角色权限
 
 | 账号 | 角色 | 默认密码 | 主要用途 |
 |---|---|---|---|
-| `admin` | 系统管理员 | `123456` | 用户、信源、标签、操作日志 |
-| `editor` | 新闻编辑 | `123456` | 新闻、事件管理，提交审核 |
-| `reviewer` | 审核编辑 | `123456` | 审核中心：通过、驳回、下线 |
-| `analyst` | 研判分析员 | `123456` | 研判统计、图表和 CSV 导出 |
-| `user` | 普通用户 | `123456` | 前台浏览、收藏事件、个人中心 |
+| `admin` | 系统管理员 | `123456` | 系统概览、用户、信源、标签、分类、操作日志 |
+| `editor` | 新闻编辑 | `123456` | 采编工作台、新闻、事件、批量导入、提交审核 |
+| `reviewer` | 审核编辑 | `123456` | 审核工作台、通过/驳回/下线、我的审核记录 |
+| `analyst` | 研判分析员 | `123456` | 研判工作台、图表、高度关注事件、CSV 导出 |
+| `user` | 普通用户 | `123456` | 前台、收藏事件、个人中心与推荐新闻 |
 
-密码使用 MD5 摘要存储，仅用于课程演示，正式上线前应升级为加盐哈希或 BCrypt。
+权限矩阵由 `JwtInterceptor` 统一控制：
 
-## 角色权限
+- ADMIN 接口、用户/角色/操作日志接口仅 ADMIN；
+- `/api/analytics` 仅 ANALYST；
+- `/api/review/**` 仅 REVIEWER（EDITOR 只能读取自己稿件的审核记录）；
+- `/api/editor/**` 仅 EDITOR；
+- 新闻/事件写接口仅 EDITOR；
+- 信源/标签/分类写接口仅 ADMIN；
+- 个人中心接口要求登录，首页概览和前台只读接口公开。
 
-- `USER`：无后台菜单，只能使用前台浏览、收藏和个人中心。
-- `EDITOR`：只能进入新闻管理、事件管理；不能访问审核、用户、信源、标签、日志页面。
-- `REVIEWER`：只能进入审核台；不能修改新闻正文。
-- `ADMIN`：只能管理用户、信源、标签、操作日志；不能进入新闻编辑页或审核台，不能直接发稿。
-- `ANALYST`：只能查看研判统计，不能编辑或发布。
+前端菜单和路由守卫只是体验层，后端拦截器是最终权限边界。
 
-后端拦截器同时做角色校验，前端菜单和路由守卫不是唯一权限控制。
-
-## 新增接口与参数
+## 新增/重要接口
 
 | 接口 | 权限 | 说明 |
 |---|---|---|
-| `GET /api/home/overview` | 公开 | 首页概览、高度关注事件、热门标签 |
-| `GET /api/profile` | 登录 | 用户信息、收藏事件及最新动态 |
-| `GET /api/news` | 公开/登录 | 新增 `tagId`、`sourceId`、`startDate`、`endDate`、`sort` 参数 |
-| `GET /api/events` | 公开 | 新增 `eventType`、`focusLevel` 参数 |
-| `GET /api/events/{id}` | 公开 | 返回内容字段、统计、信源分布、相关事件 |
-| `GET /api/analytics` | 仅 ANALYST | 新增信源可信度、事件关注级别、审核通过率、标签热度 Top 10 |
+| `GET /api/home/overview` | 公开 | 首页头条、轮播、要闻、关注事件、分类板块、数据概览、标签 |
+| `GET /api/categories` | 公开 | 分类列表 |
+| `POST/PUT/DELETE /api/categories` | 仅 ADMIN | 分类管理 |
+| `GET /api/news?categoryId=...` | 公开/登录 | 新闻分类筛选，另支持标签、信源、日期、排序等 |
+| `GET /api/news/{id}` | 公开/登录 | 新闻内容、双图、正文、图片署名、相关新闻 |
+| `GET /api/events/{id}` | 公开 | 事件封面、统计、信源分布、带图时间线、相关事件 |
+| `GET/POST/PUT /api/news` | 读公开，写 EDITOR | 新闻新增/编辑必须选择分类 |
+| `GET /api/editor/news/stats` | 仅 EDITOR | 采编稿件统计 |
+| `GET /api/editor/news/import/template` | 仅 EDITOR | CSV 模板 |
+| `POST /api/editor/news/import/preview` | 仅 EDITOR | 导入预览校验 |
+| `POST /api/editor/news/import/commit` | 仅 EDITOR | 导入有效行（草稿） |
+| `GET /api/review/stats` | 仅 REVIEWER | 审核量统计 |
+| `GET /api/review/my-records` | 仅 REVIEWER | 我的审核记录 |
+| `GET /api/profile` | 登录 | 用户信息、收藏事件与最新动态、按关注分类推荐新闻 |
+| `GET /api/analytics` | 仅 ANALYST | 图表与统计、分类统计、高度关注事件数据源 |
 
 ## 接口测试
 
 测试集合位于 [tests/news-event-system.postman_collection.json](tests/news-event-system.postman_collection.json)。当前集合包含：
 
 - 原有主流程 12 条用例；
-- 新增 15 个验收请求，覆盖首页概览、新闻标签/信源/日期/排序筛选、事件关注级别/类型筛选、事件详情统计、个人中心、未登录 401、编辑和管理员访问研判统计 403、组合筛选；
-- 测试数据准备和 404 补充检查。
+- 新增功能验收 15 个请求；
+- 规范新增接口 20 个请求（分类、采编、CSV 导入、审核工作台、越权拒绝）；
+- 测试数据准备、404 补充检查和 CSV 导入 fixture。
 
-当前 Newman 结果为 **37 个请求、37 个断言全部通过**（原 12 条主流程用例仍全部保留并通过）。
+当前 Newman 结果为 **57 个请求、57 个测试脚本/断言全部通过**；已在本地 `8081` 和 Docker Nginx `18080` 各执行一次，均为 57/57。原有 12 条主流程用例仍保留并通过。
 
 ```powershell
 npx --yes newman run tests/news-event-system.postman_collection.json
 ```
 
-运行前请确认后端已启动、数据库已初始化。测试会创建两条标题以 `AUTO_TEST_NEWS_` 开头、`source_url` 以 `https://auto-test.local/` 开头的测试新闻，测试后可按 [tests/README.md](tests/README.md) 的说明清理。
+运行后清理：
 
-## 操作日志与研判统计
+```powershell
+mysql -uroot -p123456 --default-character-set=utf8mb4 < tests/cleanup-auto-test.sql
+```
 
-- 操作日志表：`operation_log`，记录登录、提交审核、审核通过、发布、驳回、下线等关键动作，字段包括操作人、动作、对象和时间。
-- 管理员日志接口：`GET /api/logs`（仅 ADMIN）。
-- 研判统计接口：`GET /api/analytics`（仅 ANALYST），返回：
-  - 新闻总数、事件总数、待审数量；
-  - 按地区统计、按事件类型统计、最近 7 天发布趋势；
-  - 信源可信度分布、事件关注级别分布；
-  - 审核通过率、审核通过数、审核驳回数；
-  - 标签热度 Top 10。
-- 研判统计页面使用 ECharts 渲染图表，并支持在浏览器端生成 CSV 研判简报。导出内容包含汇总指标和上述所有分布数据。
+测试会创建两条测试新闻、一条 CSV 导入草稿和一个临时分类；清理脚本会删除 `https://auto-test.local/` 前缀测试新闻、相关标签/审核记录/日志和未被引用的 `auto_test_cat_%` 分类。详细说明见 [tests/README.md](tests/README.md)。
 
 ## 页面截图
 
-以下截图来自当前种子数据的 Docker 演示环境，页面样式和字段以当前代码为准。
+以下截图使用统一 Docker 种子数据环境生成。
 
-### 首页
+### 首页轮播与门户首页
 
-展示平台数据概览、高度关注事件、最新新闻、追踪中事件和热门标签入口。
+首页以中国主题头条开头，包含 4 张 hero 轮播图、要闻列表、高度关注事件、数据概览、9 个分类新闻板块、事件追踪、热门标签和课程项目声明页脚。
 
-![首页](docs/screenshots/home.png)
+![首页轮播与门户首页](docs/screenshots/home.png)
 
-### 事件详情
+### 五个角色工作台
 
-展示事件背景、最新进展、关联已发布新闻数、信源数、持续天数、最近更新时间、信源分布、相关事件推荐和时间线。
+| 角色 | 入口 | 截图 |
+|---|---|---|
+| EDITOR | `/admin/editor` | ![EDITOR 采编工作台](docs/screenshots/role-editor.png) |
+| REVIEWER | `/admin/review` | ![REVIEWER 审核工作台](docs/screenshots/role-reviewer.png) |
+| ADMIN | `/admin/dashboard` | ![ADMIN 系统管理工作台](docs/screenshots/role-admin.png) |
+| ANALYST | `/admin/analytics` | ![ANALYST 研判工作台](docs/screenshots/role-analyst.png) |
+| USER | `/profile` | ![USER 个人中心](docs/screenshots/role-user.png) |
 
-![事件详情](docs/screenshots/event-detail.png)
+### 详情与统计页面
 
-### 新闻详情
+- [新闻详情截图](docs/screenshots/news-detail.png)：封面图、图注、要点摘录、详细介绍、正文配图、原文链接和相关新闻。
+- [事件详情截图](docs/screenshots/event-detail.png)：事件封面、事件背景、最新进展、关键数据、信源分布、带小图的时间线和相关事件。
+- [个人中心截图](docs/screenshots/profile.png)：收藏事件、最新动态、按关注分类推荐新闻。
+- [研判统计截图](docs/screenshots/analytics.png)：7 个 ECharts 图表、高度关注事件和 CSV 导出入口。
 
-展示新闻摘要、要点摘录、标签、关联事件和原文入口。
+## 说明与限制
 
-![新闻详情](docs/screenshots/news-detail.png)
-
-### 个人中心
-
-登录后展示账号信息、收藏事件和每个收藏事件的最新已发布新闻。
-
-![个人中心](docs/screenshots/profile.png)
-
-### 研判统计
-
-展示关键指标卡、6 个 ECharts 图表和 CSV 导出入口。
-
-![研判统计](docs/screenshots/analytics.png)
-
-## 前端依赖版本说明
-
-当前 `frontend/package.json` 使用：
-
-- Node 22.18+ / 24.12+
-- Vite 8.x
-- Vue Router 5.x
-- Pinia 4.x
-- ECharts 5.6.x
-
-手册基线为 Node 18.18.2、Vite（随 Vue 3）、Vue Router 4.x、Pinia 2.x。若验收环境必须使用 Node 18，需要评估并降级 Vite、Vue Router、Pinia 等依赖，当前项目未做降级，以免破坏已验证通过的构建和页面。
+- 本项目的新闻标题、摘要、详细内容和图片均为课程演示内容；图片明确标注“AI 生成示意图”。
+- 原文链接使用真实信源主页加演示定位片段，无法核实具体报道时不编造具体文章 URL；详情页原文入口仅供演示。
+- 种子数据中的国际主题保留了红海、加沙等中东内容，但整体占比控制在约 20%。
+- 本机演示库如果保留手工新闻 13、测试用户等额外数据，不会影响全新 `schema.sql` + `seed.sql` 的标准统计；升级和 seed 不删除这些数据。
+- 当前前端依赖为 Node 22.18+ / 24.12+；手册的 Node 18.18.2 基线未强行降级，避免破坏已验证的 Vite/Vue Router/Pinia 构建。
+- 没有自动向远程仓库 push；提交前请自行检查本地 diff 与数据备份。

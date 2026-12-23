@@ -124,6 +124,35 @@
           />
         </el-form-item>
 
+        <el-form-item label="事件封面" prop="coverImage">
+          <el-select v-model="form.coverImage" placeholder="选择事件封面图" style="width: 100%">
+            <el-option
+              v-for="item in demoImages"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+
+        <div v-if="form.coverImage" class="image-preview">
+          <img :src="form.coverImage" alt="事件封面预览" @error="imageFallback" />
+          <span>事件封面预览</span>
+        </div>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="图注" prop="imageCaption">
+              <el-input v-model="form.imageCaption" placeholder="统一标注示意图" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="图片署名" prop="imageCredit">
+              <el-input v-model="form.imageCredit" placeholder="AI 生成示意图" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关注级别" prop="focusLevel">
@@ -182,7 +211,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEventList, createEvent, updateEvent, deleteEvent } from '@/api/event'
+import { DEMO_IMAGES, imageFallback } from '@/utils/demoImages'
 
+const demoImages = DEMO_IMAGES
 const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
@@ -204,6 +235,9 @@ const form = reactive({
   region: '',
   description: '',
   latestProgress: '',
+  coverImage: '',
+  imageCaption: '',
+  imageCredit: 'AI 生成示意图',
   focusLevel: 'normal',
   status: 'tracking',
   startTime: '',
@@ -268,6 +302,9 @@ function resetForm() {
   form.region = ''
   form.description = ''
   form.latestProgress = ''
+  form.coverImage = ''
+  form.imageCaption = ''
+  form.imageCredit = 'AI 生成示意图'
   form.focusLevel = 'normal'
   form.status = 'tracking'
   form.startTime = ''
@@ -287,6 +324,9 @@ function openEdit(row) {
   form.region = row.region || ''
   form.description = row.description || ''
   form.latestProgress = row.latestProgress || ''
+  form.coverImage = row.coverImage || ''
+  form.imageCaption = row.imageCaption || ''
+  form.imageCredit = row.imageCredit || 'AI 生成示意图'
   form.focusLevel = row.focusLevel || 'normal'
   form.status = row.status || 'tracking'
   form.startTime = row.startTime ? String(row.startTime).replace('T', ' ').slice(0, 19) : ''
@@ -305,6 +345,9 @@ async function handleSave() {
       region: form.region.trim(),
       description: form.description.trim(),
       latestProgress: form.latestProgress.trim(),
+      coverImage: form.coverImage,
+      imageCaption: form.imageCaption,
+      imageCredit: form.imageCredit,
       focusLevel: form.focusLevel,
       status: form.status,
       startTime: form.startTime || null,
@@ -354,6 +397,23 @@ onMounted(fetchList)
 
 .error-alert {
   margin-bottom: 16px;
+}
+
+.image-preview {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eef3f9;
 }
 
 .action-buttons {

@@ -40,10 +40,23 @@
           </div>
 
           <div class="article-meta">
+            <el-tag v-if="news.categoryName" size="small" effect="plain">{{ news.categoryName }}</el-tag>
             <span>来源：{{ news.sourceName || '-' }}</span>
             <span>发布时间：{{ formatTime(news.publishTime) }}</span>
             <span v-if="news.region">地区：{{ news.region }}</span>
           </div>
+
+          <figure class="article-figure cover-figure">
+            <img
+              :src="coverImageSrc"
+              :alt="news.imageCaption || news.title"
+              @error="imageFallback"
+            />
+            <figcaption>
+              {{ news.imageCaption || '新闻配图（示意图）' }}
+              <span class="image-credit">{{ news.imageCredit || 'AI 生成示意图' }}</span>
+            </figcaption>
+          </figure>
 
           <el-divider />
 
@@ -56,6 +69,39 @@
             </ul>
             <p v-else class="key-points-empty">暂无要点摘录</p>
           </div>
+
+          <section class="content-section">
+            <h3 class="content-title">详细介绍</h3>
+            <template v-if="contentParagraphs.length">
+              <template v-for="(paragraph, idx) in contentParagraphs" :key="idx">
+                <p class="content-paragraph">{{ paragraph }}</p>
+                <figure
+                  v-if="idx === Math.min(1, contentParagraphs.length - 1)"
+                  class="article-figure content-figure"
+                >
+                  <img
+                    :src="contentImageSrc"
+                    :alt="news.imageCaption || news.title"
+                    @error="imageFallback"
+                  />
+                  <figcaption>
+                    正文配图（示意图）
+                    <span class="image-credit">{{ news.imageCredit || 'AI 生成示意图' }}</span>
+                  </figcaption>
+                </figure>
+              </template>
+            </template>
+            <template v-else>
+              <p class="content-paragraph">暂无详细介绍</p>
+              <figure class="article-figure content-figure">
+                <img :src="contentImageSrc" :alt="news.title" @error="imageFallback" />
+                <figcaption>
+                  正文配图（示意图）
+                  <span class="image-credit">{{ news.imageCredit || 'AI 生成示意图' }}</span>
+                </figcaption>
+              </figure>
+            </template>
+          </section>
 
           <div v-if="news.tags?.length" class="article-tags">
             <el-tag
@@ -92,6 +138,36 @@
             </div>
           </div>
         </el-card>
+
+        <el-card v-if="news.relatedNews?.length" shadow="never" class="related-card">
+          <template #header>
+            <span class="related-title">相关新闻推荐</span>
+          </template>
+          <div class="related-grid">
+            <div
+              v-for="item in news.relatedNews"
+              :key="item.id"
+              class="related-item"
+              @click="router.push(`/news/${item.id}`)"
+            >
+              <img
+                class="related-thumb"
+                :src="item.coverImage || FALLBACK_IMAGE"
+                :alt="item.title"
+                @error="imageFallback"
+              />
+              <div class="related-info">
+                <h4>{{ item.title }}</h4>
+                <p>{{ item.summary || '暂无摘要' }}</p>
+                <div class="related-meta">
+                  <span>{{ item.categoryName || '-' }}</span>
+                  <span>{{ item.sourceName || '-' }}</span>
+                  <span>{{ formatTime(item.publishTime) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </el-card>
       </template>
     </div>
   </FrontLayout>
@@ -102,6 +178,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getNewsDetail } from '@/api/news'
+import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
 const router = useRouter()
@@ -114,6 +191,16 @@ const errorMessage = ref('')
 const keyPointsList = computed(() =>
   String(news.value?.keyPoints || '')
     .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+)
+
+const coverImageSrc = computed(() => news.value?.coverImage || FALLBACK_IMAGE)
+const contentImageSrc = computed(() => news.value?.contentImage || FALLBACK_IMAGE)
+
+const contentParagraphs = computed(() =>
+  String(news.value?.content || '')
+    .split(/\r?\n\s*\r?\n/)
     .map((item) => item.trim())
     .filter(Boolean)
 )
@@ -203,6 +290,7 @@ watch(
 .article-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 16px;
   margin-top: 12px;
   font-size: 13px;
@@ -214,6 +302,34 @@ watch(
   line-height: 1.9;
   color: #303133;
   white-space: pre-wrap;
+}
+
+.article-figure {
+  margin: 20px 0 0;
+}
+
+.article-figure img {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #eef3f9;
+}
+
+.article-figure figcaption {
+  margin-top: 8px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.image-credit {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #f0f4f9;
+  color: #7f95ab;
 }
 
 .key-points {
@@ -243,6 +359,30 @@ watch(
   margin: 0;
   color: #909399;
   font-size: 14px;
+}
+
+.content-section {
+  margin-top: 26px;
+}
+
+.content-title {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e4e7ed;
+  font-size: 17px;
+  color: #1f4e79;
+}
+
+.content-paragraph {
+  margin: 0 0 16px;
+  color: #303133;
+  font-size: 15px;
+  line-height: 1.95;
+  text-indent: 2em;
+}
+
+.content-figure {
+  margin: 18px 0 22px;
 }
 
 .article-tags {
@@ -276,5 +416,90 @@ watch(
 
 .footer-empty {
   color: #909399;
+}
+
+.related-card {
+  margin-top: 16px;
+  border-radius: 8px;
+}
+
+.related-title {
+  color: #1f4e79;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.related-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.related-item:hover {
+  border-color: #2e75b6;
+  box-shadow: 0 2px 10px rgba(31, 78, 121, 0.08);
+}
+
+.related-thumb {
+  width: 104px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #eef3f9;
+}
+
+.related-info {
+  min-width: 0;
+}
+
+.related-info h4 {
+  margin: 0 0 6px;
+  color: #1f2d3d;
+  font-size: 13px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.related-info p {
+  margin: 0 0 6px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.related-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #909399;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .article-title {
+    font-size: 20px;
+  }
+
+  .related-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

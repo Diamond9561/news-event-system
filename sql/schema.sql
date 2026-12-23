@@ -46,7 +46,19 @@ CREATE TABLE IF NOT EXISTS news_source (
   UNIQUE KEY uk_source_name (source_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='信源表';
 
--- 4. 事件表
+-- 4. 新闻分类表
+CREATE TABLE IF NOT EXISTS news_category (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  category_code VARCHAR(32) NOT NULL COMMENT '分类编码',
+  category_name VARCHAR(64) NOT NULL COMMENT '分类名称',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '排序',
+  status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用 0停用',
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_category_code (category_code),
+  UNIQUE KEY uk_category_name (category_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='新闻分类表';
+
+-- 5. 事件表
 CREATE TABLE IF NOT EXISTS event (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   event_name VARCHAR(255) NOT NULL COMMENT '事件名称',
@@ -54,6 +66,9 @@ CREATE TABLE IF NOT EXISTS event (
   region VARCHAR(64) DEFAULT NULL COMMENT '地区',
   description TEXT NULL COMMENT '事件背景',
   latest_progress VARCHAR(500) DEFAULT NULL COMMENT '最新进展',
+  cover_image VARCHAR(255) DEFAULT NULL COMMENT '事件封面图',
+  image_caption VARCHAR(255) DEFAULT NULL COMMENT '图片说明',
+  image_credit VARCHAR(128) DEFAULT NULL COMMENT '图片署名',
   start_time DATETIME DEFAULT NULL COMMENT '开始时间',
   end_time DATETIME DEFAULT NULL COMMENT '结束时间',
   focus_level VARCHAR(16) NOT NULL DEFAULT 'normal' COMMENT 'normal/watch/high',
@@ -64,16 +79,22 @@ CREATE TABLE IF NOT EXISTS event (
   KEY idx_event_region (region)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='事件表';
 
--- 5. 新闻表
+-- 6. 新闻表
 CREATE TABLE IF NOT EXISTS news (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   title VARCHAR(255) NOT NULL COMMENT '标题',
   summary VARCHAR(500) DEFAULT NULL COMMENT '摘要',
   key_points VARCHAR(1000) DEFAULT NULL COMMENT '要点摘录',
+  content TEXT NULL COMMENT '详细介绍',
+  cover_image VARCHAR(255) DEFAULT NULL COMMENT '封面图',
+  content_image VARCHAR(255) DEFAULT NULL COMMENT '正文配图',
+  image_caption VARCHAR(255) DEFAULT NULL COMMENT '图片说明',
+  image_credit VARCHAR(128) DEFAULT NULL COMMENT '图片署名',
   source_id BIGINT DEFAULT NULL COMMENT '信源ID',
   source_url VARCHAR(512) NOT NULL COMMENT '原文链接',
   publish_time DATETIME DEFAULT NULL COMMENT '发布时间',
   event_id BIGINT DEFAULT NULL COMMENT '所属事件ID',
+  category_id BIGINT DEFAULT NULL COMMENT '新闻分类ID',
   region VARCHAR(64) DEFAULT NULL COMMENT '地区',
   status VARCHAR(16) NOT NULL DEFAULT 'draft' COMMENT 'draft/pending/published/rejected/offline',
   reviewer_id BIGINT DEFAULT NULL COMMENT '审核人ID',
@@ -82,11 +103,12 @@ CREATE TABLE IF NOT EXISTS news (
   update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_source_url (source_url),
   KEY idx_news_event (event_id),
+  KEY idx_news_category (category_id),
   KEY idx_news_status (status),
   KEY idx_news_publish_time (publish_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='新闻表';
 
--- 6. 标签表
+-- 7. 标签表
 CREATE TABLE IF NOT EXISTS tag (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   tag_name VARCHAR(64) NOT NULL COMMENT '标签名',
@@ -96,7 +118,7 @@ CREATE TABLE IF NOT EXISTS tag (
   UNIQUE KEY uk_tag_name (tag_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='标签表';
 
--- 7. 审核记录表
+-- 8. 审核记录表
 CREATE TABLE IF NOT EXISTS review_record (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   news_id BIGINT NOT NULL COMMENT '新闻ID',
@@ -108,7 +130,7 @@ CREATE TABLE IF NOT EXISTS review_record (
   KEY idx_review_reviewer (reviewer_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审核记录表';
 
--- 8. 新闻-标签关联表
+-- 9. 新闻-标签关联表
 CREATE TABLE IF NOT EXISTS news_tag (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   news_id BIGINT NOT NULL,
@@ -117,7 +139,7 @@ CREATE TABLE IF NOT EXISTS news_tag (
   KEY idx_news_tag_tag (tag_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='新闻标签关联表';
 
--- 9. 用户收藏事件表
+-- 10. 用户收藏事件表
 CREATE TABLE IF NOT EXISTS user_favorite_event (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
@@ -127,7 +149,7 @@ CREATE TABLE IF NOT EXISTS user_favorite_event (
   KEY idx_favorite_event (event_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户收藏事件表';
 
--- 10. 操作日志表
+-- 11. 操作日志表
 CREATE TABLE IF NOT EXISTS operation_log (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   operator_id BIGINT NOT NULL COMMENT '操作人ID',

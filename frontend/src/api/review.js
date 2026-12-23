@@ -4,6 +4,14 @@ export function getPendingList() {
   return request.get('/review/pending')
 }
 
+export function getReviewStats() {
+  return request.get('/review/stats')
+}
+
+export function getMyReviewRecords() {
+  return request.get('/review/my-records')
+}
+
 export function approveNews(newsId) {
   return request.post(`/review/${newsId}/approve`)
 }

@@ -14,11 +14,18 @@ public class NewsVO {
     private String title;
     private String summary;
     private String keyPoints;
+    private String content;
+    private String coverImage;
+    private String contentImage;
+    private String imageCaption;
+    private String imageCredit;
     private Long sourceId;
     private String sourceName;
     private String sourceUrl;
     private Long eventId;
     private String eventName;
+    private Long categoryId;
+    private String categoryName;
     private String region;
     private String status;
     private Long reviewerId;
@@ -34,4 +41,5 @@ public class NewsVO {
     private LocalDateTime updateTime;
 
     private List<Tag> tags;
+    private List<NewsBriefVO> relatedNews;
 }

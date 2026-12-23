@@ -24,6 +24,12 @@ public class Event {
 
     private String latestProgress;
 
+    private String coverImage;
+
+    private String imageCaption;
+
+    private String imageCredit;
+
     private LocalDateTime startTime;
 
     private LocalDateTime endTime;

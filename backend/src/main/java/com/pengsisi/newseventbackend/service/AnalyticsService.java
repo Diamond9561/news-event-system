@@ -6,9 +6,11 @@ import com.pengsisi.newseventbackend.dto.NewsTrendVO;
 import com.pengsisi.newseventbackend.dto.StatCountVO;
 import com.pengsisi.newseventbackend.entity.Event;
 import com.pengsisi.newseventbackend.entity.News;
+import com.pengsisi.newseventbackend.entity.NewsCategory;
 import com.pengsisi.newseventbackend.entity.NewsSource;
 import com.pengsisi.newseventbackend.entity.ReviewRecord;
 import com.pengsisi.newseventbackend.mapper.EventMapper;
+import com.pengsisi.newseventbackend.mapper.NewsCategoryMapper;
 import com.pengsisi.newseventbackend.mapper.NewsMapper;
 import com.pengsisi.newseventbackend.mapper.NewsSourceMapper;
 import com.pengsisi.newseventbackend.mapper.ReviewRecordMapper;
@@ -34,6 +36,7 @@ public class AnalyticsService {
     private final NewsMapper newsMapper;
     private final EventMapper eventMapper;
     private final NewsSourceMapper newsSourceMapper;
+    private final NewsCategoryMapper newsCategoryMapper;
     private final ReviewRecordMapper reviewRecordMapper;
     private final TagService tagService;
 
@@ -54,6 +57,27 @@ public class AnalyticsService {
                         Collectors.counting()
                 ));
         vo.setRegionStats(toStatList(regionCount));
+
+        List<News> categoryNews = newsMapper.selectList(
+                new LambdaQueryWrapper<News>().select(News::getCategoryId)
+        );
+        Map<Long, Long> categoryCount = categoryNews.stream()
+                .filter(news -> news.getCategoryId() != null)
+                .collect(Collectors.groupingBy(News::getCategoryId, Collectors.counting()));
+        Map<Long, NewsCategory> categoryMap = categoryCount.isEmpty()
+                ? Map.of()
+                : newsCategoryMapper.selectBatchIds(categoryCount.keySet()).stream()
+                        .collect(Collectors.toMap(NewsCategory::getId, category -> category));
+        List<StatCountVO> categoryStats = categoryCount.entrySet().stream()
+                .map(entry -> {
+                    NewsCategory category = categoryMap.get(entry.getKey());
+                    String name = category != null ? category.getCategoryName() : "未分类";
+                    return new StatCountVO(name, entry.getValue());
+                })
+                .sorted(Comparator.comparing(StatCountVO::getCount).reversed()
+                        .thenComparing(StatCountVO::getName))
+                .toList();
+        vo.setCategoryStats(categoryStats);
 
         List<Event> eventTypes = eventMapper.selectList(
                 new LambdaQueryWrapper<Event>().select(Event::getEventType)

@@ -20,6 +20,16 @@ public class News {
 
     private String keyPoints;
 
+    private String content;
+
+    private String coverImage;
+
+    private String contentImage;
+
+    private String imageCaption;
+
+    private String imageCredit;
+
     private Long sourceId;
 
     private String sourceUrl;
@@ -27,6 +37,8 @@ public class News {
     private LocalDateTime publishTime;
 
     private Long eventId;
+
+    private Long categoryId;
 
     private String region;
 

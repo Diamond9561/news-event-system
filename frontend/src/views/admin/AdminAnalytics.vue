@@ -45,6 +45,40 @@
       </el-col>
     </el-row>
 
+    <el-card shadow="never" class="chart-card">
+      <template #header>
+        <div class="card-head">
+          <span class="card-title">高度关注事件</span>
+          <span class="card-sub">按中国主题优先展示</span>
+        </div>
+      </template>
+      <div v-loading="highFocusLoading" class="high-focus-grid">
+        <el-empty v-if="!highFocusLoading && highFocusEvents.length === 0" description="暂无高度关注事件" />
+        <div
+          v-for="item in highFocusEvents"
+          :key="item.id"
+          class="high-focus-item"
+        >
+          <img
+            :src="item.coverImage || FALLBACK_IMAGE"
+            :alt="item.eventName"
+            @error="imageFallback"
+          />
+          <div class="high-focus-body">
+            <div class="high-focus-head">
+              <h4>{{ item.eventName }}</h4>
+              <el-tag type="danger" size="small" effect="plain">高度关注</el-tag>
+            </div>
+            <div class="high-focus-meta">
+              <span>{{ item.eventType || '-' }}</span>
+              <span>{{ item.region || '-' }}</span>
+            </div>
+            <p>{{ item.latestProgress || '暂无最新进展' }}</p>
+          </div>
+        </div>
+      </div>
+    </el-card>
+
     <el-row :gutter="16">
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="chart-card">
@@ -59,6 +93,11 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <el-card shadow="never" class="chart-card">
+      <template #header><span class="card-title">按新闻分类统计</span></template>
+      <div ref="categoryChartRef" class="chart"></div>
+    </el-card>
 
     <el-card shadow="never" class="chart-card">
       <template #header><span class="card-title">最近 7 天新闻发布趋势</span></template>
@@ -91,15 +130,20 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import * as echarts from 'echarts'
 import { getAnalyticsOverview } from '@/api/analytics'
+import { getEventList } from '@/api/event'
+import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const loading = ref(false)
+const highFocusLoading = ref(false)
 const errorMessage = ref('')
+const highFocusEvents = ref([])
 
 const stats = reactive({
   newsTotal: null,
   eventTotal: null,
   pendingCount: null,
   regionStats: [],
+  categoryStats: [],
   eventTypeStats: [],
   publishTrend: [],
   sourceTrustStats: [],
@@ -127,6 +171,7 @@ const trustLabels = { high: '高可信', watch: '关注', normal: '普通' }
 const focusLabels = { high: '高度关注', watch: '重点关注', normal: '普通关注' }
 
 const regionChartRef = ref(null)
+const categoryChartRef = ref(null)
 const typeChartRef = ref(null)
 const trendChartRef = ref(null)
 const trustChartRef = ref(null)
@@ -163,6 +208,7 @@ function renderCharts() {
   disposeCharts()
 
   const regionData = stats.regionStats || []
+  const categoryData = stats.categoryStats || []
   const typeData = stats.eventTypeStats || []
   const trendData = stats.publishTrend || []
   const trustData = stats.sourceTrustStats || []
@@ -183,6 +229,24 @@ function renderCharts() {
       barMaxWidth: 38,
       data: regionData.map((item) => item.count),
       itemStyle: { borderRadius: [4, 4, 0, 0], color: '#2E75B6' },
+      label: { show: true, position: 'top' },
+    }],
+  })
+
+  const categoryChart = createChart(categoryChartRef.value, {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 12, right: 20, top: 20, bottom: 28, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: categoryData.map((item) => item.name),
+      axisLabel: { interval: 0, rotate: categoryData.length > 5 ? 30 : 0 },
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [{
+      type: 'bar',
+      barMaxWidth: 38,
+      data: categoryData.map((item) => item.count),
+      itemStyle: { borderRadius: [4, 4, 0, 0], color: '#1F4E79' },
       label: { show: true, position: 'top' },
     }],
   })
@@ -269,7 +333,7 @@ function renderCharts() {
     }],
   })
 
-  chartInstances = [regionChart, typeChart, trendChart, trustChart, focusChart, tagChart].filter(Boolean)
+  chartInstances = [regionChart, categoryChart, typeChart, trendChart, trustChart, focusChart, tagChart].filter(Boolean)
 }
 
 function handleResize() {
@@ -286,6 +350,7 @@ async function fetchStats() {
     stats.eventTotal = data.eventTotal
     stats.pendingCount = data.pendingCount
     stats.regionStats = data.regionStats || []
+    stats.categoryStats = data.categoryStats || []
     stats.eventTypeStats = data.eventTypeStats || []
     stats.publishTrend = data.publishTrend || []
     stats.sourceTrustStats = data.sourceTrustStats || []
@@ -333,6 +398,10 @@ function buildCsv() {
   stats.regionStats.forEach((item) => add(item.name, item.count))
 
   add()
+  add('新闻分类', '新闻数')
+  stats.categoryStats.forEach((item) => add(item.name, item.count))
+
+  add()
   add('事件类型', '事件数')
   stats.eventTypeStats.forEach((item) => add(item.name, item.count))
 
@@ -364,12 +433,26 @@ function exportBrief() {
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  // 浏览器开始下载后再释放对象 URL，避免下载被立即 revoke 取消
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+
+async function fetchHighFocusEvents() {
+  highFocusLoading.value = true
+  try {
+    const res = await getEventList({ focusLevel: 'high' })
+    highFocusEvents.value = res.result || []
+  } catch (e) {
+    highFocusEvents.value = []
+  } finally {
+    highFocusLoading.value = false
+  }
 }
 
 onMounted(() => {
   window.addEventListener('resize', handleResize)
   fetchStats()
+  fetchHighFocusEvents()
 })
 
 onBeforeUnmount(() => {
@@ -434,6 +517,79 @@ onBeforeUnmount(() => {
 .chart-card {
   margin-bottom: 16px;
   border-radius: 8px;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.card-sub {
+  color: #909399;
+  font-size: 12px;
+}
+
+.high-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  min-height: 90px;
+}
+
+.high-focus-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+}
+
+.high-focus-item img {
+  width: 112px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #eef3f9;
+}
+
+.high-focus-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.high-focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.high-focus-head h4 {
+  margin: 0;
+  color: #1f2d3d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.high-focus-meta {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.high-focus-body p {
+  margin: 0;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .card-title {

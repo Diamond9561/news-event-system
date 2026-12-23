@@ -4,6 +4,7 @@ import com.pengsisi.newseventbackend.common.Result;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.dto.ReviewRecordVO;
 import com.pengsisi.newseventbackend.dto.ReviewRequest;
+import com.pengsisi.newseventbackend.dto.ReviewStatsVO;
 import com.pengsisi.newseventbackend.service.ReviewService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,6 +23,18 @@ public class ReviewController {
     @GetMapping("/pending")
     public Result<List<NewsVO>> pendingList() {
         return Result.success(reviewService.pendingList());
+    }
+
+    @GetMapping("/stats")
+    public Result<ReviewStatsVO> stats(HttpServletRequest request) {
+        Long reviewerId = (Long) request.getAttribute("currentUserId");
+        return Result.success(reviewService.stats(reviewerId));
+    }
+
+    @GetMapping("/my-records")
+    public Result<List<ReviewRecordVO>> myRecords(HttpServletRequest request) {
+        Long reviewerId = (Long) request.getAttribute("currentUserId");
+        return Result.success(reviewService.myRecords(reviewerId));
     }
 
     @PostMapping("/{newsId}/approve")

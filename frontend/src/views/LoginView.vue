@@ -96,6 +96,7 @@ import { reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { roleHome } from '@/utils/roleHome'
 
 const router = useRouter()
 const route = useRoute()
@@ -157,8 +158,8 @@ async function handleLogin() {
       password: loginForm.password,
     })
     ElMessage.success('登录成功')
-    const redirect = route.query.redirect || '/'
-    router.replace(redirect)
+    const redirect = route.query.redirect
+    router.replace(redirect || roleHome(userStore.roleCode))
   } finally {
     loading.value = false
   }

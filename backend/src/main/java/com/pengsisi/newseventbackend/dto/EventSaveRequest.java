@@ -20,6 +20,12 @@ public class EventSaveRequest {
 
     private String latestProgress;
 
+    private String coverImage;
+
+    private String imageCaption;
+
+    private String imageCredit;
+
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime startTime;
 

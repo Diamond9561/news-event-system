@@ -12,6 +12,17 @@
           />
         </el-form-item>
 
+        <el-form-item label="分类">
+          <el-select v-model="query.categoryId" clearable placeholder="全部" style="width: 150px">
+            <el-option
+              v-for="item in categories"
+              :key="item.id"
+              :label="item.categoryName"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 150px">
             <el-option label="草稿" value="draft" />
@@ -37,6 +48,7 @@
       <el-table v-loading="loading" :data="list" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="categoryName" label="分类" width="100" />
         <el-table-column prop="sourceName" label="信源" width="120" />
         <el-table-column prop="eventName" label="关联事件" width="160" show-overflow-tooltip />
         <el-table-column prop="region" label="地区" width="90" />
@@ -109,7 +121,7 @@
     <el-dialog
       v-model="dialogVisible"
       :title="editingId ? '编辑新闻' : '新增新闻'"
-      width="680px"
+      width="760px"
       destroy-on-close
     >
       <el-form
@@ -122,12 +134,32 @@
           <el-input v-model="form.title" placeholder="请输入新闻标题" />
         </el-form-item>
 
+        <el-form-item label="分类" prop="categoryId">
+          <el-select v-model="form.categoryId" placeholder="请选择分类" style="width: 260px">
+            <el-option
+              v-for="item in categories"
+              :key="item.id"
+              :label="item.categoryName"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="摘要" prop="summary">
           <el-input
             v-model="form.summary"
             type="textarea"
             :rows="3"
             placeholder="请输入摘要"
+          />
+        </el-form-item>
+
+        <el-form-item label="详细介绍" prop="content">
+          <el-input
+            v-model="form.content"
+            type="textarea"
+            :rows="8"
+            placeholder="请输入 2-4 段详细介绍，段落之间用空行分隔"
           />
         </el-form-item>
 
@@ -192,6 +224,61 @@
           </el-col>
         </el-row>
 
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="封面图" prop="coverImage">
+              <el-select v-model="form.coverImage" placeholder="选择封面图" style="width: 100%">
+                <el-option
+                  v-for="item in demoImages"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="正文配图" prop="contentImage">
+              <el-select v-model="form.contentImage" placeholder="选择正文配图" style="width: 100%">
+                <el-option
+                  v-for="item in demoImages"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row v-if="form.coverImage || form.contentImage" :gutter="16">
+          <el-col :span="12">
+            <div v-if="form.coverImage" class="image-preview">
+              <img :src="form.coverImage" alt="封面图预览" @error="imageFallback" />
+              <span>封面图预览</span>
+            </div>
+          </el-col>
+          <el-col :span="12">
+            <div v-if="form.contentImage" class="image-preview">
+              <img :src="form.contentImage" alt="正文配图预览" @error="imageFallback" />
+              <span>正文配图预览</span>
+            </div>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="图注" prop="imageCaption">
+              <el-input v-model="form.imageCaption" placeholder="统一标注示意图" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="图片署名" prop="imageCredit">
+              <el-input v-model="form.imageCredit" placeholder="AI 生成示意图" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <el-form-item label="标签" prop="tagIds">
           <el-select v-model="form.tagIds" multiple placeholder="选择标签" style="width: 100%">
             <el-option
@@ -239,14 +326,19 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getNewsPage, createNews, updateNews, submitNews } from '@/api/news'
+import { useRoute } from 'vue-router'
+import { getNewsPage, getNewsDetail, createNews, updateNews, submitNews } from '@/api/news'
 import { getSourceList } from '@/api/source'
 import { getEventList } from '@/api/event'
 import { getTagList } from '@/api/tag'
+import { getCategoryList } from '@/api/category'
 import { getReviewRecords } from '@/api/review'
 import { useUserStore } from '@/stores/user'
+import { DEMO_IMAGES, imageFallback } from '@/utils/demoImages'
 
 const userStore = useUserStore()
+const route = useRoute()
+const demoImages = DEMO_IMAGES
 
 const loading = ref(false)
 const saving = ref(false)
@@ -256,11 +348,13 @@ const total = ref(0)
 const sources = ref([])
 const events = ref([])
 const tags = ref([])
+const categories = ref([])
 
 const query = reactive({
   pageNum: 1,
   pageSize: 10,
   keyword: '',
+  categoryId: '',
   status: '',
 })
 
@@ -275,7 +369,13 @@ const records = ref([])
 const form = reactive({
   title: '',
   summary: '',
+  content: '',
   keyPoints: '',
+  categoryId: null,
+  coverImage: '',
+  contentImage: '',
+  imageCaption: '',
+  imageCredit: 'AI 生成示意图',
   sourceId: null,
   sourceUrl: '',
   publishTime: '',
@@ -286,6 +386,7 @@ const form = reactive({
 
 const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+  categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
   sourceId: [{ required: true, message: '请选择信源', trigger: 'change' }],
   sourceUrl: [{ required: true, message: '请输入原文链接', trigger: 'blur' }],
 }
@@ -330,14 +431,16 @@ function actionTagType(action) {
 }
 
 async function fetchOptions() {
-  const [sourceRes, eventRes, tagRes] = await Promise.all([
+  const [sourceRes, eventRes, tagRes, categoryRes] = await Promise.all([
     getSourceList(),
     getEventList(),
     getTagList(),
+    getCategoryList(),
   ])
   sources.value = sourceRes.result || []
   events.value = eventRes.result || []
   tags.value = tagRes.result || []
+  categories.value = categoryRes.result || []
 }
 
 async function fetchList() {
@@ -347,6 +450,7 @@ async function fetchList() {
       pageNum: query.pageNum,
       pageSize: query.pageSize,
       keyword: query.keyword || undefined,
+      categoryId: query.categoryId === '' ? undefined : query.categoryId,
       status: query.status || undefined,
     })
     const data = res.result || {}
@@ -364,6 +468,7 @@ function handleSearch() {
 
 function handleReset() {
   query.keyword = ''
+  query.categoryId = ''
   query.status = ''
   query.pageNum = 1
   fetchList()
@@ -372,7 +477,13 @@ function handleReset() {
 function resetForm() {
   form.title = ''
   form.summary = ''
+  form.content = ''
   form.keyPoints = ''
+  form.categoryId = null
+  form.coverImage = ''
+  form.contentImage = ''
+  form.imageCaption = ''
+  form.imageCredit = 'AI 生成示意图'
   form.sourceId = null
   form.sourceUrl = ''
   form.publishTime = ''
@@ -395,7 +506,13 @@ function openEdit(row) {
   editingId.value = row.id
   form.title = row.title || ''
   form.summary = row.summary || ''
+  form.content = row.content || ''
   form.keyPoints = row.keyPoints || ''
+  form.categoryId = row.categoryId || null
+  form.coverImage = row.coverImage || ''
+  form.contentImage = row.contentImage || ''
+  form.imageCaption = row.imageCaption || ''
+  form.imageCredit = row.imageCredit || 'AI 生成示意图'
   form.sourceId = row.sourceId || null
   form.sourceUrl = row.sourceUrl || ''
   form.publishTime = row.publishTime ? String(row.publishTime).replace('T', ' ').slice(0, 19) : ''
@@ -412,7 +529,13 @@ async function handleSave() {
     const payload = {
       title: form.title.trim(),
       summary: form.summary,
+      content: form.content,
       keyPoints: form.keyPoints,
+      categoryId: form.categoryId,
+      coverImage: form.coverImage,
+      contentImage: form.contentImage,
+      imageCaption: form.imageCaption,
+      imageCredit: form.imageCredit,
       sourceId: form.sourceId,
       sourceUrl: form.sourceUrl.trim(),
       publishTime: form.publishTime || null,
@@ -459,6 +582,18 @@ async function openRecords(newsId) {
 onMounted(async () => {
   await fetchOptions()
   await fetchList()
+  if (route.query.create === '1') {
+    openCreate()
+  }
+  const editId = Number(route.query.edit)
+  if (Number.isFinite(editId) && editId > 0) {
+    try {
+      const res = await getNewsDetail(editId)
+      if (res.result) openEdit(res.result)
+    } catch (e) {
+      // 错误提示由 Axios 拦截器统一处理
+    }
+  }
 })
 </script>
 
@@ -472,6 +607,23 @@ onMounted(async () => {
   margin-top: 16px;
   display: flex;
   justify-content: flex-end;
+}
+
+.image-preview {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eef3f9;
 }
 
 .action-buttons {

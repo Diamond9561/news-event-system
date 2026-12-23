@@ -9,17 +9,16 @@
 
         <nav class="nav">
           <router-link to="/" class="nav-item" :class="{ active: route.path === '/' }">首页</router-link>
-          <router-link to="/news" class="nav-item" :class="{ active: route.path.startsWith('/news') }">新闻</router-link>
-          <router-link to="/events" class="nav-item" :class="{ active: route.path.startsWith('/events') }">事件</router-link>
-          <router-link to="/favorites" class="nav-item" :class="{ active: route.path.startsWith('/favorites') }">我的收藏</router-link>
           <router-link
-            v-if="userStore.isLoggedIn"
-            to="/profile"
+            v-for="category in navCategories"
+            :key="category.id"
+            :to="{ path: '/news', query: { categoryId: category.id } }"
             class="nav-item"
-            :class="{ active: route.path.startsWith('/profile') }"
+            :class="{ active: route.path === '/news' && String(route.query.categoryId || '') === String(category.id) }"
           >
-            个人中心
+            {{ category.categoryName }}
           </router-link>
+          <router-link to="/events" class="nav-item" :class="{ active: route.path.startsWith('/events') }">事件追踪</router-link>
         </nav>
 
         <div class="user-area">
@@ -33,6 +32,7 @@
             >
               后台管理
             </el-button>
+            <el-button size="small" @click="router.push('/profile')">个人中心</el-button>
             <el-tag type="success" effect="plain" class="user-tag">
               {{ userStore.userInfo?.realName || userStore.userInfo?.username }}
             </el-tag>
@@ -54,20 +54,46 @@
 
     <footer class="footer">
       <div class="footer-inner">
-        国际新闻事件管理系统 · 课程项目演示 · Spring Boot 3 + Vue 3
+        <div class="footer-title">国际新闻事件管理系统</div>
+        <div class="footer-line">系统说明：以中国主题为主、国际主题为辅，聚合新闻、事件、信源、标签与研判统计，服务课程演示与新闻追踪练习。</div>
+        <div class="footer-line">课程项目声明：页面内容为课程演示数据，配图均为 AI 生成示意图，原文链接指向信源主页或演示定位地址，不代表具体文章原文。</div>
+        <div class="footer-copy">Spring Boot 3 + Vue 3 · 课程项目演示</div>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup>
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useCategoryStore } from '@/stores/category'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const categoryStore = useCategoryStore()
+
+const fallbackCategories = [
+  { id: 1, categoryName: '时政' },
+  { id: 2, categoryName: '外交' },
+  { id: 3, categoryName: '国际' },
+  { id: 4, categoryName: '经济' },
+  { id: 5, categoryName: '科技' },
+  { id: 6, categoryName: '社会' },
+  { id: 7, categoryName: '文化' },
+  { id: 8, categoryName: '体育' },
+  { id: 9, categoryName: '生态' },
+]
+
+const navCategories = computed(() =>
+  categoryStore.categories.length ? categoryStore.categories : fallbackCategories
+)
+
+onMounted(() => {
+  categoryStore.fetchCategories().catch(() => {})
+})
 
 function handleLogout() {
   userStore.logout()
@@ -133,17 +159,23 @@ function handleLogout() {
 .nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
   min-width: 0;
   margin-left: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-item {
   color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
-  font-size: 14px;
-  padding: 6px 12px;
+  font-size: 13px;
+  padding: 6px 8px;
   border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -182,6 +214,42 @@ function handleLogout() {
   box-sizing: border-box;
 }
 
+@media (max-width: 1080px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .top-bar-inner {
+    gap: 8px;
+  }
+
+  .user-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .top-bar {
+    height: auto;
+    min-height: 64px;
+  }
+
+  .top-bar-inner {
+    flex-wrap: wrap;
+    padding: 8px 16px;
+  }
+
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .main-content {
+    padding: 16px;
+  }
+}
+
 .footer {
   border-top: 1px solid #e4e7ed;
   background: #ffffff;
@@ -190,9 +258,22 @@ function handleLogout() {
 .footer-inner {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 16px 24px;
+  padding: 20px 24px;
   text-align: center;
   font-size: 12px;
   color: #909399;
+  line-height: 1.8;
+}
+
+.footer-title {
+  margin-bottom: 4px;
+  color: #1f4e79;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.footer-copy {
+  margin-top: 6px;
+  color: #b0b7c3;
 }
 </style>

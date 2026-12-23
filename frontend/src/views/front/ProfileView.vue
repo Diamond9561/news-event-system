@@ -36,6 +36,43 @@
 
         <section class="section">
           <div class="section-head">
+            <h2>按关注分类推荐新闻</h2>
+            <span class="section-count">根据收藏事件所属分类推荐</span>
+          </div>
+
+          <el-empty
+            v-if="!profile.recommendedNews?.length"
+            description="收藏事件后会推荐相关分类新闻"
+          />
+
+          <div v-else class="recommend-grid">
+            <el-card
+              v-for="item in profile.recommendedNews"
+              :key="item.id"
+              shadow="hover"
+              class="recommend-card"
+              @click="router.push(`/news/${item.id}`)"
+            >
+              <img
+                :src="item.coverImage || FALLBACK_IMAGE"
+                :alt="item.title"
+                @error="imageFallback"
+              />
+              <div class="recommend-body">
+                <div class="recommend-meta">
+                  <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
+                  <span>{{ item.sourceName || '-' }}</span>
+                </div>
+                <h4>{{ item.title }}</h4>
+                <p>{{ item.summary || '暂无摘要' }}</p>
+                <span class="recommend-time">{{ formatTime(item.publishTime) }}</span>
+              </div>
+            </el-card>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
             <h2>我的收藏事件</h2>
             <span class="section-count">共 {{ profile.favorites?.length || 0 }} 个</span>
           </div>
@@ -116,6 +153,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getProfile } from '@/api/profile'
+import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const router = useRouter()
 
@@ -246,6 +284,72 @@ onMounted(fetchProfile)
 
 .section {
   margin-bottom: 24px;
+}
+
+.recommend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.recommend-card {
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.recommend-card :deep(.el-card__body) {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+
+.recommend-card img {
+  width: 124px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #eef3f9;
+}
+
+.recommend-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.recommend-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.recommend-body h4 {
+  margin: 8px 0 6px;
+  color: #1f2d3d;
+  font-size: 14px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.recommend-body p {
+  margin: 0 0 6px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.recommend-time {
+  color: #909399;
+  font-size: 11px;
 }
 
 .section-head {

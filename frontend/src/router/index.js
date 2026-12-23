@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { roleHome } from '@/utils/roleHome'
 import HomeView from '@/views/HomeView.vue'
 
 const router = createRouter({
@@ -52,6 +53,18 @@ const router = createRouter({
           redirect: '/admin/news',
         },
         {
+          path: 'editor',
+          name: 'admin-editor',
+          component: () => import('@/views/admin/EditorWorkbench.vue'),
+          meta: { requiresAuth: true, roles: ['EDITOR'] },
+        },
+        {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: () => import('@/views/admin/AdminDashboard.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
           path: 'news',
           name: 'admin-news',
           component: () => import('@/views/admin/AdminNews.vue'),
@@ -79,6 +92,12 @@ const router = createRouter({
           path: 'tags',
           name: 'admin-tags',
           component: () => import('@/views/admin/AdminTags.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'categories',
+          name: 'admin-categories',
+          component: () => import('@/views/admin/AdminCategories.vue'),
           meta: { requiresAuth: true, roles: ['ADMIN'] },
         },
         {
@@ -114,22 +133,12 @@ const router = createRouter({
   ],
 })
 
-function adminHome(roleCode) {
-  const homeMap = {
-    EDITOR: '/admin/news',
-    REVIEWER: '/admin/review',
-    ADMIN: '/admin/users',
-    ANALYST: '/admin/analytics',
-  }
-  return homeMap[roleCode] || '/'
-}
-
 router.beforeEach((to) => {
   const userStore = useUserStore()
 
   if (to.meta.public) {
     if (to.name === 'login' && userStore.isLoggedIn) {
-      return { path: '/' }
+      return { path: roleHome(userStore.roleCode) }
     }
     return true
   }
@@ -143,15 +152,15 @@ router.beforeEach((to) => {
 
   // 后台根路径按角色分流
   if (to.path === '/admin') {
-    return { path: adminHome(userStore.roleCode) }
+    return { path: roleHome(userStore.roleCode) }
   }
 
   if (to.meta.roles?.length) {
     if (!to.meta.roles.includes(userStore.roleCode)) {
       if (to.path.startsWith('/admin')) {
-        return { path: adminHome(userStore.roleCode) }
+        return { path: roleHome(userStore.roleCode) }
       }
-      return { path: '/' }
+      return { path: roleHome(userStore.roleCode) }
     }
   }
 

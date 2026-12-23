@@ -28,6 +28,7 @@ public class NewsController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long eventId,
             @RequestParam(required = false) String region,
+            @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long tagId,
             @RequestParam(required = false) Long sourceId,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
@@ -37,7 +38,7 @@ public class NewsController {
     ) {
         String roleCode = (String) request.getAttribute("currentRoleCode");
         return Result.success(newsService.pageList(
-                pageNum, pageSize, keyword, status, eventId, region,
+                pageNum, pageSize, keyword, status, eventId, region, categoryId,
                 tagId, sourceId, startDate, endDate, sort, roleCode
         ));
     }

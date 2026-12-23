@@ -54,7 +54,7 @@ public class EventService {
         if (StringUtils.hasText(focusLevel)) {
             wrapper.eq(Event::getFocusLevel, focusLevel);
         }
-        wrapper.orderByDesc(Event::getStartTime).orderByDesc(Event::getId);
+        wrapper.last("ORDER BY (region = '中国') DESC, start_time DESC, id DESC");
         return eventMapper.selectList(wrapper);
     }
 
@@ -82,6 +82,9 @@ public class EventService {
         vo.setRegion(event.getRegion());
         vo.setDescription(event.getDescription());
         vo.setLatestProgress(event.getLatestProgress());
+        vo.setCoverImage(event.getCoverImage());
+        vo.setImageCaption(event.getImageCaption());
+        vo.setImageCredit(event.getImageCredit());
         vo.setStartTime(event.getStartTime());
         vo.setEndTime(event.getEndTime());
         vo.setFocusLevel(event.getFocusLevel());
@@ -177,6 +180,7 @@ public class EventService {
         vo.setFocusLevel(event.getFocusLevel());
         vo.setStatus(event.getStatus());
         vo.setLatestProgress(event.getLatestProgress());
+        vo.setCoverImage(event.getCoverImage());
         return vo;
     }
 
@@ -187,6 +191,9 @@ public class EventService {
         event.setRegion(req.getRegion());
         event.setDescription(req.getDescription());
         event.setLatestProgress(req.getLatestProgress());
+        event.setCoverImage(req.getCoverImage());
+        event.setImageCaption(req.getImageCaption());
+        event.setImageCredit(req.getImageCredit());
         event.setStartTime(req.getStartTime());
         event.setEndTime(req.getEndTime());
         event.setFocusLevel(req.getFocusLevel() != null ? req.getFocusLevel() : "normal");
@@ -205,6 +212,9 @@ public class EventService {
         event.setRegion(req.getRegion());
         event.setDescription(req.getDescription());
         event.setLatestProgress(req.getLatestProgress());
+        event.setCoverImage(req.getCoverImage());
+        event.setImageCaption(req.getImageCaption());
+        event.setImageCredit(req.getImageCredit());
         event.setStartTime(req.getStartTime());
         event.setEndTime(req.getEndTime());
         event.setFocusLevel(req.getFocusLevel() != null ? req.getFocusLevel() : "normal");

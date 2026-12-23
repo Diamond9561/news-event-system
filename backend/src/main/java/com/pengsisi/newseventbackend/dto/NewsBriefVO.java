@@ -11,6 +11,8 @@ public class NewsBriefVO {
     private Long id;
     private String title;
     private String summary;
+    private String categoryName;
+    private String coverImage;
     private String sourceName;
     private String sourceUrl;
 

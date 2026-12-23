@@ -55,6 +55,18 @@
             <span v-if="event.endTime">结束：{{ formatTime(event.endTime) }}</span>
           </div>
 
+          <figure class="event-figure">
+            <img
+              :src="event.coverImage || FALLBACK_IMAGE"
+              :alt="event.imageCaption || event.eventName"
+              @error="imageFallback"
+            />
+            <figcaption>
+              {{ event.imageCaption || '事件配图（示意图）' }}
+              <span class="image-credit">{{ event.imageCredit || 'AI 生成示意图' }}</span>
+            </figcaption>
+          </figure>
+
           <div class="content-block">
             <h3 class="content-title">事件背景</h3>
             <p class="content-text">{{ event.description || '暂无事件背景说明' }}</p>
@@ -174,9 +186,17 @@
               placement="top"
             >
               <div class="timeline-item" @click="router.push(`/news/${news.id}`)">
-                <h4 class="timeline-title">{{ news.title }}</h4>
-                <p class="timeline-summary">{{ news.summary || '暂无摘要' }}</p>
-                <span class="timeline-source">信源：{{ news.sourceName || '-' }}</span>
+                <img
+                  class="timeline-thumb"
+                  :src="news.coverImage || FALLBACK_IMAGE"
+                  :alt="news.title"
+                  @error="imageFallback"
+                />
+                <div class="timeline-body">
+                  <h4 class="timeline-title">{{ news.title }}</h4>
+                  <p class="timeline-summary">{{ news.summary || '暂无摘要' }}</p>
+                  <span class="timeline-source">信源：{{ news.sourceName || '-' }}</span>
+                </div>
               </div>
             </el-timeline-item>
           </el-timeline>
@@ -194,6 +214,7 @@ import FrontLayout from '@/components/FrontLayout.vue'
 import { getEventDetail } from '@/api/event'
 import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorite'
 import { useUserStore } from '@/stores/user'
+import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
 const router = useRouter()
@@ -339,6 +360,34 @@ onMounted(fetchDetail)
   padding: 14px 16px;
   border-radius: 8px;
   background: #f5f8fc;
+}
+
+.event-figure {
+  margin: 18px 0 0;
+}
+
+.event-figure img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #eef3f9;
+}
+
+.event-figure figcaption {
+  margin-top: 8px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.image-credit {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #f0f4f9;
+  color: #7f95ab;
 }
 
 .progress-block {
@@ -501,10 +550,26 @@ onMounted(fetchDetail)
 }
 
 .timeline-item {
+  display: flex;
+  gap: 14px;
   cursor: pointer;
   padding: 8px 12px;
   border-radius: 6px;
   transition: background 0.2s;
+}
+
+.timeline-thumb {
+  width: 112px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #eef3f9;
+}
+
+.timeline-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .timeline-item:hover {

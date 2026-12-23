@@ -1,18 +1,60 @@
 <template>
   <div class="admin-review">
+    <div class="review-head">
+      <div>
+        <h2>审核工作台</h2>
+        <p>核对稿件内容与原文链接，完成通过、驳回与下线处理。审核编辑不能修改新闻正文。</p>
+      </div>
+      <el-button :loading="statsLoading" @click="refreshAll">刷新</el-button>
+    </div>
+
+    <el-alert
+      v-if="errorMessage"
+      :title="`加载失败：${errorMessage}`"
+      type="error"
+      show-icon
+      :closable="false"
+      class="error-alert"
+    />
+
+    <div class="review-stats">
+      <div class="stat-card">
+        <span>待审核</span>
+        <strong>{{ stats.pendingCount ?? 0 }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>已发布</span>
+        <strong>{{ stats.publishedCount ?? 0 }}</strong>
+      </div>
+      <div class="stat-card success">
+        <span>我的通过</span>
+        <strong>{{ stats.myApproveCount ?? 0 }}</strong>
+      </div>
+      <div class="stat-card danger">
+        <span>我的驳回</span>
+        <strong>{{ stats.myRejectCount ?? 0 }}</strong>
+      </div>
+      <div class="stat-card warning">
+        <span>我的下线</span>
+        <strong>{{ stats.myOfflineCount ?? 0 }}</strong>
+      </div>
+    </div>
+
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <el-tab-pane label="待审核" name="pending">
         <el-card shadow="never">
           <el-table v-loading="pendingLoading" :data="pendingList" border stripe>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
-            <el-table-column prop="sourceName" label="信源" width="120" />
-            <el-table-column prop="eventName" label="关联事件" width="160" show-overflow-tooltip />
-            <el-table-column prop="region" label="地区" width="90" />
-            <el-table-column label="操作" width="260" fixed="right">
+            <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="categoryName" label="分类" width="90" />
+            <el-table-column prop="sourceName" label="信源" width="110" />
+            <el-table-column prop="eventName" label="关联事件" width="150" show-overflow-tooltip />
+            <el-table-column prop="region" label="地区" width="80" />
+            <el-table-column label="操作" width="310" fixed="right">
               <template #default="{ row }">
                 <el-button size="small" type="success" plain @click="handleApprove(row)">通过</el-button>
                 <el-button size="small" type="danger" plain @click="openReject(row)">驳回</el-button>
+                <el-button size="small" @click="openDetail(row)">详情核对</el-button>
                 <el-button size="small" @click="openRecords(row.id)">审核记录</el-button>
               </template>
             </el-table-column>
@@ -24,18 +66,42 @@
         <el-card shadow="never">
           <el-table v-loading="publishedLoading" :data="publishedList" border stripe>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
-            <el-table-column prop="sourceName" label="信源" width="120" />
-            <el-table-column prop="eventName" label="关联事件" width="160" show-overflow-tooltip />
+            <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="categoryName" label="分类" width="90" />
+            <el-table-column prop="sourceName" label="信源" width="110" />
+            <el-table-column prop="eventName" label="关联事件" width="150" show-overflow-tooltip />
             <el-table-column label="发布时间" width="160">
               <template #default="{ row }">{{ formatTime(row.publishTime) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="180" fixed="right">
+            <el-table-column label="操作" width="250" fixed="right">
               <template #default="{ row }">
                 <el-button size="small" type="warning" plain @click="handleOffline(row)">下线</el-button>
+                <el-button size="small" @click="openDetail(row)">详情核对</el-button>
                 <el-button size="small" @click="openRecords(row.id)">审核记录</el-button>
               </template>
             </el-table-column>
+          </el-table>
+        </el-card>
+      </el-tab-pane>
+
+      <el-tab-pane label="我的审核记录" name="myRecords">
+        <el-card shadow="never">
+          <el-table v-loading="myRecordsLoading" :data="myRecords" border stripe>
+            <el-table-column label="时间" width="170">
+              <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+            </el-table-column>
+            <el-table-column prop="newsTitle" label="稿件" min-width="240" show-overflow-tooltip />
+            <el-table-column label="动作" width="100">
+              <template #default="{ row }">
+                <el-tag :type="actionTagType(row.action)" size="small" effect="plain">
+                  {{ actionText(row.action) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="comment" label="审核意见" min-width="220" show-overflow-tooltip />
+            <template #empty>
+              <el-empty :description="myRecordsLoading ? '正在加载...' : '暂无审核记录'" />
+            </template>
           </el-table>
         </el-card>
       </el-tab-pane>
@@ -59,6 +125,55 @@
         <el-button type="danger" :loading="rejectLoading" @click="handleReject">确认驳回</el-button>
       </template>
     </el-dialog>
+
+    <!-- 稿件详情核对 -->
+    <el-drawer v-model="detailVisible" title="稿件详情与原文核对" size="640px">
+      <div v-if="detailRow" class="detail-body">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="标题">{{ detailRow.title }}</el-descriptions-item>
+          <el-descriptions-item label="分类">{{ detailRow.categoryName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="信源">{{ detailRow.sourceName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="原文链接">
+            <el-link
+              v-if="detailRow.sourceUrl"
+              :href="detailRow.sourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              type="primary"
+            >
+              {{ detailRow.sourceUrl }}
+            </el-link>
+            <span v-else>-</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="发布时间">{{ formatTime(detailRow.publishTime) }}</el-descriptions-item>
+          <el-descriptions-item label="地区">{{ detailRow.region || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="所属事件">{{ detailRow.eventName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ statusText(detailRow.status) }}</el-descriptions-item>
+        </el-descriptions>
+
+        <img
+          v-if="detailRow.coverImage"
+          class="detail-cover"
+          :src="detailRow.coverImage || FALLBACK_IMAGE"
+          :alt="detailRow.title"
+          @error="imageFallback"
+        />
+
+        <div class="detail-block">
+          <h4>摘要</h4>
+          <p>{{ detailRow.summary || '暂无摘要' }}</p>
+        </div>
+        <div class="detail-block">
+          <h4>要点摘录</h4>
+          <p class="pre-line">{{ detailRow.keyPoints || '暂无要点摘录' }}</p>
+        </div>
+        <div class="detail-block">
+          <h4>详细介绍</h4>
+          <p v-for="(item, idx) in detailParagraphs" :key="idx">{{ item }}</p>
+          <p v-if="!detailParagraphs.length">暂无详细介绍</p>
+        </div>
+      </div>
+    </el-drawer>
 
     <!-- 审核记录抽屉 -->
     <el-drawer v-model="recordsVisible" title="审核记录" size="420px">
@@ -88,24 +203,44 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getPendingList,
+  getReviewStats,
+  getMyReviewRecords,
   approveNews,
   rejectNews,
   offlineNews,
   getReviewRecords,
 } from '@/api/review'
 import { getNewsPage } from '@/api/news'
+import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const activeTab = ref('pending')
+
+const statsLoading = ref(false)
+const errorMessage = ref('')
+const stats = reactive({
+  pendingCount: 0,
+  publishedCount: 0,
+  myApproveCount: 0,
+  myRejectCount: 0,
+  myOfflineCount: 0,
+  myTotalCount: 0,
+})
 
 const pendingLoading = ref(false)
 const pendingList = ref([])
 
 const publishedLoading = ref(false)
 const publishedList = ref([])
+
+const myRecordsLoading = ref(false)
+const myRecords = ref([])
+
+const detailVisible = ref(false)
+const detailRow = ref(null)
 
 const rejectVisible = ref(false)
 const rejectLoading = ref(false)
@@ -120,6 +255,25 @@ const rejectRules = {
 const recordsVisible = ref(false)
 const recordsLoading = ref(false)
 const records = ref([])
+
+const detailParagraphs = computed(() =>
+  String(detailRow.value?.content || '')
+    .split(/\r?\n\s*\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+)
+
+const statusMap = {
+  draft: '草稿',
+  pending: '待审核',
+  published: '已发布',
+  rejected: '已驳回',
+  offline: '已下线',
+}
+
+function statusText(status) {
+  return statusMap[status] || status
+}
 
 function formatTime(value) {
   if (!value) return '-'
@@ -136,11 +290,26 @@ function actionTagType(action) {
   return map[action] || 'info'
 }
 
+async function fetchStats() {
+  statsLoading.value = true
+  try {
+    const res = await getReviewStats()
+    Object.assign(stats, res.result || {})
+  } catch (e) {
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
+  } finally {
+    statsLoading.value = false
+  }
+}
+
 async function fetchPending() {
   pendingLoading.value = true
   try {
     const res = await getPendingList()
     pendingList.value = res.result || []
+  } catch (e) {
+    pendingList.value = []
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
   } finally {
     pendingLoading.value = false
   }
@@ -151,14 +320,40 @@ async function fetchPublished() {
   try {
     const res = await getNewsPage({ pageNum: 1, pageSize: 100, status: 'published' })
     publishedList.value = res.result?.records || []
+  } catch (e) {
+    publishedList.value = []
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
   } finally {
     publishedLoading.value = false
   }
 }
 
+async function fetchMyRecords() {
+  myRecordsLoading.value = true
+  try {
+    const res = await getMyReviewRecords()
+    myRecords.value = res.result || []
+  } catch (e) {
+    myRecords.value = []
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
+  } finally {
+    myRecordsLoading.value = false
+  }
+}
+
 function handleTabChange(name) {
+  errorMessage.value = ''
   if (name === 'pending') fetchPending()
   if (name === 'published') fetchPublished()
+  if (name === 'myRecords') fetchMyRecords()
+}
+
+function refreshAll() {
+  errorMessage.value = ''
+  fetchStats()
+  if (activeTab.value === 'pending') fetchPending()
+  if (activeTab.value === 'published') fetchPublished()
+  if (activeTab.value === 'myRecords') fetchMyRecords()
 }
 
 async function handleApprove(row) {
@@ -166,6 +361,7 @@ async function handleApprove(row) {
   await approveNews(row.id)
   ElMessage.success('审核通过')
   fetchPending()
+  fetchStats()
 }
 
 function openReject(row) {
@@ -182,6 +378,7 @@ async function handleReject() {
     ElMessage.success('已驳回')
     rejectVisible.value = false
     fetchPending()
+    fetchStats()
   } finally {
     rejectLoading.value = false
   }
@@ -192,6 +389,12 @@ async function handleOffline(row) {
   await offlineNews(row.id, { comment: '审核台下线' })
   ElMessage.success('已下线')
   fetchPublished()
+  fetchStats()
+}
+
+function openDetail(row) {
+  detailRow.value = row
+  detailVisible.value = true
 }
 
 async function openRecords(newsId) {
@@ -205,10 +408,77 @@ async function openRecords(newsId) {
   }
 }
 
-onMounted(fetchPending)
+onMounted(() => {
+  fetchStats()
+  fetchPending()
+})
 </script>
 
 <style scoped>
+.admin-review {
+  min-height: 360px;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.review-head h2 {
+  margin: 0 0 6px;
+  color: #1f4e79;
+  font-size: 20px;
+}
+
+.review-head p {
+  margin: 0;
+  color: #909399;
+  font-size: 13px;
+}
+
+.error-alert {
+  margin-bottom: 16px;
+}
+
+.review-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f5f8fc;
+  border-left: 4px solid #1f4e79;
+  color: #909399;
+  font-size: 13px;
+}
+
+.stat-card strong {
+  color: #1f4e79;
+  font-size: 26px;
+}
+
+.stat-card.success {
+  border-left-color: #548235;
+}
+
+.stat-card.danger {
+  border-left-color: #c00000;
+}
+
+.stat-card.warning {
+  border-left-color: #bf8f00;
+}
+
 .reject-title {
   font-size: 14px;
   color: #303133;
@@ -235,5 +505,57 @@ onMounted(fetchPending)
   font-size: 13px;
   color: #303133;
   line-height: 1.6;
+}
+
+.detail-body {
+  padding-right: 4px;
+}
+
+.detail-cover {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 18px 0;
+  background: #eef3f9;
+}
+
+.detail-block {
+  margin-top: 18px;
+}
+
+.detail-block h4 {
+  margin: 0 0 8px;
+  color: #1f4e79;
+  font-size: 14px;
+}
+
+.detail-block p {
+  margin: 0 0 10px;
+  color: #303133;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+@media (max-width: 1000px) {
+  .review-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .review-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .review-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

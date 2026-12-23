@@ -122,16 +122,26 @@ curl.exe http://localhost:8080/api/hello
 - 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
 - MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
 - 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。
-- 已有数据卷如果只是缺少内容字段或扩充演示数据，不要直接删除数据卷。先将 `sql/upgrade-content-fields.sql` 和 `sql/seed.sql` 复制进 MySQL 容器，再执行：
+- 已有 v1.1 数据卷升级到 v1.2 时，不要直接删除数据卷。按顺序执行：
 
   ```powershell
-  docker cp sql\upgrade-content-fields.sql news-event-mysql:/tmp/upgrade-content-fields.sql
+  docker cp sql\upgrade-category.sql news-event-mysql:/tmp/upgrade-category.sql
+  docker cp sql\upgrade-news-content.sql news-event-mysql:/tmp/upgrade-news-content.sql
+  docker cp sql\upgrade-china-positioning.sql news-event-mysql:/tmp/upgrade-china-positioning.sql
   docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-content-fields.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-category.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-news-content.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-china-positioning.sql;"
   docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
   ```
 
-  `upgrade-content-fields.sql` 只能对尚未包含 `event.description`、`event.latest_progress`、`news.key_points` 的数据库执行一次；`seed.sql` 可重复执行。
+  `upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据，`seed.sql` 可重复执行。升级后重新构建并启动后端、前端镜像：
+
+  ```powershell
+  docker compose -f deploy/docker-compose.yml up -d --build
+  ```
+
+- 如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`），再执行上面的 v1.2 升级顺序。
 - 如果确认要清空重建，删除数据卷前先备份，删除卷会丢失数据库内数据。
 
 ## 六、安全与上线注意

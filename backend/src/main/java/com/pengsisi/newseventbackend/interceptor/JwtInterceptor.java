@@ -85,6 +85,14 @@ public class JwtInterceptor implements HandlerInterceptor {
             }
         }
 
+        // 采编工作台、批量导入：仅新闻编辑
+        if (isPath(uri, "/api/editor")) {
+            if (!"EDITOR".equals(roleCode)) {
+                return writeError(response, 403, "无权限访问采编工作台接口");
+            }
+            return true;
+        }
+
         // 审核接口：审核编辑可用；编辑只能查看自己的审核记录；管理员不能进入审核台或调用审核写接口
         if (isPath(uri, "/api/review")) {
             boolean isReviewer = "REVIEWER".equals(roleCode);
@@ -105,8 +113,8 @@ public class JwtInterceptor implements HandlerInterceptor {
                 }
             }
 
-            // 信源、标签：仅系统管理员可写
-            if (isPath(uri, "/api/sources") || isPath(uri, "/api/tags")) {
+            // 信源、标签、分类：仅系统管理员可写
+            if (isPath(uri, "/api/sources") || isPath(uri, "/api/tags") || isPath(uri, "/api/categories")) {
                 if (!"ADMIN".equals(roleCode)) {
                     return writeError(response, 403, "无权限执行该操作");
                 }
@@ -133,7 +141,8 @@ public class JwtInterceptor implements HandlerInterceptor {
                     || uri.equals("/api/news") || uri.startsWith("/api/news/")
                     || uri.equals("/api/events") || uri.startsWith("/api/events/")
                     || uri.equals("/api/sources") || uri.startsWith("/api/sources/")
-                    || uri.equals("/api/tags") || uri.startsWith("/api/tags/")) {
+                    || uri.equals("/api/tags") || uri.startsWith("/api/tags/")
+                    || uri.equals("/api/categories") || uri.startsWith("/api/categories/")) {
                 return true;
             }
         }
