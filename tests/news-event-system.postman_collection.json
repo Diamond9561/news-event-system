@@ -1,0 +1,830 @@
+{
+  "info": {
+    "_postman_id": "3cff2470-2029-4892-b81c-c83850f40d7c",
+    "name": "国际新闻事件管理系统-接口测试集",
+    "description": "主流程 12 条用例 + 准备数据 + 404 补充检查。登录用例包含成功与失败两个请求。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 准备测试数据（不计入 12 条用例）",
+      "item": [
+        {
+          "name": "准备-登录 editor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"editor\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-登录 editor 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const loginData_editorToken = pm.response.json();",
+                  "pm.collectionVariables.set('editorToken', loginData_editorToken.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "准备-登录 reviewer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"reviewer\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-登录 reviewer 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const loginData_reviewerToken = pm.response.json();",
+                  "pm.collectionVariables.set('reviewerToken', loginData_reviewerToken.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "准备-登录 user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-登录 user 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const loginData_userToken = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', loginData_userToken.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "准备-登录 analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"analyst\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-登录 analyst 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const loginData_analystToken = pm.response.json();",
+                  "pm.collectionVariables.set('analystToken', loginData_analystToken.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "准备-创建草稿 A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/news",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{draftATitle}}\",\n  \"summary\": \"自动化接口测试草稿 A\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftAUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('draftATitle', 'AUTO_TEST_NEWS_A_' + Date.now());",
+                  "pm.variables.set('draftAUrl', 'https://auto-test.example.com/' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-创建草稿 A 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const draftAData = pm.response.json();",
+                  "pm.collectionVariables.set('draftAId', draftAData.result);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "准备-创建草稿 B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/news",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{draftBTitle}}\",\n  \"summary\": \"自动化接口测试草稿 B\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftBUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('draftBTitle', 'AUTO_TEST_NEWS_B_' + Date.now());",
+                  "pm.variables.set('draftBUrl', 'https://auto-test.example.com/' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-创建草稿 B 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const draftBData = pm.response.json();",
+                  "pm.collectionVariables.set('draftBId', draftBData.result);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 登录成功/失败",
+      "item": [
+        {
+          "name": "01A 登录成功",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"editor\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"01 登录成功返回 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const editorLogin = pm.response.json();",
+                  "pm.collectionVariables.set('editorToken', editorLogin.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01B 登录失败",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"editor\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"01 登录失败返回 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().code).to.eql(400);",
+                  "});",
+                  "pm.expect(pm.response.json().message).to.include('用户名或密码错误');"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "登录成功与登录失败两种分支。"
+    },
+    {
+      "name": "02 未登录返回 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/users"
+      },
+      "description": "不带 Authorization 访问受保护接口 /api/users。",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"02 未登录请求返回 401\", function () {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().code).to.eql(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 无权限返回 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{editorToken}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/review/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"03 编辑访问审核接口返回 403\", function () {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().code).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 必填校验返回 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{editorToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/news",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://auto-test.example.com/validation-only\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"04 缺少标题返回 400\", function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().code).to.eql(400);",
+              "});",
+              "pm.expect(pm.response.json().message).to.include('标题不能为空');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 重复 source_url 返回 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{editorToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/news",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"AUTO_TEST_DUP\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://example.com/news/2\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "使用种子数据中已存在的 source_url 触发唯一性冲突，不会新增数据。",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"05 重复 source_url 返回 409\", function () {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().code).to.eql(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 提交审核",
+      "item": [
+        {
+          "name": "06A 提交草稿 A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/news/{{draftAId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"06 提交审核 A 返回 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06B 提交草稿 B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/news/{{draftBId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"06 提交审核 B 返回 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "准备两条草稿进入待审核状态，供审核通过、驳回和下线用例使用。"
+    },
+    {
+      "name": "07 审核通过",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{reviewerToken}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/review/{{draftAId}}/approve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"07 审核通过返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 审核驳回",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{reviewerToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/review/{{draftBId}}/reject",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comment\": \"自动化测试驳回\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"08 审核驳回返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 新闻下线",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{reviewerToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/review/{{draftAId}}/offline",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comment\": \"自动化测试下线\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"09 新闻下线返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 收藏事件",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/favorites/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"10 收藏事件返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 分页查询",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/news?pageNum=1&pageSize=2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"11 分页查询返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});",
+              "const pageData = pm.response.json().result;",
+              "pm.expect(pageData.records).to.be.an('array');",
+              "pm.expect(pageData.records).to.have.lengthOf(2);",
+              "pm.expect(pageData.total).to.be.at.least(2);",
+              "pm.expect(pageData.pageNum).to.eql(1);",
+              "pm.expect(pageData.pageSize).to.eql(2);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 研判统计",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/analytics"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"12 统计接口返回 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().code).to.eql(200);",
+              "});",
+              "const stats = pm.response.json().result;",
+              "pm.expect(stats.newsTotal).to.be.a('number');",
+              "pm.expect(stats.eventTotal).to.be.a('number');",
+              "pm.expect(stats.pendingCount).to.be.a('number');",
+              "pm.expect(stats.regionStats).to.be.an('array');",
+              "pm.expect(stats.eventTypeStats).to.be.an('array');",
+              "pm.expect(stats.publishTrend).to.be.an('array').with.lengthOf(7);",
+              "const trendTotal = stats.publishTrend.reduce(function (sum, item) { return sum + item.count; }, 0);",
+              "pm.expect(trendTotal).to.be.at.least(1);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "补充检查",
+      "item": [
+        {
+          "name": "补充 资源不存在返回 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"补充 不存在的新闻返回 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().code).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api",
+      "type": "string"
+    },
+    {
+      "key": "editorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "analystToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "draftAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "draftBId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

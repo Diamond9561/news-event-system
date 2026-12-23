@@ -1,0 +1,81 @@
+package com.pengsisi.newseventbackend.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.pengsisi.newseventbackend.common.PageResult;
+import com.pengsisi.newseventbackend.dto.OperationLogVO;
+import com.pengsisi.newseventbackend.entity.OperationLog;
+import com.pengsisi.newseventbackend.entity.SysUser;
+import com.pengsisi.newseventbackend.mapper.OperationLogMapper;
+import com.pengsisi.newseventbackend.mapper.SysUserMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class OperationLogService {
+
+    private final OperationLogMapper operationLogMapper;
+    private final SysUserMapper sysUserMapper;
+
+    public void log(Long operatorId, String action, String targetType, Long targetId, String targetName, String detail) {
+        if (operatorId == null) {
+            return;
+        }
+        SysUser operator = sysUserMapper.selectById(operatorId);
+        String operatorName = operator != null && StringUtils.hasText(operator.getUsername())
+                ? operator.getUsername()
+                : "未知用户";
+
+        OperationLog log = new OperationLog();
+        log.setOperatorId(operatorId);
+        log.setOperatorName(operatorName);
+        log.setAction(action);
+        log.setTargetType(targetType);
+        log.setTargetId(targetId);
+        log.setTargetName(targetName);
+        log.setDetail(detail);
+        operationLogMapper.insert(log);
+    }
+
+    public PageResult<OperationLogVO> pageList(long pageNum, long pageSize, String action, String keyword) {
+        long safePageNum = pageNum < 1 ? 1 : pageNum;
+        long safePageSize = pageSize < 1 ? 10 : Math.min(pageSize, 100);
+
+        LambdaQueryWrapper<OperationLog> wrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(action)) {
+            wrapper.eq(OperationLog::getAction, action.trim());
+        }
+        if (StringUtils.hasText(keyword)) {
+            String kw = keyword.trim();
+            wrapper.and(w -> w.like(OperationLog::getOperatorName, kw)
+                    .or().like(OperationLog::getTargetName, kw)
+                    .or().like(OperationLog::getDetail, kw)
+                    .or().like(OperationLog::getAction, kw));
+        }
+        wrapper.orderByDesc(OperationLog::getCreateTime).orderByDesc(OperationLog::getId);
+
+        Page<OperationLog> page = operationLogMapper.selectPage(
+                new Page<>(safePageNum, safePageSize), wrapper
+        );
+        List<OperationLogVO> records = page.getRecords().stream().map(this::toVO).toList();
+        return new PageResult<>(records, page.getTotal(), safePageNum, safePageSize);
+    }
+
+    private OperationLogVO toVO(OperationLog log) {
+        OperationLogVO vo = new OperationLogVO();
+        vo.setId(log.getId());
+        vo.setOperatorId(log.getOperatorId());
+        vo.setOperatorName(log.getOperatorName());
+        vo.setAction(log.getAction());
+        vo.setTargetType(log.getTargetType());
+        vo.setTargetId(log.getTargetId());
+        vo.setTargetName(log.getTargetName());
+        vo.setDetail(log.getDetail());
+        vo.setCreateTime(log.getCreateTime());
+        return vo;
+    }
+}

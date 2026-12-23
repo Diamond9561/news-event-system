@@ -1,0 +1,155 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import HomeView from '@/views/HomeView.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: HomeView,
+    },
+    {
+      path: '/news',
+      name: 'news-list',
+      component: () => import('@/views/front/NewsList.vue'),
+    },
+    {
+      path: '/news/:id',
+      name: 'news-detail',
+      component: () => import('@/views/front/NewsDetail.vue'),
+    },
+    {
+      path: '/events',
+      name: 'event-list',
+      component: () => import('@/views/front/EventList.vue'),
+    },
+    {
+      path: '/events/:id',
+      name: 'event-detail',
+      component: () => import('@/views/front/EventDetail.vue'),
+    },
+    {
+      path: '/favorites',
+      name: 'my-favorites',
+      component: () => import('@/views/front/MyFavorites.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/admin',
+      component: () => import('@/components/AdminLayout.vue'),
+      meta: { requiresAuth: true, roles: ['EDITOR', 'REVIEWER', 'ADMIN', 'ANALYST'] },
+      children: [
+        {
+          path: '',
+          redirect: '/admin/news',
+        },
+        {
+          path: 'news',
+          name: 'admin-news',
+          component: () => import('@/views/admin/AdminNews.vue'),
+          meta: { requiresAuth: true, roles: ['EDITOR'] },
+        },
+        {
+          path: 'review',
+          name: 'admin-review',
+          component: () => import('@/views/admin/AdminReview.vue'),
+          meta: { requiresAuth: true, roles: ['REVIEWER'] },
+        },
+        {
+          path: 'events',
+          name: 'admin-events',
+          component: () => import('@/views/admin/AdminEvents.vue'),
+          meta: { requiresAuth: true, roles: ['EDITOR'] },
+        },
+        {
+          path: 'sources',
+          name: 'admin-sources',
+          component: () => import('@/views/admin/AdminSources.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'tags',
+          name: 'admin-tags',
+          component: () => import('@/views/admin/AdminTags.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'users',
+          name: 'admin-users',
+          component: () => import('@/views/admin/AdminUsers.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'logs',
+          name: 'admin-logs',
+          component: () => import('@/views/admin/AdminLogs.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'analytics',
+          name: 'admin-analytics',
+          component: () => import('@/views/admin/AdminAnalytics.vue'),
+          meta: { requiresAuth: true, roles: ['ANALYST'] },
+        },
+      ],
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/',
+    },
+  ],
+})
+
+function adminHome(roleCode) {
+  const homeMap = {
+    EDITOR: '/admin/news',
+    REVIEWER: '/admin/review',
+    ADMIN: '/admin/users',
+    ANALYST: '/admin/analytics',
+  }
+  return homeMap[roleCode] || '/'
+}
+
+router.beforeEach((to) => {
+  const userStore = useUserStore()
+
+  if (to.meta.public) {
+    if (to.name === 'login' && userStore.isLoggedIn) {
+      return { path: '/' }
+    }
+    return true
+  }
+
+  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  // 后台根路径按角色分流
+  if (to.path === '/admin') {
+    return { path: adminHome(userStore.roleCode) }
+  }
+
+  if (to.meta.roles?.length) {
+    if (!to.meta.roles.includes(userStore.roleCode)) {
+      if (to.path.startsWith('/admin')) {
+        return { path: adminHome(userStore.roleCode) }
+      }
+      return { path: '/' }
+    }
+  }
+
+  return true
+})
+
+export default router

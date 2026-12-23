@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+# 以下数据库与 JWT 配置支持环境变量注入。
+# 冒号后的值仅作为本地开发默认值，Docker / 公网部署必须通过 DB_URL、DB_USERNAME、DB_PASSWORD、JWT_SECRET 覆盖。
+spring:
+  application:
+    name: news-event-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${DB_URL:jdbc:mysql://localhost:3306/news_event?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: "${DB_USERNAME:root}"
+    password: "${DB_PASSWORD:123456}"
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+jwt:
+  secret: "${JWT_SECRET:change-me-to-a-32-characters-or-longer-secret-key}"
+  expire-hours: ${JWT_EXPIRE_HOURS:24}
+
+logging:
+  level:
+    com.pengsisi.newseventbackend: debug

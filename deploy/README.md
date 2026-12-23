@@ -1,0 +1,132 @@
+# Docker 与 Nginx 部署说明
+
+本说明对应开发实施手册第 11 步。部署采用：
+
+- MySQL 8.0 容器：只在内网提供 3306 端口，不向宿主机暴露。
+- Spring Boot 后端容器：JDK 17 运行 JAR，内部端口 8081。
+- Nginx 前端容器：托管 `frontend/dist`，将 `/api/` 反向代理到 `backend:8081`。
+- Docker 自定义网络：`news-event-net`，容器之间通过服务名访问。
+
+## 目录
+
+```text
+deploy/
+├─ Dockerfile.backend    # JDK 17 运行后端 JAR
+├─ Dockerfile.frontend   # Nginx 托管前端 dist
+├─ nginx.conf            # SPA history fallback + /api/ 反向代理
+├─ docker-compose.yml    # mysql / backend / frontend 编排
+├─ .env.example          # 环境变量样例
+└─ README.md             # 本说明
+```
+
+## 一、本地构建
+
+### 1. 后端打包
+
+```powershell
+cd backend
+.\mvnw clean package -DskipTests
+cd ..
+```
+
+生成：`backend/target/news-event-backend-1.0.0.jar`
+
+### 2. 前端构建
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+生成：`frontend/dist`
+
+当前项目依赖 Node 22.18+ 或 24.12+；构建环境请使用 Node 22 或 24。
+
+## 二、配置环境变量
+
+```powershell
+Copy-Item deploy\.env.example deploy\.env
+```
+
+编辑 `deploy/.env`：
+
+```text
+MYSQL_ROOT_PASSWORD=替换为数据库 root 密码
+MYSQL_APP_PASSWORD=替换为应用数据库用户密码
+JWT_SECRET=替换为至少 32 字符的随机密钥
+FRONTEND_PORT=8080
+```
+
+Compose 会把 `MYSQL_APP_PASSWORD` 同时用于 MySQL 应用账号和后端数据库连接，把 `JWT_SECRET` 注入后端。`backend/src/main/resources/application.yml` 中保留的数据库密码和 JWT 密钥默认值只用于本地开发，Docker 启动时由环境变量覆盖。
+
+## 三、启动容器
+
+在项目根目录执行：
+
+```powershell
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+如果使用旧版 Compose 命令，也可以使用：
+
+```powershell
+docker-compose -f deploy/docker-compose.yml up -d --build
+```
+
+查看状态和日志：
+
+```powershell
+docker compose -f deploy/docker-compose.yml ps
+docker compose -f deploy/docker-compose.yml logs -f backend
+```
+
+停止并移除容器（保留数据库卷）：
+
+```powershell
+docker compose -f deploy/docker-compose.yml down
+```
+
+## 四、访问方式
+
+默认前端地址：
+
+```text
+http://localhost:8080
+```
+
+如果本机 8080 已被占用，可以在 `deploy/.env` 中修改 `FRONTEND_PORT`（例如改为 `18080`），然后访问对应端口。
+
+API 经 Nginx 代理访问：
+
+```text
+http://localhost:8080/api/hello
+http://localhost:8080/api/auth/login
+```
+
+验证反向代理和路由：
+
+```powershell
+curl.exe http://localhost:8080/
+curl.exe -I http://localhost:8080/news/1
+curl.exe http://localhost:8080/api/hello
+```
+
+`/news/1` 的 `try_files` 规则会返回前端 `index.html`，即使刷新前端子路由也不会由 Nginx 返回 404。
+
+## 五、容器网络说明
+
+- 三个容器都在自定义桥接网络 `news-event-net` 中。
+- 后端通过 `DB_URL` 中的主机名 `mysql` 访问数据库。
+- 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
+- MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
+- 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。如果要重新执行初始化脚本，需要删除对应数据卷（会丢失数据库内数据，请确认后操作）。
+
+## 六、安全与上线注意
+
+- 上线前必须修改 `MYSQL_ROOT_PASSWORD`、`MYSQL_APP_PASSWORD` 和 `JWT_SECRET`，不要使用样例值。
+- 不要把 `deploy/.env` 提交到代码仓库。
+- 公网部署时只开放 SSH、80、443，不开放 MySQL 3306。
+- 配置 HTTPS 时，可在 Nginx 前增加证书配置，或使用云服务器/网关的 HTTPS 终止。
+- 后端应用本身未实现短信、验证码、Redis、消息队列等课程手册之外的技术。

@@ -1,0 +1,14 @@
+.git
+**/.idea
+**/.vscode
+frontend/node_modules
+frontend/.vite
+backend/target/classes
+backend/target/test-classes
+backend/target/generated-sources
+backend/target/generated-test-sources
+backend/target/maven-archiver
+backend/target/maven-status
+backend/target/surefire-reports
+backend/target/news-event-backend-1.0.0.jar.original
+deploy/.env
