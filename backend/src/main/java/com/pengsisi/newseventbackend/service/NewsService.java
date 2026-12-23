@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -31,6 +32,9 @@ public class NewsService {
             long pageNum, long pageSize,
             String keyword, String status,
             Long eventId, String region,
+            Long tagId, Long sourceId,
+            LocalDate startDate, LocalDate endDate,
+            String sort,
             String currentRoleCode
     ) {
         LambdaQueryWrapper<News> wrapper = new LambdaQueryWrapper<>();
@@ -57,8 +61,33 @@ public class NewsService {
         if (StringUtils.hasText(region)) {
             wrapper.eq(News::getRegion, region);
         }
+        if (tagId != null) {
+            List<Long> newsIds = newsTagMapper.selectList(
+                            new LambdaQueryWrapper<NewsTag>().eq(NewsTag::getTagId, tagId)
+                    ).stream()
+                    .map(NewsTag::getNewsId)
+                    .distinct()
+                    .toList();
+            if (newsIds.isEmpty()) {
+                return new PageResult<>(Collections.emptyList(), 0L, pageNum, pageSize);
+            }
+            wrapper.in(News::getId, newsIds);
+        }
+        if (sourceId != null) {
+            wrapper.eq(News::getSourceId, sourceId);
+        }
+        if (startDate != null) {
+            wrapper.ge(News::getPublishTime, startDate.atStartOfDay());
+        }
+        if (endDate != null) {
+            wrapper.lt(News::getPublishTime, endDate.plusDays(1).atStartOfDay());
+        }
 
-        wrapper.orderByDesc(News::getPublishTime).orderByDesc(News::getId);
+        if ("oldest".equalsIgnoreCase(sort)) {
+            wrapper.orderByAsc(News::getPublishTime).orderByAsc(News::getId);
+        } else {
+            wrapper.orderByDesc(News::getPublishTime).orderByDesc(News::getId);
+        }
 
         Page<News> page = newsMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
         List<NewsVO> records = page.getRecords().stream().map(this::toVO).toList();
@@ -97,6 +126,7 @@ public class NewsService {
         News news = new News();
         news.setTitle(req.getTitle().trim());
         news.setSummary(req.getSummary());
+        news.setKeyPoints(req.getKeyPoints());
         news.setSourceId(req.getSourceId());
         news.setSourceUrl(url);
         news.setPublishTime(req.getPublishTime());
@@ -132,6 +162,7 @@ public class NewsService {
 
         news.setTitle(req.getTitle().trim());
         news.setSummary(req.getSummary());
+        news.setKeyPoints(req.getKeyPoints());
         news.setSourceId(req.getSourceId());
         news.setSourceUrl(url);
         news.setPublishTime(req.getPublishTime());
@@ -178,6 +209,7 @@ public class NewsService {
         vo.setId(news.getId());
         vo.setTitle(news.getTitle());
         vo.setSummary(news.getSummary());
+        vo.setKeyPoints(news.getKeyPoints());
         vo.setSourceId(news.getSourceId());
         vo.setSourceUrl(news.getSourceUrl());
         vo.setEventId(news.getEventId());

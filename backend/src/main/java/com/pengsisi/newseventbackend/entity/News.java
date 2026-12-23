@@ -18,6 +18,8 @@ public class News {
 
     private String summary;
 
+    private String keyPoints;
+
     private Long sourceId;
 
     private String sourceUrl;

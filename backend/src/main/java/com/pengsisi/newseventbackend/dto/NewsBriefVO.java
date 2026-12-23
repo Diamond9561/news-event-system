@@ -1,0 +1,19 @@
+package com.pengsisi.newseventbackend.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class NewsBriefVO {
+
+    private Long id;
+    private String title;
+    private String summary;
+    private String sourceName;
+    private String sourceUrl;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime publishTime;
+}

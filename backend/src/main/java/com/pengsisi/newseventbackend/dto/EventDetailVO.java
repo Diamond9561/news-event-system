@@ -13,6 +13,8 @@ public class EventDetailVO {
     private String eventName;
     private String eventType;
     private String region;
+    private String description;
+    private String latestProgress;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime startTime;
@@ -23,5 +25,14 @@ public class EventDetailVO {
     private String focusLevel;
     private String status;
 
+    private Long publishedNewsCount;
+    private Long sourceCount;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime latestUpdateTime;
+
+    private Long durationDays;
+    private List<SourceStatVO> sourceStats;
+    private List<EventBriefVO> relatedEvents;
     private List<NewsVO> newsList;
 }

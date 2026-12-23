@@ -49,6 +49,14 @@
 
           <p class="article-summary">{{ news.summary || '暂无摘要' }}</p>
 
+          <div class="key-points">
+            <h3 class="key-points-title">要点摘录</h3>
+            <ul v-if="keyPointsList.length" class="key-points-list">
+              <li v-for="(point, idx) in keyPointsList" :key="idx">{{ point }}</li>
+            </ul>
+            <p v-else class="key-points-empty">暂无要点摘录</p>
+          </div>
+
           <div v-if="news.tags?.length" class="article-tags">
             <el-tag
               v-for="tag in news.tags"
@@ -90,7 +98,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getNewsDetail } from '@/api/news'
@@ -102,6 +110,13 @@ const loading = ref(false)
 const news = ref(null)
 const notFound = ref(false)
 const errorMessage = ref('')
+
+const keyPointsList = computed(() =>
+  String(news.value?.keyPoints || '')
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+)
 
 const statusMap = {
   draft: '草稿',
@@ -199,6 +214,35 @@ watch(
   line-height: 1.9;
   color: #303133;
   white-space: pre-wrap;
+}
+
+.key-points {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-left: 4px solid #1f4e79;
+  border-radius: 0 8px 8px 0;
+  background: #f5f8fc;
+}
+
+.key-points-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f4e79;
+}
+
+.key-points-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #303133;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.key-points-empty {
+  margin: 0;
+  color: #909399;
+  font-size: 14px;
 }
 
 .article-tags {

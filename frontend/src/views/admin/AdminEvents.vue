@@ -106,6 +106,24 @@
           </el-col>
         </el-row>
 
+        <el-form-item label="事件背景" prop="description">
+          <el-input
+            v-model="form.description"
+            type="textarea"
+            :rows="3"
+            placeholder="说明事件背景、影响范围和关注重点"
+          />
+        </el-form-item>
+
+        <el-form-item label="最新进展" prop="latestProgress">
+          <el-input
+            v-model="form.latestProgress"
+            type="textarea"
+            :rows="2"
+            placeholder="概述事件最新进展"
+          />
+        </el-form-item>
+
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关注级别" prop="focusLevel">
@@ -184,6 +202,8 @@ const form = reactive({
   eventName: '',
   eventType: '',
   region: '',
+  description: '',
+  latestProgress: '',
   focusLevel: 'normal',
   status: 'tracking',
   startTime: '',
@@ -246,6 +266,8 @@ function resetForm() {
   form.eventName = ''
   form.eventType = ''
   form.region = ''
+  form.description = ''
+  form.latestProgress = ''
   form.focusLevel = 'normal'
   form.status = 'tracking'
   form.startTime = ''
@@ -263,6 +285,8 @@ function openEdit(row) {
   form.eventName = row.eventName || ''
   form.eventType = row.eventType || ''
   form.region = row.region || ''
+  form.description = row.description || ''
+  form.latestProgress = row.latestProgress || ''
   form.focusLevel = row.focusLevel || 'normal'
   form.status = row.status || 'tracking'
   form.startTime = row.startTime ? String(row.startTime).replace('T', ' ').slice(0, 19) : ''
@@ -279,6 +303,8 @@ async function handleSave() {
       eventName: form.eventName.trim(),
       eventType: form.eventType.trim(),
       region: form.region.trim(),
+      description: form.description.trim(),
+      latestProgress: form.latestProgress.trim(),
       focusLevel: form.focusLevel,
       status: form.status,
       startTime: form.startTime || null,

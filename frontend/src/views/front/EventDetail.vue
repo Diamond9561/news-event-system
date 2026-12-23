@@ -3,7 +3,23 @@
     <div v-loading="loading" class="detail-wrap">
       <el-button class="back-btn" size="small" @click="router.back()">返回</el-button>
 
-      <template v-if="event">
+      <el-result
+        v-if="errorMessage && !loading"
+        icon="error"
+        title="事件加载失败"
+        :sub-title="errorMessage"
+      >
+        <template #extra>
+          <el-button type="primary" @click="router.push('/events')">返回事件列表</el-button>
+          <el-button @click="fetchDetail">重新加载</el-button>
+        </template>
+      </el-result>
+
+      <el-empty v-else-if="notFound && !loading" description="事件不存在">
+        <el-button type="primary" @click="router.push('/events')">返回事件列表</el-button>
+      </el-empty>
+
+      <template v-else-if="event">
         <el-card shadow="never" class="event-info">
           <div class="head">
             <div class="head-left">
@@ -36,8 +52,112 @@
             <span>地区：{{ event.region || '-' }}</span>
             <span>状态：{{ event.status === 'archived' ? '已归档' : '追踪中' }}</span>
             <span>开始：{{ formatTime(event.startTime) }}</span>
+            <span v-if="event.endTime">结束：{{ formatTime(event.endTime) }}</span>
+          </div>
+
+          <div class="content-block">
+            <h3 class="content-title">事件背景</h3>
+            <p class="content-text">{{ event.description || '暂无事件背景说明' }}</p>
+          </div>
+
+          <div class="content-block progress-block">
+            <h3 class="content-title">最新进展</h3>
+            <p class="content-text">{{ event.latestProgress || '暂无最新进展' }}</p>
           </div>
         </el-card>
+
+        <el-row :gutter="16" class="stat-row">
+          <el-col :xs="12" :sm="6">
+            <el-card shadow="never" class="stat-card">
+              <div class="stat-label">关联已发布新闻</div>
+              <div class="stat-value">{{ event.publishedNewsCount ?? 0 }}<span class="stat-unit"> 条</span></div>
+            </el-card>
+          </el-col>
+          <el-col :xs="12" :sm="6">
+            <el-card shadow="never" class="stat-card">
+              <div class="stat-label">涉及信源</div>
+              <div class="stat-value">{{ event.sourceCount ?? 0 }}<span class="stat-unit"> 家</span></div>
+            </el-card>
+          </el-col>
+          <el-col :xs="12" :sm="6">
+            <el-card shadow="never" class="stat-card">
+              <div class="stat-label">事件持续天数</div>
+              <div class="stat-value">
+                {{ event.durationDays != null ? event.durationDays : '-' }}<span class="stat-unit"> 天</span>
+              </div>
+            </el-card>
+          </el-col>
+          <el-col :xs="12" :sm="6">
+            <el-card shadow="never" class="stat-card">
+              <div class="stat-label">最近更新时间</div>
+              <div class="stat-value stat-date">{{ formatTime(event.latestUpdateTime) }}</div>
+            </el-card>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :xs="24" :md="12">
+            <el-card shadow="never" class="source-card">
+              <template #header>
+                <span class="card-title">信源分布</span>
+              </template>
+              <el-empty
+                v-if="!event.sourceStats?.length"
+                description="暂无信源统计"
+                :image-size="60"
+              />
+              <div v-else class="source-list">
+                <div
+                  v-for="source in event.sourceStats"
+                  :key="source.sourceId"
+                  class="source-row"
+                >
+                  <span class="source-name">{{ source.sourceName }}</span>
+                  <div class="source-bar">
+                    <div
+                      class="source-bar-inner"
+                      :style="{ width: sourceBarWidth(source.count) }"
+                    ></div>
+                  </div>
+                  <span class="source-count">{{ source.count }} 条</span>
+                </div>
+              </div>
+            </el-card>
+          </el-col>
+
+          <el-col :xs="24" :md="12">
+            <el-card shadow="never" class="related-card">
+              <template #header>
+                <span class="card-title">相关事件推荐</span>
+              </template>
+              <el-empty
+                v-if="!event.relatedEvents?.length"
+                description="暂无相关事件"
+                :image-size="60"
+              />
+              <div v-else class="related-list">
+                <div
+                  v-for="item in event.relatedEvents"
+                  :key="item.id"
+                  class="related-item"
+                  @click="router.push(`/events/${item.id}`)"
+                >
+                  <div class="related-head">
+                    <h4 class="related-name">{{ item.eventName }}</h4>
+                    <el-tag :type="focusTagType(item.focusLevel)" size="small" effect="plain">
+                      {{ focusText(item.focusLevel) }}
+                    </el-tag>
+                  </div>
+                  <div class="related-meta">
+                    <span>{{ item.eventType || '-' }}</span>
+                    <span>{{ item.region || '-' }}</span>
+                  </div>
+                  <p v-if="item.latestProgress" class="related-progress">{{ item.latestProgress }}</p>
+                </div>
+              </div>
+            </el-card>
+          </el-col>
+        </el-row>
 
         <el-card shadow="never" class="timeline-card">
           <template #header>
@@ -62,14 +182,12 @@
           </el-timeline>
         </el-card>
       </template>
-
-      <el-empty v-else-if="!loading" description="事件不存在" />
     </div>
   </FrontLayout>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
@@ -85,12 +203,19 @@ const loading = ref(false)
 const event = ref(null)
 const isFavorited = ref(false)
 const favLoading = ref(false)
+const notFound = ref(false)
+const errorMessage = ref('')
 
 const focusMap = {
   normal: { text: '普通关注', type: 'info' },
   watch: { text: '重点关注', type: 'warning' },
   high: { text: '高度关注', type: 'danger' },
 }
+
+const maxSourceCount = computed(() => {
+  const counts = event.value?.sourceStats?.map((item) => Number(item.count) || 0) || []
+  return Math.max(1, ...counts)
+})
 
 function focusText(level) {
   return focusMap[level]?.text || level
@@ -105,17 +230,32 @@ function formatTime(value) {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+function sourceBarWidth(count) {
+  const percent = Math.round((Number(count) / maxSourceCount.value) * 100)
+  return `${Math.max(4, percent)}%`
+}
+
 async function fetchDetail() {
   loading.value = true
+  event.value = null
+  notFound.value = false
+  errorMessage.value = ''
   try {
     const res = await getEventDetail(route.params.id)
-    event.value = res.result
-    if (event.value && userStore.isLoggedIn) {
+    event.value = res.result || null
+    if (!event.value) {
+      notFound.value = true
+    } else if (userStore.isLoggedIn) {
       const checkRes = await checkFavorite(event.value.id)
       isFavorited.value = Boolean(checkRes.result)
     }
   } catch (e) {
-    event.value = null
+    const status = e.response?.status
+    if (status === 404 || String(e.message || '').includes('不存在')) {
+      notFound.value = true
+    } else {
+      errorMessage.value = e.response?.data?.message || e.message || '网络异常，请稍后重试'
+    }
   } finally {
     loading.value = false
   }
@@ -194,7 +334,69 @@ onMounted(fetchDetail)
   color: #909399;
 }
 
+.content-block {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f5f8fc;
+}
+
+.progress-block {
+  border-left: 4px solid #2e75b6;
+}
+
+.content-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f4e79;
+}
+
+.content-text {
+  margin: 0;
+  color: #303133;
+  font-size: 14px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+
+.stat-row {
+  margin-bottom: 0;
+}
+
+.stat-card {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.stat-label {
+  margin-bottom: 10px;
+  color: #909399;
+  font-size: 13px;
+}
+
+.stat-value {
+  color: #1f4e79;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: #909399;
+}
+
+.stat-date {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.source-card,
+.related-card,
 .timeline-card {
+  margin-bottom: 16px;
   border-radius: 8px;
 }
 
@@ -202,6 +404,100 @@ onMounted(fetchDetail)
   font-size: 15px;
   font-weight: 600;
   color: #1f4e79;
+}
+
+.source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.source-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 46px;
+  align-items: center;
+  gap: 10px;
+}
+
+.source-name {
+  color: #303133;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: #eaf0f7;
+  overflow: hidden;
+}
+
+.source-bar-inner {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #1f4e79, #2e75b6);
+}
+
+.source-count {
+  color: #606266;
+  font-size: 13px;
+  text-align: right;
+}
+
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.related-item {
+  padding: 12px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.related-item:hover {
+  border-color: #2e75b6;
+  box-shadow: 0 2px 10px rgba(31, 78, 121, 0.08);
+}
+
+.related-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.related-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2d3d;
+  line-height: 1.5;
+}
+
+.related-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.related-progress {
+  margin: 8px 0 0;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .timeline-item {

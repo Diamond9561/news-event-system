@@ -131,6 +131,15 @@
           />
         </el-form-item>
 
+        <el-form-item label="要点摘录" prop="keyPoints">
+          <el-input
+            v-model="form.keyPoints"
+            type="textarea"
+            :rows="3"
+            placeholder="每行一条要点，建议 2-3 条"
+          />
+        </el-form-item>
+
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="信源" prop="sourceId">
@@ -266,6 +275,7 @@ const records = ref([])
 const form = reactive({
   title: '',
   summary: '',
+  keyPoints: '',
   sourceId: null,
   sourceUrl: '',
   publishTime: '',
@@ -362,6 +372,7 @@ function handleReset() {
 function resetForm() {
   form.title = ''
   form.summary = ''
+  form.keyPoints = ''
   form.sourceId = null
   form.sourceUrl = ''
   form.publishTime = ''
@@ -384,6 +395,7 @@ function openEdit(row) {
   editingId.value = row.id
   form.title = row.title || ''
   form.summary = row.summary || ''
+  form.keyPoints = row.keyPoints || ''
   form.sourceId = row.sourceId || null
   form.sourceUrl = row.sourceUrl || ''
   form.publishTime = row.publishTime ? String(row.publishTime).replace('T', ' ').slice(0, 19) : ''
@@ -400,6 +412,7 @@ async function handleSave() {
     const payload = {
       title: form.title.trim(),
       summary: form.summary,
+      keyPoints: form.keyPoints,
       sourceId: form.sourceId,
       sourceUrl: form.sourceUrl.trim(),
       publishTime: form.publishTime || null,

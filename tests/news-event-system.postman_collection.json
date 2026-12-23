@@ -7,7 +7,7 @@
   },
   "item": [
     {
-      "name": "00 准备测试数据（不计入 12 条用例）",
+      "name": "00 准备测试数据（不计入用例数）",
       "item": [
         {
           "name": "准备-登录 editor",
@@ -166,6 +166,45 @@
           ]
         },
         {
+          "name": "准备-登录 admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"准备-登录 admin 成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const loginData_adminToken = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', loginData_adminToken.result.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "准备-创建草稿 A",
           "request": {
             "method": "POST",
@@ -199,7 +238,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.variables.set('draftATitle', 'AUTO_TEST_NEWS_A_' + Date.now());",
-                  "pm.variables.set('draftAUrl', 'https://auto-test.example.com/' + pm.variables.replaceIn('{{$guid}}'));"
+                  "pm.variables.set('draftAUrl', 'https://auto-test.local/' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -253,7 +292,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.variables.set('draftBTitle', 'AUTO_TEST_NEWS_B_' + Date.now());",
-                  "pm.variables.set('draftBUrl', 'https://auto-test.example.com/' + pm.variables.replaceIn('{{$guid}}'));"
+                  "pm.variables.set('draftBUrl', 'https://auto-test.local/' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -428,7 +467,7 @@
         "url": "{{baseUrl}}/news",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://auto-test.example.com/validation-only\"\n}",
+          "raw": "{\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://auto-test.local/validation-only\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -471,7 +510,7 @@
         "url": "{{baseUrl}}/news",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"AUTO_TEST_DUP\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://example.com/news/2\"\n}",
+          "raw": "{\n  \"title\": \"AUTO_TEST_DUP\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"https://www.reuters.com/#demo-news-2\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -719,7 +758,8 @@
               "pm.expect(pageData.records).to.have.lengthOf(2);",
               "pm.expect(pageData.total).to.be.at.least(2);",
               "pm.expect(pageData.pageNum).to.eql(1);",
-              "pm.expect(pageData.pageSize).to.eql(2);"
+              "pm.expect(pageData.pageSize).to.eql(2);",
+              "pm.expect(pageData.records[0].keyPoints).to.be.a('string').and.not.empty;"
             ]
           }
         }
@@ -756,9 +796,453 @@
               "pm.expect(stats.eventTypeStats).to.be.an('array');",
               "pm.expect(stats.publishTrend).to.be.an('array').with.lengthOf(7);",
               "const trendTotal = stats.publishTrend.reduce(function (sum, item) { return sum + item.count; }, 0);",
-              "pm.expect(trendTotal).to.be.at.least(1);"
+              "pm.expect(trendTotal).to.be.at.least(1);",
+              "pm.expect(stats.sourceTrustStats).to.be.an('array').and.not.empty;",
+              "pm.expect(stats.eventFocusStats).to.be.an('array').and.not.empty;",
+              "pm.expect(stats.reviewApprovalRate).to.be.a('number');",
+              "pm.expect(stats.reviewApproveCount).to.be.a('number');",
+              "pm.expect(stats.reviewRejectCount).to.be.a('number');",
+              "pm.expect(stats.tagHeatTop).to.be.an('array').and.not.empty;"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "13 新增功能验收（首页/筛选/详情/个人中心/权限）",
+      "item": [
+        {
+          "name": "13A 首页概览公开访问",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/home/overview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13A 首页概览公开访问返回 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});",
+                  "const home = pm.response.json().result;",
+                  "pm.expect(home.publishedNewsTotal).to.be.a('number');",
+                  "pm.expect(home.trackingEventCount).to.be.a('number');",
+                  "pm.expect(home.sourceCount).to.be.a('number');",
+                  "pm.expect(home.recent7DaysCount).to.be.a('number');",
+                  "pm.expect(home.highFocusEvents).to.be.an('array').and.not.empty;",
+                  "pm.expect(home.hotTags).to.be.an('array').and.not.empty;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13B 新闻标签筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?tagId=8&pageSize=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13B 新闻标签筛选返回 200 且结果带标签\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const pageData = pm.response.json().result;",
+                  "  pm.expect(pageData.total).to.be.at.least(1);",
+                  "  pm.expect(pageData.records).to.be.an('array').and.not.empty;",
+                  "  pm.expect(pageData.records.every(function (item) {",
+                  "    return (item.tags || []).some(function (tag) { return tag.id === 8; });",
+                  "  })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13C 新闻信源筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?sourceId=6&pageSize=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13C 新闻信源筛选返回 200 且结果来自指定信源\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const pageData = pm.response.json().result;",
+                  "  pm.expect(pageData.total).to.be.at.least(1);",
+                  "  pm.expect(pageData.records).to.be.an('array').and.not.empty;",
+                  "  pm.expect(pageData.records.every(function (item) { return item.sourceId === 6; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13D 新闻发布时间筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?startDate={{weekStart}}&endDate={{weekEnd}}&pageSize=100"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const today = new Date();",
+                  "const start = new Date(today);",
+                  "start.setDate(today.getDate() - 6);",
+                  "const fmt = function (d) {",
+                  "  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');",
+                  "};",
+                  "pm.variables.set('weekStart', fmt(start));",
+                  "pm.variables.set('weekEnd', fmt(today));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13D 新闻发布时间筛选返回范围内数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const pageData = pm.response.json().result;",
+                  "  pm.expect(pageData.total).to.be.at.least(1);",
+                  "  pm.expect(pageData.records).to.be.an('array').and.not.empty;",
+                  "  const start = pm.variables.get('weekStart');",
+                  "  const end = pm.variables.get('weekEnd');",
+                  "  pm.expect(pageData.records.every(function (item) {",
+                  "    const publishDate = String(item.publishTime || '').slice(0, 10);",
+                  "    return publishDate >= start && publishDate <= end;",
+                  "  })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13E 新闻按最早发布排序",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?sort=oldest&pageSize=3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13E 新闻按最早发布排序\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const records = pm.response.json().result.records;",
+                  "  pm.expect(records).to.be.an('array').with.length.at.least(2);",
+                  "  pm.expect(String(records[0].publishTime) <= String(records[1].publishTime)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13F 事件按关注级别筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?focusLevel=high"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13F 事件按关注级别筛选\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const events = pm.response.json().result;",
+                  "  pm.expect(events).to.be.an('array').and.not.empty;",
+                  "  pm.expect(events.every(function (item) { return item.focusLevel === 'high'; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13G 事件按类型筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?eventType=%E5%AE%89%E5%85%A8"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13G 事件按类型筛选\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const events = pm.response.json().result;",
+                  "  pm.expect(events).to.be.an('array').and.not.empty;",
+                  "  pm.expect(events.every(function (item) { return item.eventType === '安全'; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13H 事件详情统计与内容字段",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events/1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13H 事件详情统计与内容字段完整\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const detail = pm.response.json().result;",
+                  "  pm.expect(detail.description).to.be.a('string').and.not.empty;",
+                  "  pm.expect(detail.latestProgress).to.be.a('string').and.not.empty;",
+                  "  pm.expect(detail.publishedNewsCount).to.be.a('number');",
+                  "  pm.expect(detail.sourceCount).to.be.a('number');",
+                  "  pm.expect(detail.durationDays).to.be.a('number');",
+                  "  pm.expect(detail.latestUpdateTime).to.be.a('string');",
+                  "  pm.expect(detail.sourceStats).to.be.an('array').and.not.empty;",
+                  "  pm.expect(detail.relatedEvents).to.be.an('array').with.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13I 个人中心与收藏最新动态",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13I 个人中心返回用户信息和收藏最新动态\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const profile = pm.response.json().result;",
+                  "  pm.expect(profile.username).to.eql('user');",
+                  "  pm.expect(profile.roleCode).to.eql('USER');",
+                  "  pm.expect(profile.favorites).to.be.an('array').and.not.empty;",
+                  "  pm.expect(profile.favorites.every(function (item) {",
+                  "    return item.latestNews && item.latestNews.id;",
+                  "  })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13J 未登录访问个人中心",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/profile"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13J 未登录访问个人中心返回 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13K 新闻编辑访问研判统计被拒绝",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13K 新闻编辑访问研判统计返回 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13L 管理员访问研判统计被拒绝",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13L 管理员访问研判统计返回 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13M 新闻组合筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?tagId=13&sourceId=3&sort=oldest&pageSize=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13M 新闻标签、信源和排序组合筛选\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const pageData = pm.response.json().result;",
+                  "  pm.expect(pageData.total).to.be.at.least(1);",
+                  "  pm.expect(pageData.records).to.be.an('array').and.not.empty;",
+                  "  pm.expect(pageData.records.every(function (item) {",
+                  "    const hasTag = (item.tags || []).some(function (tag) { return tag.id === 13; });",
+                  "    return item.sourceId === 3 && hasTag;",
+                  "  })).to.be.true;",
+                  "  for (let i = 1; i < pageData.records.length; i += 1) {",
+                  "    pm.expect(String(pageData.records[i - 1].publishTime) <= String(pageData.records[i].publishTime)).to.be.true;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13N 事件组合筛选",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?focusLevel=high&eventType=%E5%AE%89%E5%85%A8"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13N 事件关注级别和类型组合筛选\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const events = pm.response.json().result;",
+                  "  pm.expect(events).to.be.an('array').and.not.empty;",
+                  "  pm.expect(events.every(function (item) {",
+                  "    return item.focusLevel === 'high' && item.eventType === '安全';",
+                  "  })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13O 新闻详情要点摘录",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news/14"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"13O 新闻详情返回要点摘录\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "  const detail = pm.response.json().result;",
+                  "  pm.expect(detail.keyPoints).to.be.a('string').and.not.empty;",
+                  "  pm.expect(detail.title).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -825,6 +1309,10 @@
       "key": "draftBId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
     }
   ]
 }

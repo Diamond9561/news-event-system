@@ -129,7 +129,8 @@ public class JwtInterceptor implements HandlerInterceptor {
             return true;
         }
         if ("GET".equalsIgnoreCase(method)) {
-            if (uri.equals("/api/news") || uri.startsWith("/api/news/")
+            if (uri.equals("/api/home/overview")
+                    || uri.equals("/api/news") || uri.startsWith("/api/news/")
                     || uri.equals("/api/events") || uri.startsWith("/api/events/")
                     || uri.equals("/api/sources") || uri.startsWith("/api/sources/")
                     || uri.equals("/api/tags") || uri.startsWith("/api/tags/")) {

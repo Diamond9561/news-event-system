@@ -20,6 +20,10 @@ public class Event {
 
     private String region;
 
+    private String description;
+
+    private String latestProgress;
+
     private LocalDateTime startTime;
 
     private LocalDateTime endTime;

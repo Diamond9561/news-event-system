@@ -37,6 +37,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/profile',
+      name: 'profile',
+      component: () => import('@/views/front/ProfileView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/admin',
       component: () => import('@/components/AdminLayout.vue'),
       meta: { requiresAuth: true, roles: ['EDITOR', 'REVIEWER', 'ADMIN', 'ANALYST'] },

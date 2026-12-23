@@ -16,6 +16,8 @@ public class NewsSaveRequest {
 
     private String summary;
 
+    private String keyPoints;
+
     @NotNull(message = "信源不能为空")
     private Long sourceId;
 

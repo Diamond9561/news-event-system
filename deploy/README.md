@@ -121,7 +121,18 @@ curl.exe http://localhost:8080/api/hello
 - 后端通过 `DB_URL` 中的主机名 `mysql` 访问数据库。
 - 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
 - MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
-- 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。如果要重新执行初始化脚本，需要删除对应数据卷（会丢失数据库内数据，请确认后操作）。
+- 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。
+- 已有数据卷如果只是缺少内容字段或扩充演示数据，不要直接删除数据卷。先将 `sql/upgrade-content-fields.sql` 和 `sql/seed.sql` 复制进 MySQL 容器，再执行：
+
+  ```powershell
+  docker cp sql\upgrade-content-fields.sql news-event-mysql:/tmp/upgrade-content-fields.sql
+  docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-content-fields.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
+  ```
+
+  `upgrade-content-fields.sql` 只能对尚未包含 `event.description`、`event.latest_progress`、`news.key_points` 的数据库执行一次；`seed.sql` 可重复执行。
+- 如果确认要清空重建，删除数据卷前先备份，删除卷会丢失数据库内数据。
 
 ## 六、安全与上线注意
 

@@ -12,6 +12,14 @@
           <router-link to="/news" class="nav-item" :class="{ active: route.path.startsWith('/news') }">新闻</router-link>
           <router-link to="/events" class="nav-item" :class="{ active: route.path.startsWith('/events') }">事件</router-link>
           <router-link to="/favorites" class="nav-item" :class="{ active: route.path.startsWith('/favorites') }">我的收藏</router-link>
+          <router-link
+            v-if="userStore.isLoggedIn"
+            to="/profile"
+            class="nav-item"
+            :class="{ active: route.path.startsWith('/profile') }"
+          >
+            个人中心
+          </router-link>
         </nav>
 
         <div class="user-area">

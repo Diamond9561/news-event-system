@@ -2,6 +2,7 @@ package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.common.BizException;
+import com.pengsisi.newseventbackend.dto.TagHeatVO;
 import com.pengsisi.newseventbackend.dto.TagSaveRequest;
 import com.pengsisi.newseventbackend.entity.NewsTag;
 import com.pengsisi.newseventbackend.entity.Tag;
@@ -11,7 +12,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +35,29 @@ public class TagService {
         }
         wrapper.orderByAsc(Tag::getId);
         return tagMapper.selectList(wrapper);
+    }
+
+    public List<TagHeatVO> hotTags(int limit) {
+        int safeLimit = limit < 1 ? 10 : limit;
+        List<NewsTag> relations = newsTagMapper.selectList(null);
+        if (relations.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> countMap = relations.stream()
+                .collect(Collectors.groupingBy(NewsTag::getTagId, Collectors.counting()));
+        Map<Long, Tag> tagMap = tagMapper.selectBatchIds(countMap.keySet()).stream()
+                .collect(Collectors.toMap(Tag::getId, Function.identity()));
+        return countMap.entrySet().stream()
+                .filter(entry -> tagMap.containsKey(entry.getKey()))
+                .map(entry -> new TagHeatVO(
+                        entry.getKey(),
+                        tagMap.get(entry.getKey()).getTagName(),
+                        entry.getValue()
+                ))
+                .sorted(Comparator.comparing(TagHeatVO::getCount).reversed()
+                        .thenComparing(TagHeatVO::getTagName))
+                .limit(safeLimit)
+                .toList();
     }
 
     public Long create(TagSaveRequest req) {

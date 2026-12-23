@@ -6,8 +6,12 @@ import com.pengsisi.newseventbackend.dto.NewsTrendVO;
 import com.pengsisi.newseventbackend.dto.StatCountVO;
 import com.pengsisi.newseventbackend.entity.Event;
 import com.pengsisi.newseventbackend.entity.News;
+import com.pengsisi.newseventbackend.entity.NewsSource;
+import com.pengsisi.newseventbackend.entity.ReviewRecord;
 import com.pengsisi.newseventbackend.mapper.EventMapper;
 import com.pengsisi.newseventbackend.mapper.NewsMapper;
+import com.pengsisi.newseventbackend.mapper.NewsSourceMapper;
+import com.pengsisi.newseventbackend.mapper.ReviewRecordMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -29,6 +33,9 @@ public class AnalyticsService {
 
     private final NewsMapper newsMapper;
     private final EventMapper eventMapper;
+    private final NewsSourceMapper newsSourceMapper;
+    private final ReviewRecordMapper reviewRecordMapper;
+    private final TagService tagService;
 
     public AnalyticsVO overview() {
         AnalyticsVO vo = new AnalyticsVO();
@@ -59,6 +66,41 @@ public class AnalyticsService {
         vo.setEventTypeStats(toStatList(eventTypeCount));
 
         vo.setPublishTrend(buildPublishTrend());
+
+        List<NewsSource> sources = newsSourceMapper.selectList(
+                new LambdaQueryWrapper<NewsSource>().select(NewsSource::getTrustLevel)
+        );
+        Map<String, Long> trustCount = sources.stream()
+                .collect(Collectors.groupingBy(
+                        source -> StringUtils.hasText(source.getTrustLevel()) ? source.getTrustLevel() : "未分类",
+                        Collectors.counting()
+                ));
+        vo.setSourceTrustStats(toStatList(trustCount));
+
+        List<Event> focusEvents = eventMapper.selectList(
+                new LambdaQueryWrapper<Event>().select(Event::getFocusLevel)
+        );
+        Map<String, Long> focusCount = focusEvents.stream()
+                .collect(Collectors.groupingBy(
+                        event -> StringUtils.hasText(event.getFocusLevel()) ? event.getFocusLevel() : "未分类",
+                        Collectors.counting()
+                ));
+        vo.setEventFocusStats(toStatList(focusCount));
+
+        Long approveCount = reviewRecordMapper.selectCount(
+                new LambdaQueryWrapper<ReviewRecord>().eq(ReviewRecord::getAction, "approve")
+        );
+        Long rejectCount = reviewRecordMapper.selectCount(
+                new LambdaQueryWrapper<ReviewRecord>().eq(ReviewRecord::getAction, "reject")
+        );
+        vo.setReviewApproveCount(approveCount);
+        vo.setReviewRejectCount(rejectCount);
+        long reviewedCount = approveCount + rejectCount;
+        double approvalRate = reviewedCount > 0
+                ? Math.round(approveCount * 1000.0 / reviewedCount) / 10.0
+                : 0.0;
+        vo.setReviewApprovalRate(approvalRate);
+        vo.setTagHeatTop(tagService.hotTags(10));
         return vo;
     }
 

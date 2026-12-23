@@ -22,9 +22,11 @@ public class EventController {
     public Result<List<Event>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String region,
-            @RequestParam(required = false) String status
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String eventType,
+            @RequestParam(required = false) String focusLevel
     ) {
-        return Result.success(eventService.list(keyword, region, status));
+        return Result.success(eventService.list(keyword, region, status, eventType, focusLevel));
     }
 
     @GetMapping("/{id}")

@@ -13,6 +13,7 @@ public class NewsVO {
     private Long id;
     private String title;
     private String summary;
+    private String keyPoints;
     private Long sourceId;
     private String sourceName;
     private String sourceUrl;

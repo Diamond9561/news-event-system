@@ -8,7 +8,10 @@ import com.pengsisi.newseventbackend.service.NewsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/news")
@@ -25,11 +28,17 @@ public class NewsController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long eventId,
             @RequestParam(required = false) String region,
+            @RequestParam(required = false) Long tagId,
+            @RequestParam(required = false) Long sourceId,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String sort,
             HttpServletRequest request
     ) {
         String roleCode = (String) request.getAttribute("currentRoleCode");
         return Result.success(newsService.pageList(
-                pageNum, pageSize, keyword, status, eventId, region, roleCode
+                pageNum, pageSize, keyword, status, eventId, region,
+                tagId, sourceId, startDate, endDate, sort, roleCode
         ));
     }
 

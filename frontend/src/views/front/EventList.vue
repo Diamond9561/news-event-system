@@ -17,17 +17,43 @@
           />
         </el-form-item>
         <el-form-item label="状态">
-          <el-select v-model="query.status" clearable placeholder="全部" style="width: 160px">
+          <el-select v-model="query.status" clearable placeholder="全部" style="width: 140px">
             <el-option label="追踪中" value="tracking" />
             <el-option label="已归档" value="archived" />
           </el-select>
         </el-form-item>
+        <el-form-item label="事件类型">
+          <el-select v-model="query.eventType" clearable placeholder="全部" style="width: 140px">
+            <el-option label="安全" value="安全" />
+            <el-option label="经济" value="经济" />
+            <el-option label="能源" value="能源" />
+            <el-option label="科技" value="科技" />
+            <el-option label="气候" value="气候" />
+            <el-option label="人道主义" value="人道主义" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关注级别">
+          <el-select v-model="query.focusLevel" clearable placeholder="全部" style="width: 140px">
+            <el-option label="高度关注" value="high" />
+            <el-option label="重点关注" value="watch" />
+            <el-option label="普通关注" value="normal" />
+          </el-select>
+        </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchList">查询</el-button>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
+
+    <el-alert
+      v-if="errorMessage"
+      :title="`加载失败：${errorMessage}`"
+      type="error"
+      show-icon
+      :closable="false"
+      class="error-alert"
+    />
 
     <div v-loading="loading" class="event-grid">
       <el-empty v-if="!loading && list.length === 0" description="暂无事件" />
@@ -66,11 +92,14 @@ import { getEventList } from '@/api/event'
 const router = useRouter()
 
 const loading = ref(false)
+const errorMessage = ref('')
 const list = ref([])
 
 const query = reactive({
   region: '',
   status: '',
+  eventType: '',
+  focusLevel: '',
 })
 
 const focusMap = {
@@ -94,20 +123,32 @@ function formatTime(value) {
 
 async function fetchList() {
   loading.value = true
+  errorMessage.value = ''
   try {
     const res = await getEventList({
-      region: query.region || undefined,
+      region: query.region.trim() || undefined,
       status: query.status || undefined,
+      eventType: query.eventType || undefined,
+      focusLevel: query.focusLevel || undefined,
     })
     list.value = res.result || []
+  } catch (e) {
+    list.value = []
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
   } finally {
     loading.value = false
   }
 }
 
+function handleSearch() {
+  fetchList()
+}
+
 function handleReset() {
   query.region = ''
   query.status = ''
+  query.eventType = ''
+  query.focusLevel = ''
   fetchList()
 }
 
@@ -134,6 +175,10 @@ onMounted(fetchList)
 .filter-card {
   margin-bottom: 16px;
   border-radius: 8px;
+}
+
+.error-alert {
+  margin-bottom: 16px;
 }
 
 .event-grid {

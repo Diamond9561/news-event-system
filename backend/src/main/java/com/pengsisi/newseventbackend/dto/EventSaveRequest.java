@@ -16,6 +16,10 @@ public class EventSaveRequest {
 
     private String region;
 
+    private String description;
+
+    private String latestProgress;
+
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime startTime;
 

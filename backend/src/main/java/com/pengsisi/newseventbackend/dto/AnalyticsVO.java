@@ -13,4 +13,10 @@ public class AnalyticsVO {
     private List<StatCountVO> regionStats;
     private List<StatCountVO> eventTypeStats;
     private List<NewsTrendVO> publishTrend;
+    private List<StatCountVO> sourceTrustStats;
+    private List<StatCountVO> eventFocusStats;
+    private Double reviewApprovalRate;
+    private Long reviewApproveCount;
+    private Long reviewRejectCount;
+    private List<TagHeatVO> tagHeatTop;
 }

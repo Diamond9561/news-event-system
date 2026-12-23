@@ -12,7 +12,7 @@
             v-model="query.keyword"
             placeholder="搜索标题或摘要"
             clearable
-            style="width: 240px"
+            style="width: 210px"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
@@ -21,9 +21,46 @@
             v-model="query.region"
             placeholder="如：中东、欧洲、全球"
             clearable
-            style="width: 180px"
+            style="width: 160px"
             @keyup.enter="handleSearch"
           />
+        </el-form-item>
+        <el-form-item label="标签">
+          <el-select v-model="query.tagId" clearable placeholder="全部标签" style="width: 150px">
+            <el-option
+              v-for="item in tags"
+              :key="item.id"
+              :label="item.tagName"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="信源">
+          <el-select v-model="query.sourceId" clearable placeholder="全部信源" style="width: 160px">
+            <el-option
+              v-for="item in sources"
+              :key="item.id"
+              :label="item.sourceName"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="发布时间">
+          <el-date-picker
+            v-model="query.dateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 240px"
+          />
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-select v-model="query.sort" style="width: 140px">
+            <el-option label="最新发布" value="latest" />
+            <el-option label="最早发布" value="oldest" />
+          </el-select>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -31,6 +68,15 @@
         </el-form-item>
       </el-form>
     </el-card>
+
+    <el-alert
+      v-if="errorMessage"
+      :title="`加载失败：${errorMessage}`"
+      type="error"
+      show-icon
+      :closable="false"
+      class="error-alert"
+    />
 
     <div v-loading="loading" class="news-list">
       <el-empty v-if="!loading && list.length === 0" description="暂无符合条件的新闻" />
@@ -94,21 +140,31 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getNewsPage } from '@/api/news'
+import { getTagList } from '@/api/tag'
+import { getSourceList } from '@/api/source'
 
+const route = useRoute()
 const router = useRouter()
 
 const loading = ref(false)
+const errorMessage = ref('')
 const list = ref([])
 const total = ref(0)
+const tags = ref([])
+const sources = ref([])
 
 const query = reactive({
   pageNum: 1,
   pageSize: 10,
   keyword: '',
   region: '',
+  tagId: '',
+  sourceId: '',
+  dateRange: [],
+  sort: 'latest',
 })
 
 const statusMap = {
@@ -128,18 +184,39 @@ function formatTime(value) {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+async function fetchOptions() {
+  try {
+    const [tagRes, sourceRes] = await Promise.all([getTagList(), getSourceList()])
+    tags.value = tagRes.result || []
+    sources.value = sourceRes.result || []
+  } catch (e) {
+    tags.value = []
+    sources.value = []
+  }
+}
+
 async function fetchList() {
   loading.value = true
+  errorMessage.value = ''
   try {
     const res = await getNewsPage({
       pageNum: query.pageNum,
       pageSize: query.pageSize,
-      keyword: query.keyword || undefined,
-      region: query.region || undefined,
+      keyword: query.keyword.trim() || undefined,
+      region: query.region.trim() || undefined,
+      tagId: query.tagId === '' ? undefined : query.tagId,
+      sourceId: query.sourceId === '' ? undefined : query.sourceId,
+      startDate: query.dateRange?.[0] || undefined,
+      endDate: query.dateRange?.[1] || undefined,
+      sort: query.sort || undefined,
     })
     const data = res.result || {}
     list.value = data.records || []
     total.value = Number(data.total || 0)
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
   } finally {
     loading.value = false
   }
@@ -153,15 +230,31 @@ function handleSearch() {
 function handleReset() {
   query.keyword = ''
   query.region = ''
+  query.tagId = ''
+  query.sourceId = ''
+  query.dateRange = []
+  query.sort = 'latest'
   query.pageNum = 1
   fetchList()
+}
+
+function applyRouteQuery() {
+  const rawTagId = route.query.tagId
+  if (rawTagId !== undefined && rawTagId !== '') {
+    const parsed = Number(rawTagId)
+    if (Number.isFinite(parsed)) query.tagId = parsed
+  }
 }
 
 function goDetail(id) {
   router.push(`/news/${id}`)
 }
 
-onMounted(fetchList)
+onMounted(async () => {
+  applyRouteQuery()
+  await fetchOptions()
+  await fetchList()
+})
 </script>
 
 <style scoped>
@@ -184,6 +277,10 @@ onMounted(fetchList)
 .filter-card {
   margin-bottom: 16px;
   border-radius: 8px;
+}
+
+.error-alert {
+  margin-bottom: 16px;
 }
 
 .news-list {
