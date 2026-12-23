@@ -1,19 +1,23 @@
 package com.pengsisi.newseventbackend.service;
 
 import com.pengsisi.newseventbackend.common.BizException;
+import com.pengsisi.newseventbackend.dto.NewsImportRecordVO;
 import com.pengsisi.newseventbackend.dto.NewsImportReportVO;
 import com.pengsisi.newseventbackend.dto.NewsImportRowVO;
 import com.pengsisi.newseventbackend.dto.NewsSaveRequest;
 import com.pengsisi.newseventbackend.entity.Event;
 import com.pengsisi.newseventbackend.entity.News;
 import com.pengsisi.newseventbackend.entity.NewsCategory;
+import com.pengsisi.newseventbackend.entity.NewsImportRecord;
 import com.pengsisi.newseventbackend.entity.NewsSource;
 import com.pengsisi.newseventbackend.entity.Tag;
 import com.pengsisi.newseventbackend.mapper.EventMapper;
 import com.pengsisi.newseventbackend.mapper.NewsCategoryMapper;
+import com.pengsisi.newseventbackend.mapper.NewsImportRecordMapper;
 import com.pengsisi.newseventbackend.mapper.NewsMapper;
 import com.pengsisi.newseventbackend.mapper.NewsSourceMapper;
 import com.pengsisi.newseventbackend.mapper.TagMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -58,6 +62,10 @@ public class NewsImportService {
             "/images/demo/fallback.svg"
     );
 
+    private boolean allowedImage(String path) {
+        return ALLOWED_IMAGES.contains(path) || path.matches("^/images/demo/news-\\d{3}\\.webp$");
+    }
+
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final NewsMapper newsMapper;
@@ -66,6 +74,8 @@ public class NewsImportService {
     private final TagMapper tagMapper;
     private final NewsCategoryMapper newsCategoryMapper;
     private final NewsService newsService;
+    private final NewsImportRecordMapper newsImportRecordMapper;
+    private final ObjectMapper objectMapper;
 
     public byte[] template() {
         String[] example = {
@@ -79,8 +89,8 @@ public class NewsImportService {
                 "",
                 "中国",
                 "中国元首外交与全球治理",
-                "/images/demo/category-politics.webp",
-                "/images/demo/category-politics.webp",
+                "/images/demo/news-001.webp",
+                "/images/demo/news-002.webp",
                 "新闻配图（示意图）",
                 "AI 生成示意图",
                 "时政|中国"
@@ -96,8 +106,45 @@ public class NewsImportService {
         return process(file, null, false);
     }
 
+    public List<NewsImportRecordVO> records(Long editorId) {
+        return newsImportRecordMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<NewsImportRecord>()
+                        .eq(NewsImportRecord::getEditorId, editorId)
+                        .orderByDesc(NewsImportRecord::getCreateTime)
+                        .orderByDesc(NewsImportRecord::getId)
+                        .last("LIMIT 30")
+        ).stream().map(record -> {
+            NewsImportRecordVO vo = new NewsImportRecordVO();
+            vo.setId(record.getId());
+            vo.setFileName(record.getFileName());
+            vo.setTotalRows(record.getTotalRows());
+            vo.setValidRows(record.getValidRows());
+            vo.setDuplicateRows(record.getDuplicateRows());
+            vo.setInvalidRows(record.getInvalidRows());
+            vo.setImportedRows(record.getImportedRows());
+            vo.setReportJson(record.getReportJson());
+            vo.setCreateTime(record.getCreateTime());
+            return vo;
+        }).toList();
+    }
+
     public NewsImportReportVO commit(MultipartFile file, Long editorId) {
-        return process(file, editorId, true);
+        NewsImportReportVO report = process(file, editorId, true);
+        NewsImportRecord record = new NewsImportRecord();
+        record.setEditorId(editorId);
+        record.setFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "import.csv");
+        record.setTotalRows(report.getTotalRows());
+        record.setValidRows(report.getValidCount());
+        record.setDuplicateRows(report.getDuplicateCount());
+        record.setInvalidRows(report.getInvalidCount());
+        record.setImportedRows(report.getImportedCount());
+        try {
+            record.setReportJson(objectMapper.writeValueAsString(report));
+        } catch (Exception e) {
+            record.setReportJson("{}");
+        }
+        newsImportRecordMapper.insert(record);
+        return report;
     }
 
     private NewsImportReportVO process(MultipartFile file, Long editorId, boolean commit) {
@@ -212,10 +259,10 @@ public class NewsImportService {
                     }
                 }
             }
-            if (StringUtils.hasText(row.get("封面图")) && !ALLOWED_IMAGES.contains(row.get("封面图"))) {
+            if (StringUtils.hasText(row.get("封面图")) && !allowedImage(row.get("封面图"))) {
                 errors.add("封面图路径不在图片包中：" + row.get("封面图"));
             }
-            if (StringUtils.hasText(row.get("正文配图")) && !ALLOWED_IMAGES.contains(row.get("正文配图"))) {
+            if (StringUtils.hasText(row.get("正文配图")) && !allowedImage(row.get("正文配图"))) {
                 errors.add("正文配图路径不在图片包中：" + row.get("正文配图"));
             }
             LocalDateTime publishTime = null;

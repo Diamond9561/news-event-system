@@ -2,6 +2,8 @@ package com.pengsisi.newseventbackend.controller;
 
 import com.pengsisi.newseventbackend.common.Result;
 import com.pengsisi.newseventbackend.dto.EditorStatsVO;
+import com.pengsisi.newseventbackend.dto.EditorWorksVO;
+import com.pengsisi.newseventbackend.dto.NewsImportRecordVO;
 import com.pengsisi.newseventbackend.dto.NewsImportReportVO;
 import com.pengsisi.newseventbackend.service.NewsImportService;
 import com.pengsisi.newseventbackend.service.NewsService;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/editor/news")
@@ -28,6 +31,18 @@ public class EditorController {
     public Result<EditorStatsVO> stats(HttpServletRequest request) {
         Long editorId = (Long) request.getAttribute("currentUserId");
         return Result.success(newsService.editorStats(editorId));
+    }
+
+    @GetMapping("/works")
+    public Result<EditorWorksVO> works(HttpServletRequest request) {
+        Long editorId = (Long) request.getAttribute("currentUserId");
+        return Result.success(newsService.editorWorks(editorId));
+    }
+
+    @GetMapping("/import/records")
+    public Result<List<NewsImportRecordVO>> importRecords(HttpServletRequest request) {
+        Long editorId = (Long) request.getAttribute("currentUserId");
+        return Result.success(newsImportService.records(editorId));
     }
 
     @GetMapping("/import/template")

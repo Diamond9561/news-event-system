@@ -1,8 +1,10 @@
 package com.pengsisi.newseventbackend.controller;
 
 import com.pengsisi.newseventbackend.common.Result;
+import com.pengsisi.newseventbackend.dto.CategoryThemeVO;
 import com.pengsisi.newseventbackend.dto.NewsCategorySaveRequest;
 import com.pengsisi.newseventbackend.entity.NewsCategory;
+import com.pengsisi.newseventbackend.service.CategoryThemeService;
 import com.pengsisi.newseventbackend.service.NewsCategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import java.util.List;
 public class NewsCategoryController {
 
     private final NewsCategoryService newsCategoryService;
+    private final CategoryThemeService categoryThemeService;
 
     @GetMapping
     public Result<List<NewsCategory>> list(
@@ -23,6 +26,11 @@ public class NewsCategoryController {
             @RequestParam(required = false) Integer status
     ) {
         return Result.success(newsCategoryService.list(keyword, status));
+    }
+
+    @GetMapping("/{id}/theme")
+    public Result<CategoryThemeVO> theme(@PathVariable Long id) {
+        return Result.success(categoryThemeService.theme(id));
     }
 
     @PostMapping

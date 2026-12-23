@@ -1,6 +1,6 @@
 <template>
   <div class="front-layout">
-    <header class="top-bar">
+    <header class="top-bar" :class="{ 'top-bar--logged-in': userStore.isLoggedIn }">
       <div class="top-bar-inner">
         <div class="brand" @click="router.push('/')">
           <span class="brand-title">国际新闻事件管理系统</span>
@@ -12,9 +12,9 @@
           <router-link
             v-for="category in navCategories"
             :key="category.id"
-            :to="{ path: '/news', query: { categoryId: category.id } }"
+            :to="`/category/${category.id}`"
             class="nav-item"
-            :class="{ active: route.path === '/news' && String(route.query.categoryId || '') === String(category.id) }"
+            :class="{ active: route.path === `/category/${category.id}` }"
           >
             {{ category.categoryName }}
           </router-link>
@@ -76,6 +76,7 @@ const userStore = useUserStore()
 const categoryStore = useCategoryStore()
 
 const fallbackCategories = [
+  { id: 10, categoryName: '新闻资讯' },
   { id: 1, categoryName: '时政' },
   { id: 2, categoryName: '外交' },
   { id: 3, categoryName: '国际' },
@@ -212,6 +213,26 @@ function handleLogout() {
   margin: 0 auto;
   padding: 24px;
   box-sizing: border-box;
+}
+
+@media (max-width: 1500px) {
+  .top-bar--logged-in {
+    height: auto;
+    min-height: 64px;
+  }
+
+  .top-bar--logged-in .top-bar-inner {
+    flex-wrap: wrap;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    row-gap: 6px;
+  }
+
+  .top-bar--logged-in .nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 1080px) {

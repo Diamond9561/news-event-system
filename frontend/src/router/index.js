@@ -17,6 +17,11 @@ const router = createRouter({
       component: () => import('@/views/front/NewsList.vue'),
     },
     {
+      path: '/category/:id',
+      name: 'category-theme',
+      component: () => import('@/views/front/CategoryThemeView.vue'),
+    },
+    {
       path: '/news/:id',
       name: 'news-detail',
       component: () => import('@/views/front/NewsDetail.vue'),

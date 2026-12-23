@@ -75,6 +75,9 @@
             {{ userStore.userInfo?.realName || userStore.userInfo?.username }}
           </el-tag>
           <el-tag type="info" effect="plain">{{ userStore.roleCode }}</el-tag>
+          <el-button size="small" type="primary" plain @click="router.push('/profile')">
+            个人中心
+          </el-button>
           <el-button size="small" @click="handleLogout">退出登录</el-button>
         </div>
       </header>

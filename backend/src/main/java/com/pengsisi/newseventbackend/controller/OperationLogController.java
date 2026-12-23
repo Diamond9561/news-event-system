@@ -4,6 +4,7 @@ import com.pengsisi.newseventbackend.common.PageResult;
 import com.pengsisi.newseventbackend.common.Result;
 import com.pengsisi.newseventbackend.dto.OperationLogVO;
 import com.pengsisi.newseventbackend.service.OperationLogService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,8 +23,13 @@ public class OperationLogController {
             @RequestParam(defaultValue = "1") long pageNum,
             @RequestParam(defaultValue = "10") long pageSize,
             @RequestParam(required = false) String action,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Boolean mine,
+            HttpServletRequest request
     ) {
-        return Result.success(operationLogService.pageList(pageNum, pageSize, action, keyword));
+        Long operatorId = Boolean.TRUE.equals(mine)
+                ? (Long) request.getAttribute("currentUserId")
+                : null;
+        return Result.success(operationLogService.pageList(pageNum, pageSize, action, keyword, operatorId));
     }
 }

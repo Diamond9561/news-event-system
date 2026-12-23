@@ -2,6 +2,7 @@ package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.common.BizException;
+import com.pengsisi.newseventbackend.dto.NewsTrendVO;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.dto.ReviewRecordVO;
 import com.pengsisi.newseventbackend.dto.ReviewStatsVO;
@@ -15,7 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +35,7 @@ public class ReviewService {
     private final SysUserMapper sysUserMapper;
     private final NewsService newsService;
     private final OperationLogService operationLogService;
+    private final NotificationService notificationService;
 
     public List<NewsVO> pendingList() {
         List<News> list = newsMapper.selectList(
@@ -62,6 +67,9 @@ public class ReviewService {
         saveRecord(newsId, reviewerId, "approve", "审核通过");
         operationLogService.log(reviewerId, "REVIEW_APPROVE", "NEWS", newsId, news.getTitle(), "审核通过");
         operationLogService.log(reviewerId, "NEWS_PUBLISH", "NEWS", newsId, news.getTitle(), "新闻发布");
+        notificationService.create(news.getCreateBy(), "REVIEW_APPROVED", "稿件审核通过",
+                "《" + news.getTitle() + "》已通过审核并发布。", "NEWS", newsId);
+        notificationService.notifyFollowers(news);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -81,6 +89,9 @@ public class ReviewService {
         saveRecord(newsId, reviewerId, "reject", comment);
         operationLogService.log(reviewerId, "REVIEW_REJECT", "NEWS", newsId, news.getTitle(),
                 comment != null && !comment.isBlank() ? comment : "审核驳回");
+        notificationService.create(news.getCreateBy(), "REVIEW_REJECTED", "稿件被驳回",
+                "《" + news.getTitle() + "》被驳回，意见：" + (comment != null && !comment.isBlank() ? comment : "请修改后重新提交"),
+                "NEWS", newsId);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -100,6 +111,9 @@ public class ReviewService {
         saveRecord(newsId, reviewerId, "offline", comment != null && !comment.isBlank() ? comment : "下线");
         operationLogService.log(reviewerId, "NEWS_OFFLINE", "NEWS", newsId, news.getTitle(),
                 comment != null && !comment.isBlank() ? comment : "新闻下线");
+        notificationService.create(news.getCreateBy(), "NEWS_OFFLINE", "稿件已下线",
+                "《" + news.getTitle() + "》已下线，原因：" + (comment != null && !comment.isBlank() ? comment : "审核处理"),
+                "NEWS", newsId);
     }
 
     public ReviewStatsVO stats(Long reviewerId) {
@@ -114,7 +128,53 @@ public class ReviewService {
         vo.setMyRejectCount(countMyAction(reviewerId, "reject"));
         vo.setMyOfflineCount(countMyAction(reviewerId, "offline"));
         vo.setMyTotalCount(vo.getMyApproveCount() + vo.getMyRejectCount() + vo.getMyOfflineCount());
+        vo.setRecheckCount((long) recheckList(reviewerId).size());
+        vo.setTrend(buildReviewTrend(reviewerId));
         return vo;
+    }
+
+    public List<NewsVO> recheckList(Long reviewerId) {
+        List<ReviewRecord> rejects = reviewRecordMapper.selectList(
+                new LambdaQueryWrapper<ReviewRecord>()
+                        .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .eq(ReviewRecord::getAction, "reject")
+        );
+        if (rejects.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> newsIds = rejects.stream().map(ReviewRecord::getNewsId).distinct().toList();
+        List<News> pending = newsMapper.selectList(
+                new LambdaQueryWrapper<News>()
+                        .in(News::getId, newsIds)
+                        .eq(News::getStatus, "pending")
+                        .orderByDesc(News::getUpdateTime)
+                        .orderByDesc(News::getId)
+        );
+        return pending.stream().map(newsService::toVO).toList();
+    }
+
+    private List<NewsTrendVO> buildReviewTrend(Long reviewerId) {
+        ZoneId zone = ZoneId.of("Asia/Shanghai");
+        LocalDate today = LocalDate.now(zone);
+        LocalDate start = today.minusDays(6);
+        LocalDateTime startTime = start.atStartOfDay();
+        LocalDateTime endExclusive = today.plusDays(1).atStartOfDay();
+        List<ReviewRecord> records = reviewRecordMapper.selectList(
+                new LambdaQueryWrapper<ReviewRecord>()
+                        .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .ge(ReviewRecord::getCreateTime, startTime)
+                        .lt(ReviewRecord::getCreateTime, endExclusive)
+        );
+        Map<LocalDate, Long> dayCount = records.stream()
+                .map(ReviewRecord::getCreateTime)
+                .filter(time -> time != null)
+                .collect(Collectors.groupingBy(LocalDateTime::toLocalDate, Collectors.counting()));
+        List<NewsTrendVO> trend = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = start.plusDays(i);
+            trend.add(new NewsTrendVO(day.toString(), dayCount.getOrDefault(day, 0L)));
+        }
+        return trend;
     }
 
     private Long countMyAction(Long reviewerId, String action) {

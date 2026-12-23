@@ -1,11 +1,14 @@
 <template>
   <FrontLayout>
-    <div class="page-header">
-      <h2 class="page-title">个人中心</h2>
-      <p class="page-desc">查看账号信息、收藏事件以及收藏事件的最新动态</p>
-    </div>
+    <div class="profile-page">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">个人中心</h2>
+          <p class="page-desc">{{ roleDescription }}</p>
+        </div>
+        <el-tag type="primary" effect="plain">{{ roleName }}</el-tag>
+      </div>
 
-    <div v-loading="loading" class="profile-page">
       <el-alert
         v-if="errorMessage"
         :title="`加载失败：${errorMessage}`"
@@ -15,157 +18,702 @@
         class="error-alert"
       >
         <template #default>
-          <el-button link type="primary" @click="fetchProfile">重新加载</el-button>
+          <el-button link type="primary" @click="loadProfile">重新加载</el-button>
         </template>
       </el-alert>
 
-      <template v-if="profile">
-        <el-card shadow="never" class="user-card">
-          <div class="user-head">
-            <div class="avatar">{{ avatarText }}</div>
-            <div class="user-info">
-              <h3 class="user-name">{{ profile.realName || profile.username }}</h3>
-              <div class="user-meta">
-                <span>账号：{{ profile.username }}</span>
-                <span>角色：{{ roleText(profile.roleCode) }}</span>
+      <div v-loading="profileLoading" class="profile-shell">
+        <aside class="profile-sidebar">
+          <div class="sidebar-user">
+            <img :src="avatarUrl" class="sidebar-avatar" alt="用户头像" />
+            <div class="sidebar-user-info">
+              <div class="sidebar-name">{{ profile?.realName || profile?.username || '-' }}</div>
+              <div class="sidebar-role">{{ roleName }}</div>
+            </div>
+          </div>
+          <el-menu :default-active="activeMenu" class="profile-menu" @select="handleMenuSelect">
+            <el-menu-item v-for="item in menus" :key="item.key" :index="item.key">
+              <span>{{ item.label }}</span>
+              <el-badge
+                v-if="item.key === 'notifications' && unreadCount > 0"
+                :value="unreadCount"
+                class="menu-badge"
+              />
+            </el-menu-item>
+          </el-menu>
+        </aside>
+
+        <main class="profile-main" v-loading="sectionLoading">
+          <el-alert
+            v-if="sectionError"
+            :title="sectionError"
+            type="error"
+            show-icon
+            :closable="false"
+            class="section-error"
+          >
+            <template #default>
+              <el-button link type="primary" @click="loadSection(activeMenu)">重试</el-button>
+            </template>
+          </el-alert>
+
+          <!-- 个人信息 -->
+          <section v-if="activeMenu === 'info'" class="section-block">
+            <div class="section-head">
+              <h3>个人信息</h3>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <div class="info-top">
+                <img :src="avatarUrl" class="info-avatar" alt="默认头像" />
+                <div class="info-brief">
+                  <h4>{{ profile?.realName || profile?.username || '-' }}</h4>
+                  <p>{{ roleDescription }}</p>
+                </div>
+                <el-tag type="primary" effect="plain">{{ profile?.roleCode || '-' }}</el-tag>
+              </div>
+
+              <el-descriptions :column="2" border class="info-descriptions">
+                <el-descriptions-item label="用户名">{{ profile?.username || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="真实姓名">{{ profile?.realName || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="角色">{{ roleName }}</el-descriptions-item>
+                <el-descriptions-item label="注册时间">{{ formatTime(profile?.createTime) }}</el-descriptions-item>
+              </el-descriptions>
+
+              <el-divider content-position="left">修改真实姓名</el-divider>
+              <el-form :inline="true" @submit.prevent>
+                <el-form-item label="真实姓名">
+                  <el-input
+                    v-model="realNameForm.realName"
+                    placeholder="请输入真实姓名"
+                    maxlength="64"
+                    style="width: 260px"
+                    @keyup.enter="saveRealName"
+                  />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" :loading="profileSaving" @click="saveRealName">
+                    保存
+                  </el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </section>
+
+          <!-- 观看历史 -->
+          <section v-if="activeMenu === 'history'" class="section-block">
+            <div class="section-head">
+              <h3>观看历史</h3>
+              <div>
+                <span class="section-count">{{ history.length }} 条</span>
+                <el-button size="small" :disabled="!history.length" @click="clearHistory">
+                  清空历史
+                </el-button>
               </div>
             </div>
-            <el-tag type="primary" effect="plain">{{ profile.roleCode }}</el-tag>
-          </div>
-        </el-card>
-
-        <section class="section">
-          <div class="section-head">
-            <h2>按关注分类推荐新闻</h2>
-            <span class="section-count">根据收藏事件所属分类推荐</span>
-          </div>
-
-          <el-empty
-            v-if="!profile.recommendedNews?.length"
-            description="收藏事件后会推荐相关分类新闻"
-          />
-
-          <div v-else class="recommend-grid">
-            <el-card
-              v-for="item in profile.recommendedNews"
-              :key="item.id"
-              shadow="hover"
-              class="recommend-card"
-              @click="router.push(`/news/${item.id}`)"
-            >
-              <img
-                :src="item.coverImage || FALLBACK_IMAGE"
-                :alt="item.title"
-                @error="imageFallback"
-              />
-              <div class="recommend-body">
-                <div class="recommend-meta">
-                  <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
-                  <span>{{ item.sourceName || '-' }}</span>
-                </div>
-                <h4>{{ item.title }}</h4>
-                <p>{{ item.summary || '暂无摘要' }}</p>
-                <span class="recommend-time">{{ formatTime(item.publishTime) }}</span>
-              </div>
-            </el-card>
-          </div>
-        </section>
-
-        <section class="section">
-          <div class="section-head">
-            <h2>我的收藏事件</h2>
-            <span class="section-count">共 {{ profile.favorites?.length || 0 }} 个</span>
-          </div>
-
-          <el-empty
-            v-if="!profile.favorites?.length"
-            description="还没有收藏任何事件"
-          >
-            <el-button type="primary" @click="router.push('/events')">去看看事件</el-button>
-          </el-empty>
-
-          <div v-else class="favorite-grid">
-            <el-card
-              v-for="item in profile.favorites"
-              :key="item.id"
-              shadow="hover"
-              class="favorite-card"
-            >
-              <div class="favorite-head" @click="router.push(`/events/${item.id}`)">
-                <h3 class="favorite-name">{{ item.eventName }}</h3>
-                <el-tag :type="focusTagType(item.focusLevel)" size="small" effect="plain">
-                  {{ focusText(item.focusLevel) }}
-                </el-tag>
-              </div>
-
-              <div class="favorite-meta" @click="router.push(`/events/${item.id}`)">
-                <span>{{ item.eventType || '-' }}</span>
-                <span>{{ item.region || '-' }}</span>
-                <span>{{ item.status === 'archived' ? '已归档' : '追踪中' }}</span>
-              </div>
-
-              <p v-if="item.latestProgress" class="favorite-progress">
-                {{ item.latestProgress }}
-              </p>
-
-              <div class="latest-news">
-                <div class="latest-label">最新动态</div>
-                <template v-if="item.latestNews">
-                  <div
-                    class="latest-title"
-                    @click="router.push(`/news/${item.latestNews.id}`)"
-                  >
-                    {{ item.latestNews.title }}
-                  </div>
-                  <p class="latest-summary">{{ item.latestNews.summary || '暂无摘要' }}</p>
-                  <div class="latest-meta">
-                    <span>{{ item.latestNews.sourceName || '-' }}</span>
-                    <span>{{ formatTime(item.latestNews.publishTime) }}</span>
-                  </div>
-                </template>
-                <div v-else class="latest-empty">暂无已发布新闻</div>
-              </div>
-
-              <div class="favorite-actions">
-                <el-button size="small" @click="router.push(`/events/${item.id}`)">
-                  查看事件
-                </el-button>
-                <el-button
-                  v-if="item.latestNews"
-                  size="small"
-                  type="primary"
-                  plain
-                  @click="router.push(`/news/${item.latestNews.id}`)"
+            <el-card shadow="never" class="profile-card">
+              <el-empty v-if="!history.length" description="还没有浏览记录，去读几条新闻吧">
+                <el-button type="primary" @click="router.push('/news')">去浏览新闻</el-button>
+              </el-empty>
+              <div v-else class="history-list">
+                <div
+                  v-for="item in history"
+                  :key="`${item.targetType}-${item.targetId}`"
+                  class="history-item"
+                  @click="goRoute(item.route)"
                 >
-                  查看最新动态
-                </el-button>
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <div class="history-body">
+                    <div class="history-head">
+                      <el-tag size="small" effect="plain">{{ item.targetType === 'NEWS' ? '新闻' : '事件' }}</el-tag>
+                      <h4>{{ item.title }}</h4>
+                    </div>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span>{{ item.subtitle || '-' }} · {{ formatTime(item.viewTime) }}</span>
+                  </div>
+                </div>
               </div>
             </el-card>
-          </div>
-        </section>
-      </template>
+          </section>
+
+          <!-- 我的关注 -->
+          <section v-if="activeMenu === 'follows'" class="section-block">
+            <div class="section-head">
+              <h3>{{ roleCode === 'USER' ? '我的关注新闻' : '我的关注' }}</h3>
+              <span class="section-count">共 {{ follows.length }} 个</span>
+            </div>
+            <el-alert
+              v-if="roleCode === 'ANALYST'"
+              type="info"
+              :closable="false"
+              show-icon
+              class="follow-tip"
+              title="特别关注使用红色爱心标注并排在前面；普通关注使用灰色空心爱心，点击爱心可切换。"
+            />
+            <el-card shadow="never" class="profile-card">
+              <el-empty v-if="!follows.length" description="还没有关注对象">
+                <el-button type="primary" @click="router.push('/news')">去浏览新闻</el-button>
+              </el-empty>
+              <div v-else class="follow-list">
+                <div
+                  v-for="item in follows"
+                  :key="item.id"
+                  class="follow-item"
+                  :class="{ special: item.special }"
+                  @click="openFollow(item)"
+                >
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <div class="follow-body">
+                    <div class="follow-head">
+                      <div class="follow-title-wrap">
+                        <el-tag size="small" effect="plain">{{ followTypeText(item.targetType) }}</el-tag>
+                        <h4>{{ item.title }}</h4>
+                        <el-tag v-if="item.newActivity" type="danger" size="small" effect="dark">有新动态</el-tag>
+                      </div>
+                      <div class="follow-actions">
+                        <button
+                          v-if="roleCode === 'ANALYST'"
+                          class="heart-btn"
+                          :class="{ special: item.special }"
+                          type="button"
+                          @click.stop="toggleFollowSpecial(item)"
+                        >
+                          {{ item.special ? '♥' : '♡' }}
+                        </button>
+                        <el-button size="small" link type="danger" @click.stop="removeFollow(item)">
+                          取消关注
+                        </el-button>
+                      </div>
+                    </div>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span class="follow-meta">
+                      {{ item.subtitle || '-' }} · 最新动态 {{ formatTime(item.latestActivityTime) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- 我的收藏事件 -->
+          <section v-if="activeMenu === 'favorites'" class="section-block">
+            <div class="section-head">
+              <h3>我的收藏事件</h3>
+              <span class="section-count">共 {{ profile?.favorites?.length || 0 }} 个</span>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-empty v-if="!profile?.favorites?.length" description="还没有收藏任何事件">
+                <el-button type="primary" @click="router.push('/events')">去看看事件</el-button>
+              </el-empty>
+              <div v-else class="favorite-grid">
+                <el-card
+                  v-for="item in profile.favorites"
+                  :key="item.id"
+                  shadow="hover"
+                  class="favorite-card"
+                >
+                  <img
+                    v-if="item.coverImage"
+                    :src="item.coverImage || FALLBACK_IMAGE"
+                    :alt="item.eventName"
+                    class="favorite-cover"
+                    @error="imageFallback"
+                  />
+                  <div class="favorite-body">
+                    <div class="favorite-head">
+                      <h4 @click="router.push(`/events/${item.id}`)">{{ item.eventName }}</h4>
+                      <el-tag :type="focusTagType(item.focusLevel)" size="small" effect="plain">
+                        {{ focusText(item.focusLevel) }}
+                      </el-tag>
+                    </div>
+                    <div class="favorite-meta">
+                      <span>{{ item.eventType || '-' }}</span>
+                      <span>{{ item.region || '-' }}</span>
+                      <span>{{ item.status === 'archived' ? '已归档' : '追踪中' }}</span>
+                    </div>
+                    <p class="favorite-progress">{{ item.latestProgress || '暂无最新进展' }}</p>
+                    <div v-if="item.latestNews" class="latest-news">
+                      <div class="latest-label">最新动态</div>
+                      <div class="latest-title" @click="goNews(item.latestNews.id)">
+                        {{ item.latestNews.title }}
+                      </div>
+                      <span>{{ item.latestNews.sourceName || '-' }} · {{ formatTime(item.latestNews.publishTime) }}</span>
+                    </div>
+                    <div class="favorite-actions">
+                      <el-button size="small" @click="router.push(`/events/${item.id}`)">查看事件</el-button>
+                      <el-button
+                        v-if="roleCode === 'ANALYST'"
+                        size="small"
+                        type="danger"
+                        plain
+                        @click="setFavoriteSpecial(item)"
+                      >
+                        ♥ 设为特别关注
+                      </el-button>
+                    </div>
+                  </div>
+                </el-card>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- USER 推荐新闻 -->
+          <section v-if="activeMenu === 'recommend'" class="section-block">
+            <div class="section-head">
+              <h3>按关注分类推荐新闻</h3>
+              <span class="section-count">与我的关注、收藏事件联动</span>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-empty
+                v-if="!profile?.recommendedNews?.length"
+                description="关注分类或事件后，这里会出现相关推荐"
+              />
+              <div v-else class="recommend-grid">
+                <el-card
+                  v-for="item in profile.recommendedNews"
+                  :key="item.id"
+                  shadow="hover"
+                  class="recommend-card"
+                  @click="goNews(item.id)"
+                >
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <div class="recommend-body">
+                    <div class="recommend-meta">
+                      <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
+                      <span>{{ item.sourceName || '-' }}</span>
+                    </div>
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span>{{ formatTime(item.publishTime) }}</span>
+                  </div>
+                </el-card>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- EDITOR 我的稿件 -->
+          <section v-if="activeMenu === 'works'" class="section-block">
+            <div class="section-head">
+              <h3>我的稿件</h3>
+              <el-button size="small" type="primary" @click="router.push('/admin/news?create=1')">新建新闻</el-button>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-tabs v-model="workTab">
+                <el-tab-pane
+                  v-for="tab in workTabs"
+                  :key="tab.status"
+                  :name="tab.status"
+                  :label="`${tab.label} (${(editorWorks[tab.status] || []).length})`"
+                />
+              </el-tabs>
+              <el-table :data="editorWorks[workTab] || []" border stripe>
+                <el-table-column prop="id" label="ID" width="70" />
+                <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+                <el-table-column prop="categoryName" label="分类" width="90" />
+                <el-table-column prop="eventName" label="事件" min-width="150" show-overflow-tooltip />
+                <el-table-column label="更新时间" width="170">
+                  <template #default="{ row }">{{ formatTime(row.updateTime) }}</template>
+                </el-table-column>
+                <el-table-column label="操作" width="120" fixed="right">
+                  <template #default="{ row }">
+                    <el-button
+                      v-if="['draft', 'rejected'].includes(row.status)"
+                      size="small"
+                      type="primary"
+                      plain
+                      @click="router.push({ path: '/admin/news', query: { edit: row.id } })"
+                    >
+                      编辑重提
+                    </el-button>
+                    <el-button v-else size="small" @click="goNews(row.id)">查看</el-button>
+                  </template>
+                </el-table-column>
+                <template #empty>
+                  <el-empty :description="sectionLoading ? '正在加载...' : '暂无稿件'" />
+                </template>
+              </el-table>
+            </el-card>
+          </section>
+
+          <!-- EDITOR 导入记录 -->
+          <section v-if="activeMenu === 'imports'" class="section-block">
+            <div class="section-head">
+              <h3>我的导入记录</h3>
+              <el-button size="small" @click="loadEditorImports">刷新</el-button>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-table :data="editorImports" border stripe>
+                <el-table-column label="时间" width="170">
+                  <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+                </el-table-column>
+                <el-table-column prop="fileName" label="文件名" min-width="200" show-overflow-tooltip />
+                <el-table-column prop="totalRows" label="总行数" width="80" />
+                <el-table-column prop="importedRows" label="成功" width="70" />
+                <el-table-column prop="duplicateRows" label="重复" width="70" />
+                <el-table-column prop="invalidRows" label="失败" width="70" />
+                <el-table-column label="报告" width="100" fixed="right">
+                  <template #default="{ row }">
+                    <el-button size="small" type="primary" link @click="openImportReport(row)">
+                      查看报告
+                    </el-button>
+                  </template>
+                </el-table-column>
+                <template #empty>
+                  <el-empty description="暂无导入记录" />
+                </template>
+              </el-table>
+            </el-card>
+          </section>
+
+          <!-- EDITOR 采编统计 -->
+          <section v-if="activeMenu === 'editorStats'" class="section-block">
+            <div class="section-head">
+              <h3>个人采编统计</h3>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-box"><span>发稿量</span><strong>{{ editorStats.publishedCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>通过率</span><strong>{{ editorStats.approvalRate ?? 0 }}%</strong></div>
+              <div class="stat-box"><span>被驳回次数</span><strong>{{ editorStats.reviewRejectCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>草稿数</span><strong>{{ editorStats.draftCount ?? 0 }}</strong></div>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">近 7 天采编趋势</span></template>
+              <MiniTrendChart :data="editorStats.trend || []" :height="250" />
+            </el-card>
+          </section>
+
+          <!-- REVIEWER 我的待办 -->
+          <section v-if="activeMenu === 'todo'" class="section-block">
+            <div class="section-head">
+              <h3>我的待办</h3>
+              <span class="section-count">待审核 {{ reviewPending.length }} 条 · 需复核 {{ reviewRecheck.length }} 条</span>
+            </div>
+            <el-card shadow="never" class="profile-card todo-card">
+              <template #header><span class="card-title">待审核稿件</span></template>
+              <el-empty v-if="!reviewPending.length" description="暂无待审核稿件" />
+              <div v-else class="todo-list">
+                <div
+                  v-for="item in reviewPending"
+                  :key="`pending-${item.id}`"
+                  class="todo-item"
+                >
+                  <div class="todo-main">
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span>{{ item.categoryName || '-' }} · {{ item.sourceName || '-' }} · {{ formatTime(item.updateTime) }}</span>
+                  </div>
+                  <el-button size="small" type="primary" @click="goReview(item.id)">去审核</el-button>
+                </div>
+              </div>
+            </el-card>
+            <el-card shadow="never" class="profile-card todo-card">
+              <template #header><span class="card-title">被退回需复核事项</span></template>
+              <el-empty v-if="!reviewRecheck.length" description="暂无被退回后重新提交的稿件" />
+              <div v-else class="todo-list">
+                <div
+                  v-for="item in reviewRecheck"
+                  :key="`recheck-${item.id}`"
+                  class="todo-item"
+                >
+                  <div class="todo-main">
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span>{{ item.categoryName || '-' }} · {{ item.sourceName || '-' }} · {{ formatTime(item.updateTime) }}</span>
+                  </div>
+                  <el-button size="small" type="warning" plain @click="goReview(item.id)">去复核</el-button>
+                </div>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- REVIEWER 审核记录 -->
+          <section v-if="activeMenu === 'reviewRecords'" class="section-block">
+            <div class="section-head">
+              <h3>我的审核记录</h3>
+              <span class="section-count">共 {{ reviewRecords.length }} 条</span>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-table :data="reviewRecords" border stripe>
+                <el-table-column label="时间" width="170">
+                  <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+                </el-table-column>
+                <el-table-column prop="newsTitle" label="稿件" min-width="240" show-overflow-tooltip />
+                <el-table-column label="动作" width="100">
+                  <template #default="{ row }">
+                    <el-tag :type="reviewActionType(row.action)" size="small" effect="plain">
+                      {{ reviewActionText(row.action) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="comment" label="审核意见" min-width="220" show-overflow-tooltip />
+                <template #empty>
+                  <el-empty description="暂无审核记录" />
+                </template>
+              </el-table>
+            </el-card>
+          </section>
+
+          <!-- REVIEWER 审核统计 -->
+          <section v-if="activeMenu === 'reviewStats'" class="section-block">
+            <div class="section-head"><h3>审核统计</h3></div>
+            <div class="stat-grid">
+              <div class="stat-box"><span>累计审核量</span><strong>{{ reviewStats.myTotalCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>通过率</span><strong>{{ reviewApprovalRate }}%</strong></div>
+              <div class="stat-box"><span>待审核</span><strong>{{ reviewStats.pendingCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>需复核</span><strong>{{ reviewStats.recheckCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>我的通过</span><strong>{{ reviewStats.myApproveCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>我的驳回</span><strong>{{ reviewStats.myRejectCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>我的下线</span><strong>{{ reviewStats.myOfflineCount ?? 0 }}</strong></div>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">近 7 天审核趋势</span></template>
+              <MiniTrendChart :data="reviewStats.trend || []" :height="250" color="#548235" />
+            </el-card>
+          </section>
+
+          <!-- ADMIN 管理概览 -->
+          <section v-if="activeMenu === 'adminOverview'" class="section-block">
+            <div class="section-head"><h3>管理概览</h3></div>
+            <div class="stat-grid">
+              <div class="stat-box"><span>用户数</span><strong>{{ adminOverview.userCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>新闻数</span><strong>{{ adminOverview.newsCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>事件数</span><strong>{{ adminOverview.eventCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>分类数</span><strong>{{ adminOverview.categoryCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>日志量</span><strong>{{ adminOverview.logCount ?? 0 }}</strong></div>
+              <div class="stat-box warning"><span>待处理事项</span><strong>{{ adminOverview.pendingCount ?? 0 }}</strong></div>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">管理入口</span></template>
+              <div class="quick-links">
+                <el-button @click="router.push('/admin/users')">用户管理</el-button>
+                <el-button @click="router.push('/admin/sources')">信源管理</el-button>
+                <el-button @click="router.push('/admin/tags')">标签管理</el-button>
+                <el-button @click="router.push('/admin/categories')">分类管理</el-button>
+                <el-button @click="router.push('/admin/logs')">操作日志</el-button>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- ADMIN 操作记录 -->
+          <section v-if="activeMenu === 'operations'" class="section-block">
+            <div class="section-head">
+              <h3>我的操作记录</h3>
+              <span class="section-count">按当前登录管理员筛选</span>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-table :data="adminLogs" border stripe>
+                <el-table-column label="时间" width="170">
+                  <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+                </el-table-column>
+                <el-table-column label="动作" width="130">
+                  <template #default="{ row }">
+                    <el-tag size="small" effect="plain">{{ logActionText(row.action) }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="targetName" label="对象" min-width="180" show-overflow-tooltip />
+                <el-table-column prop="detail" label="详情" min-width="240" show-overflow-tooltip />
+                <template #empty>
+                  <el-empty description="暂无操作记录" />
+                </template>
+              </el-table>
+            </el-card>
+          </section>
+
+          <!-- ANALYST 研判统计 -->
+          <section v-if="activeMenu === 'analystStats'" class="section-block">
+            <div class="section-head"><h3>个人研判统计</h3></div>
+            <div class="stat-grid">
+              <div class="stat-box"><span>关注总数</span><strong>{{ analystStats.followTotalCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>关注事件数</span><strong>{{ analystStats.followedEventCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>特别关注数</span><strong>{{ analystStats.specialCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>导出简报次数</span><strong>{{ analystStats.exportCount ?? 0 }}</strong></div>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">关注主题的新闻量趋势</span></template>
+              <MiniTrendChart :data="analystStats.topicNewsTrend || []" :height="250" color="#bf8f00" />
+            </el-card>
+          </section>
+
+          <!-- 消息通知 -->
+          <section v-if="activeMenu === 'notifications'" class="section-block">
+            <div class="section-head">
+              <h3>消息通知</h3>
+              <div>
+                <span class="section-count unread-count">未读 {{ unreadCount }} 条</span>
+                <el-button size="small" :disabled="unreadCount === 0" @click="markAllRead">
+                  全部标为已读
+                </el-button>
+              </div>
+            </div>
+            <el-card shadow="never" class="profile-card">
+              <el-empty v-if="!notifications.list.length" description="暂无消息通知" />
+              <div v-else class="notification-list">
+                <div
+                  v-for="item in notifications.list"
+                  :key="item.id"
+                  class="notification-item"
+                  :class="{ unread: item.isRead === 0 }"
+                >
+                  <span class="unread-dot" v-if="item.isRead === 0"></span>
+                  <div class="notification-body">
+                    <div class="notification-head">
+                      <div>
+                        <el-tag size="small" effect="plain">{{ notificationTypeText(item.type) }}</el-tag>
+                        <strong>{{ item.title }}</strong>
+                      </div>
+                      <span class="notification-time">{{ formatTime(item.createTime) }}</span>
+                    </div>
+                    <p>{{ item.content || '暂无内容' }}</p>
+                    <div class="notification-actions">
+                      <el-button
+                        v-if="item.isRead === 0"
+                        size="small"
+                        link
+                        type="primary"
+                        @click="markNotificationRead(item)"
+                      >
+                        标为已读
+                      </el-button>
+                      <el-button
+                        v-if="notificationRoute(item)"
+                        size="small"
+                        link
+                        type="primary"
+                        @click="openNotification(item)"
+                      >
+                        查看
+                      </el-button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- 账号安全 -->
+          <section v-if="activeMenu === 'security'" class="section-block">
+            <div class="section-head"><h3>账号安全</h3></div>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">修改密码</span></template>
+              <el-form :model="passwordForm" label-width="90px" style="max-width: 460px">
+                <el-form-item label="旧密码">
+                  <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入旧密码" />
+                </el-form-item>
+                <el-form-item label="新密码">
+                  <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="6-32位新密码" />
+                </el-form-item>
+                <el-form-item label="确认新密码">
+                  <el-input v-model="passwordForm.confirmPassword" type="password" show-password placeholder="再次输入新密码" />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" :loading="passwordSaving" @click="savePassword">修改密码</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">最近登录记录</span></template>
+              <el-table :data="loginRecords" border stripe>
+                <el-table-column label="登录时间" width="180">
+                  <template #default="{ row }">{{ formatTime(row.loginTime) }}</template>
+                </el-table-column>
+                <el-table-column prop="ip" label="IP" width="150" />
+                <el-table-column prop="userAgent" label="浏览器/设备" min-width="240" show-overflow-tooltip />
+                <template #empty><el-empty description="暂无登录记录" /></template>
+              </el-table>
+            </el-card>
+          </section>
+        </main>
+      </div>
     </div>
+
+    <el-dialog v-model="importReportVisible" title="导入报告" width="880px" destroy-on-close>
+      <div class="report-summary">
+        <span>总行数 {{ importReport.totalRows ?? 0 }}</span>
+        <span>校验通过 {{ importReport.validCount ?? 0 }}</span>
+        <span>成功 {{ importReport.importedCount ?? 0 }}</span>
+        <span>重复 {{ importReport.duplicateCount ?? 0 }}</span>
+        <span>失败 {{ importReport.invalidCount ?? 0 }}</span>
+      </div>
+      <el-table :data="importReport.rows || []" border stripe max-height="420">
+        <el-table-column prop="rowNumber" label="行号" width="70" />
+        <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="sourceUrl" label="原文链接" min-width="240" show-overflow-tooltip />
+      </el-table>
+    </el-dialog>
   </FrontLayout>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
-import { getProfile } from '@/api/profile'
+import MiniTrendChart from '@/components/MiniTrendChart.vue'
+import { useUserStore } from '@/stores/user'
+import {
+  getProfile,
+  updateProfile,
+  changePassword,
+  getLoginRecords,
+  getViewHistory,
+  clearViewHistory,
+  getAdminOverview,
+  getAnalystStats,
+} from '@/api/profile'
+import {
+  getFollows,
+  addFollow,
+  updateFollow,
+  markFollowRead,
+  removeFollow as removeFollowApi,
+} from '@/api/follow'
+import {
+  getNotifications,
+  markNotificationRead as markNotificationReadApi,
+  markAllNotificationsRead,
+} from '@/api/notification'
+import { getEditorWorks, getEditorImports, getEditorStats } from '@/api/editor'
+import {
+  getPendingList,
+  getRecheckList,
+  getMyReviewRecords,
+  getReviewStats,
+} from '@/api/review'
+import { getLogs } from '@/api/logs'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const router = useRouter()
+const userStore = useUserStore()
 
-const loading = ref(false)
-const errorMessage = ref('')
 const profile = ref(null)
+const profileLoading = ref(false)
+const sectionLoading = ref(false)
+const errorMessage = ref('')
+const sectionError = ref('')
+const activeMenu = ref('info')
+const profileSaving = ref(false)
+const passwordSaving = ref(false)
+const realNameForm = reactive({ realName: '' })
+const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
-const focusMap = {
-  normal: { text: '普通关注', type: 'info' },
-  watch: { text: '重点关注', type: 'warning' },
-  high: { text: '高度关注', type: 'danger' },
-}
+const history = ref([])
+const follows = ref([])
+const notifications = ref({ unreadCount: 0, list: [] })
+const loginRecords = ref([])
+const editorWorks = ref({ draft: [], pending: [], rejected: [], published: [] })
+const editorImports = ref([])
+const editorStats = ref({ trend: [] })
+const workTab = ref('draft')
+const reviewPending = ref([])
+const reviewRecheck = ref([])
+const reviewRecords = ref([])
+const reviewStats = ref({ trend: [] })
+const adminOverview = ref({})
+const adminLogs = ref([])
+const analystStats = ref({ topicNewsTrend: [] })
+const importReportVisible = ref(false)
+const importReport = ref({})
 
 const roleMap = {
   ADMIN: '系统管理员',
@@ -175,10 +723,124 @@ const roleMap = {
   USER: '普通用户',
 }
 
-const avatarText = computed(() => {
-  const name = profile.value?.realName || profile.value?.username || ''
-  return name ? name.slice(0, 1).toUpperCase() : '?'
+const roleDescMap = {
+  ADMIN: '查看系统管理数据、操作记录、通知与账号安全。',
+  EDITOR: '管理我的稿件、导入记录、采编统计与个人通知。',
+  REVIEWER: '处理审核待办、查看审核记录与统计，管理个人通知。',
+  ANALYST: '管理关注对象、研判统计、通知与收藏事件。',
+  USER: '管理个人资料、观看历史、关注、收藏与推荐内容。',
+}
+
+const roleCode = computed(() => profile.value?.roleCode || userStore.roleCode)
+const roleName = computed(() => roleMap[roleCode.value] || roleCode.value || '-')
+const roleDescription = computed(() => roleDescMap[roleCode.value] || '个人中心')
+const avatarUrl = computed(() => profile.value?.avatar || '/images/avatar-default.svg')
+const unreadCount = computed(() => Number(notifications.value.unreadCount || 0))
+const reviewApprovalRate = computed(() => {
+  const approve = Number(reviewStats.value?.myApproveCount || 0)
+  const reject = Number(reviewStats.value?.myRejectCount || 0)
+  const total = approve + reject
+  return total ? Math.round((approve * 1000) / total) / 10 : 0
 })
+
+const menus = computed(() => {
+  const commonInfo = { key: 'info', label: '个人信息' }
+  switch (roleCode.value) {
+    case 'USER':
+      return [
+        commonInfo,
+        { key: 'history', label: '观看历史' },
+        { key: 'follows', label: '我的关注新闻' },
+        { key: 'favorites', label: '我的收藏事件' },
+        { key: 'recommend', label: '按关注分类推荐新闻' },
+        { key: 'security', label: '账号安全' },
+      ]
+    case 'REVIEWER':
+      return [
+        commonInfo,
+        { key: 'todo', label: '我的待办' },
+        { key: 'reviewRecords', label: '我的审核记录' },
+        { key: 'reviewStats', label: '审核统计' },
+        { key: 'notifications', label: '消息通知' },
+        { key: 'security', label: '账号安全' },
+        { key: 'favorites', label: '我的收藏事件' },
+      ]
+    case 'ADMIN':
+      return [
+        commonInfo,
+        { key: 'adminOverview', label: '管理概览' },
+        { key: 'operations', label: '我的操作记录' },
+        { key: 'notifications', label: '消息通知' },
+        { key: 'security', label: '账号安全' },
+      ]
+    case 'EDITOR':
+      return [
+        commonInfo,
+        { key: 'works', label: '我的稿件' },
+        { key: 'imports', label: '我的导入记录' },
+        { key: 'editorStats', label: '个人采编统计' },
+        { key: 'notifications', label: '消息通知' },
+        { key: 'security', label: '账号安全' },
+        { key: 'favorites', label: '我的收藏事件' },
+      ]
+    case 'ANALYST':
+      return [
+        commonInfo,
+        { key: 'follows', label: '我的关注' },
+        { key: 'analystStats', label: '个人研判统计' },
+        { key: 'notifications', label: '消息通知' },
+        { key: 'security', label: '账号安全' },
+        { key: 'favorites', label: '我的收藏事件' },
+      ]
+    default:
+      return [commonInfo]
+  }
+})
+
+const workTabs = [
+  { status: 'draft', label: '草稿' },
+  { status: 'pending', label: '待审' },
+  { status: 'rejected', label: '被驳回' },
+  { status: 'published', label: '已发布' },
+]
+
+const notificationTypeMap = {
+  NEWS_SUBMITTED: '新稿提醒',
+  REVIEW_APPROVED: '审核通过',
+  REVIEW_REJECTED: '审核驳回',
+  NEWS_OFFLINE: '稿件下线',
+  FOLLOW_UPDATE: '关注动态',
+  SYSTEM: '系统通知',
+  ABNORMAL: '异常提醒',
+}
+
+const reviewActionMap = {
+  approve: '审核通过',
+  reject: '审核驳回',
+  offline: '下线',
+}
+
+const logActionMap = {
+  LOGIN: '登录',
+  NEWS_SUBMIT: '提交审核',
+  REVIEW_APPROVE: '审核通过',
+  REVIEW_REJECT: '审核驳回',
+  NEWS_PUBLISH: '发布',
+  NEWS_OFFLINE: '下线',
+  CATEGORY_CREATE: '新增分类',
+  CATEGORY_UPDATE: '编辑分类',
+  CATEGORY_DELETE: '删除分类',
+  SOURCE_UPDATE: '更新信源',
+  TAG_CREATE: '新增标签',
+  USER_UPDATE: '更新用户',
+  SYSTEM_SETTING: '系统设置',
+}
+
+const focusMap = {
+  normal: { text: '普通关注', type: 'info' },
+  watch: { text: '重点关注', type: 'warning' },
+  high: { text: '高度关注', type: 'danger' },
+}
 
 function focusText(level) {
   return focusMap[level]?.text || level
@@ -188,107 +850,729 @@ function focusTagType(level) {
   return focusMap[level]?.type || 'info'
 }
 
-function roleText(role) {
-  return roleMap[role] || role
-}
-
 function formatTime(value) {
   if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 16)
+  return String(value).replace('T', ' ').slice(0, 19)
 }
 
-async function fetchProfile() {
-  loading.value = true
+function followTypeText(type) {
+  const map = { NEWS: '新闻', EVENT: '事件', CATEGORY: '分类', TAG: '主题' }
+  return map[type] || type
+}
+
+function notificationTypeText(type) {
+  return notificationTypeMap[type] || type
+}
+
+function reviewActionText(action) {
+  return reviewActionMap[action] || action
+}
+
+function reviewActionType(action) {
+  return action === 'approve' ? 'success' : action === 'reject' ? 'danger' : 'warning'
+}
+
+function logActionText(action) {
+  return logActionMap[action] || action
+}
+
+function goNews(id) {
+  router.push(`/news/${id}`)
+}
+
+function goRoute(route) {
+  if (route) router.push(route)
+}
+
+function goReview(newsId) {
+  router.push({ path: '/admin/review', query: { newsId } })
+}
+
+function errorText(e) {
+  return e?.response?.data?.message || e?.message || '请求失败'
+}
+
+async function loadProfile() {
+  profileLoading.value = true
   errorMessage.value = ''
   try {
     const res = await getProfile()
     profile.value = res.result || null
+    realNameForm.realName = profile.value?.realName || ''
+    if (roleCode.value !== 'USER') {
+      await loadNotifications(true)
+    }
   } catch (e) {
-    profile.value = null
-    errorMessage.value = e.response?.data?.message || e.message || '请求失败'
+    errorMessage.value = errorText(e)
   } finally {
-    loading.value = false
+    profileLoading.value = false
   }
 }
 
-onMounted(fetchProfile)
+async function saveRealName() {
+  const name = realNameForm.realName.trim()
+  if (!name) {
+    ElMessage.warning('请输入真实姓名')
+    return
+  }
+  profileSaving.value = true
+  try {
+    await updateProfile({ realName: name })
+    await userStore.fetchMe()
+    profile.value.realName = name
+    realNameForm.realName = name
+    ElMessage.success('真实姓名已更新')
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+async function savePassword() {
+  if (!passwordForm.oldPassword || !passwordForm.newPassword) {
+    ElMessage.warning('请填写旧密码和新密码')
+    return
+  }
+  if (passwordForm.newPassword.length < 6 || passwordForm.newPassword.length > 32) {
+    ElMessage.warning('新密码长度需在6到32位之间')
+    return
+  }
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  passwordSaving.value = true
+  try {
+    await changePassword({
+      oldPassword: passwordForm.oldPassword,
+      newPassword: passwordForm.newPassword,
+    })
+    ElMessage.success('密码修改成功')
+    passwordForm.oldPassword = ''
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+async function loadHistory() {
+  const res = await getViewHistory()
+  history.value = res.result || []
+}
+
+async function clearHistory() {
+  await ElMessageBox.confirm('确认清空全部观看历史？', '清空观看历史', { type: 'warning' })
+  await clearViewHistory()
+  history.value = []
+  ElMessage.success('观看历史已清空')
+}
+
+async function loadFollows() {
+  const res = await getFollows()
+  follows.value = res.result || []
+}
+
+async function toggleFollowSpecial(item) {
+  await updateFollow(item.id, !item.special)
+  ElMessage.success(item.special ? '已取消特别关注' : '已设为特别关注')
+  await loadFollows()
+}
+
+async function openFollow(item) {
+  if (item.newActivity && item.id) {
+    try {
+      await markFollowRead(item.id)
+    } catch (e) {
+      // 记录已读失败不阻断跳转
+    }
+  }
+  goRoute(item.route)
+}
+
+async function removeFollow(item) {
+  await ElMessageBox.confirm(`确认取消关注《${item.title}》？`, '取消关注', { type: 'warning' })
+  await removeFollowApi(item.id)
+  ElMessage.success('已取消关注')
+  await loadFollows()
+}
+
+async function setFavoriteSpecial(item) {
+  await addFollow('EVENT', item.id, true)
+  ElMessage.success('已设为特别关注')
+}
+
+async function loadLogins() {
+  const res = await getLoginRecords()
+  loginRecords.value = res.result || []
+}
+
+async function loadNotifications(silent = false) {
+  try {
+    const res = await getNotifications()
+    notifications.value = res.result || { unreadCount: 0, list: [] }
+  } catch (e) {
+    if (!silent) throw e
+  }
+}
+
+async function markNotificationRead(item) {
+  await markNotificationReadApi(item.id)
+  item.isRead = 1
+  notifications.value.unreadCount = Math.max(0, unreadCount.value - 1)
+}
+
+async function markAllRead() {
+  await markAllNotificationsRead()
+  notifications.value.list.forEach((item) => (item.isRead = 1))
+  notifications.value.unreadCount = 0
+  ElMessage.success('全部通知已标为已读')
+}
+
+function notificationRoute(item) {
+  if (!item.targetType || !item.targetId) return null
+  if (item.type === 'NEWS_SUBMITTED' && roleCode.value === 'REVIEWER') {
+    return { path: '/admin/review', query: { newsId: item.targetId } }
+  }
+  if (item.targetType === 'NEWS') return `/news/${item.targetId}`
+  if (item.targetType === 'EVENT') return `/events/${item.targetId}`
+  if (item.targetType === 'CATEGORY') return `/category/${item.targetId}`
+  if (item.targetType === 'TAG') return { path: '/news', query: { tagId: item.targetId } }
+  return null
+}
+
+async function openNotification(item) {
+  const target = notificationRoute(item)
+  if (item.isRead === 0) {
+    try {
+      await markNotificationRead(item)
+    } catch (e) {}
+  }
+  if (target) router.push(target)
+}
+
+async function loadEditorWorks() {
+  const res = await getEditorWorks()
+  const data = res.result || {}
+  editorWorks.value = {
+    draft: data.draft || [],
+    pending: data.pending || [],
+    rejected: data.rejected || [],
+    published: data.published || [],
+  }
+}
+
+async function loadEditorImports() {
+  const res = await getEditorImports()
+  editorImports.value = res.result || []
+}
+
+async function loadEditorStats() {
+  const res = await getEditorStats()
+  editorStats.value = res.result || { trend: [] }
+}
+
+function openImportReport(row) {
+  let report = {}
+  try {
+    report = row.reportJson ? JSON.parse(row.reportJson) : {}
+  } catch (e) {
+    report = {}
+  }
+  importReport.value = report
+  importReportVisible.value = true
+}
+
+async function loadReviewerTodo() {
+  const [pendingRes, recheckRes] = await Promise.all([getPendingList(), getRecheckList()])
+  reviewPending.value = pendingRes.result || []
+  reviewRecheck.value = recheckRes.result || []
+}
+
+async function loadReviewerRecords() {
+  const res = await getMyReviewRecords()
+  reviewRecords.value = res.result || []
+}
+
+async function loadReviewerStats() {
+  const res = await getReviewStats()
+  reviewStats.value = res.result || { trend: [] }
+}
+
+async function loadAdminOverview() {
+  const res = await getAdminOverview()
+  adminOverview.value = res.result || {}
+}
+
+async function loadAdminLogs() {
+  const res = await getLogs({ pageNum: 1, pageSize: 30, mine: true })
+  adminLogs.value = res.result?.records || []
+}
+
+async function loadAnalystStats() {
+  const res = await getAnalystStats()
+  analystStats.value = res.result || { topicNewsTrend: [] }
+}
+
+async function loadSection(key) {
+  if (!key || key === 'info' || key === 'recommend') return
+  sectionLoading.value = true
+  sectionError.value = ''
+  try {
+    switch (key) {
+      case 'history':
+        await loadHistory()
+        break
+      case 'follows':
+        await loadFollows()
+        break
+      case 'favorites':
+        await loadProfile()
+        break
+      case 'works':
+        await loadEditorWorks()
+        break
+      case 'imports':
+        await loadEditorImports()
+        break
+      case 'editorStats':
+        await loadEditorStats()
+        break
+      case 'todo':
+        await loadReviewerTodo()
+        break
+      case 'reviewRecords':
+        await loadReviewerRecords()
+        break
+      case 'reviewStats':
+        await loadReviewerStats()
+        break
+      case 'adminOverview':
+        await loadAdminOverview()
+        break
+      case 'operations':
+        await loadAdminLogs()
+        break
+      case 'analystStats':
+        await loadAnalystStats()
+        break
+      case 'notifications':
+        await loadNotifications()
+        break
+      case 'security':
+        await loadLogins()
+        break
+      default:
+        break
+    }
+  } catch (e) {
+    sectionError.value = errorText(e)
+  } finally {
+    sectionLoading.value = false
+  }
+}
+
+function handleMenuSelect(key) {
+  activeMenu.value = key
+  loadSection(key)
+}
+
+onMounted(() => {
+  loadProfile()
+})
 </script>
 
 <style scoped>
+.profile-page {
+  min-height: 420px;
+}
+
 .page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 16px;
 }
 
 .page-title {
-  font-size: 20px;
-  font-weight: 700;
+  margin: 0 0 4px;
   color: #1f4e79;
-  margin-bottom: 4px;
+  font-size: 22px;
 }
 
 .page-desc {
-  font-size: 13px;
+  margin: 0;
   color: #909399;
-}
-
-.profile-page {
-  min-height: 280px;
+  font-size: 13px;
 }
 
 .error-alert {
   margin-bottom: 16px;
 }
 
-.user-card {
-  margin-bottom: 24px;
-  border-radius: 8px;
+.profile-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-height: 360px;
 }
 
-.user-head {
+.profile-sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 88px;
+  background: #ffffff;
+  border: 1px solid #e4e7ed;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.sidebar-user {
   display: flex;
   align-items: center;
-  gap: 16px;
-}
-
-.avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1f4e79, #2e75b6);
+  gap: 12px;
+  padding: 18px 16px;
+  background: linear-gradient(110deg, #1f4e79, #2e75b6);
   color: #ffffff;
-  font-size: 24px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.sidebar-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffffff;
   flex-shrink: 0;
 }
 
-.user-info {
-  flex: 1;
+.sidebar-user-info {
+  min-width: 0;
 }
 
-.user-name {
-  margin: 0 0 6px;
+.sidebar-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-role {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.profile-menu {
+  border-right: none;
+  padding: 6px 0 10px;
+}
+
+.profile-menu :deep(.el-menu-item) {
+  height: 44px;
+  line-height: 44px;
+}
+
+.profile-menu :deep(.el-menu-item.is-active) {
+  background: #edf5fd;
+  color: #1f4e79;
+  font-weight: 700;
+}
+
+.menu-badge {
+  margin-left: auto;
+}
+
+.profile-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.section-block {
+  margin-bottom: 18px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.section-head h3 {
+  margin: 0;
   color: #1f4e79;
   font-size: 18px;
 }
 
-.user-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+.section-count {
+  margin-right: 10px;
   color: #909399;
   font-size: 13px;
 }
 
-.section {
-  margin-bottom: 24px;
+.unread-count {
+  color: #c00000;
+  font-weight: 600;
+}
+
+.profile-card {
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  color: #1f4e79;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.section-error {
+  margin-bottom: 14px;
+}
+
+.info-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.info-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.info-brief {
+  flex: 1;
+  min-width: 0;
+}
+
+.info-brief h4 {
+  margin: 0 0 6px;
+  color: #1f2d3d;
+  font-size: 20px;
+}
+
+.info-brief p {
+  margin: 0;
+  color: #909399;
+  font-size: 13px;
+}
+
+.info-descriptions {
+  margin-bottom: 4px;
+}
+
+.history-list,
+.follow-list,
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-item,
+.follow-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.history-item:hover,
+.follow-item:hover {
+  border-color: #9fc4e8;
+  box-shadow: 0 2px 10px rgba(31, 78, 121, 0.06);
+}
+
+.history-item img,
+.follow-item img {
+  width: 150px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eef3f9;
+  flex-shrink: 0;
+}
+
+.history-body,
+.follow-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.history-head,
+.follow-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-head h4,
+.follow-head h4 {
+  margin: 0;
+  color: #1f2d3d;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.history-body p,
+.follow-body p {
+  margin: 8px 0;
+  color: #606266;
+  font-size: 13px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.history-body span,
+.follow-meta {
+  color: #909399;
+  font-size: 12px;
+}
+
+.follow-item.special {
+  border-left: 4px solid #c00000;
+  background: #fffafa;
+}
+
+.follow-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.follow-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.follow-tip {
+  margin-bottom: 12px;
+}
+
+.heart-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 2px;
+  color: #b6bdc8;
+}
+
+.heart-btn.special {
+  color: #c00000;
+}
+
+.favorite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.favorite-card {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.favorite-card :deep(.el-card__body) {
+  padding: 0;
+}
+
+.favorite-cover {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: #eef3f9;
+}
+
+.favorite-body {
+  padding: 14px;
+}
+
+.favorite-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.favorite-head h4 {
+  margin: 0;
+  color: #1f2d3d;
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.favorite-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+  color: #909399;
+  font-size: 12px;
+}
+
+.favorite-progress {
+  margin: 0 0 10px;
+  color: #606266;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.latest-news {
+  padding: 10px;
+  border-radius: 6px;
+  background: #f5f8fc;
+}
+
+.latest-label {
+  margin-bottom: 6px;
+  color: #1f4e79;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.latest-title {
+  color: #303133;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.latest-news span {
+  color: #909399;
+  font-size: 11px;
+}
+
+.favorite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .recommend-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 14px;
 }
 
@@ -304,7 +1588,7 @@ onMounted(fetchProfile)
 }
 
 .recommend-card img {
-  width: 124px;
+  width: 128px;
   height: 88px;
   object-fit: cover;
   border-radius: 6px;
@@ -330,10 +1614,6 @@ onMounted(fetchProfile)
   color: #1f2d3d;
   font-size: 14px;
   line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .recommend-body p {
@@ -347,124 +1627,202 @@ onMounted(fetchProfile)
   overflow: hidden;
 }
 
-.recommend-time {
+.recommend-body span {
   color: #909399;
   font-size: 11px;
 }
 
-.section-head {
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e4e7ed;
+  border-left: 4px solid #1f4e79;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 14px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.section-head h2 {
-  margin: 0;
-  color: #1f4e79;
-  font-size: 18px;
-}
-
-.section-count {
+.stat-box span {
   color: #909399;
   font-size: 13px;
 }
 
-.favorite-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 16px;
+.stat-box strong {
+  color: #1f4e79;
+  font-size: 25px;
+  line-height: 1.2;
 }
 
-.favorite-card {
+.stat-box.warning {
+  border-left-color: #bf8f00;
+}
+
+.todo-card {
+  margin-bottom: 16px;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid #e4e7ed;
   border-radius: 8px;
 }
 
-.favorite-head {
+.todo-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.todo-main h4 {
+  margin: 0 0 6px;
+  color: #1f2d3d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.todo-main p {
+  margin: 0 0 6px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.todo-main span {
+  color: #909399;
+  font-size: 12px;
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notification-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.notification-item.unread {
+  background: #f5f9fe;
+  border-color: #c7dff5;
+}
+
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #c00000;
+  flex-shrink: 0;
+}
+
+.notification-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  cursor: pointer;
 }
 
-.favorite-name {
-  margin: 0;
+.notification-head strong {
+  margin-left: 8px;
   color: #1f2d3d;
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 14px;
 }
 
-.favorite-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 8px 0 10px;
+.notification-time {
   color: #909399;
   font-size: 12px;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.favorite-progress {
-  margin: 0 0 12px;
+.notification-body p {
+  margin: 8px 0 4px;
   color: #606266;
   font-size: 13px;
   line-height: 1.7;
 }
 
-.latest-news {
-  padding: 12px;
-  border-radius: 8px;
-  background: #f5f8fc;
-}
-
-.latest-label {
-  margin-bottom: 6px;
-  color: #1f4e79;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.latest-title {
-  color: #303133;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  cursor: pointer;
-}
-
-.latest-title:hover {
-  color: #2e75b6;
-}
-
-.latest-summary {
-  margin: 6px 0;
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.latest-meta {
+.notification-actions {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: #909399;
-  font-size: 12px;
+  gap: 10px;
 }
 
-.latest-empty {
-  color: #909399;
+.report-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+  color: #606266;
   font-size: 13px;
 }
 
-.favorite-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
+@media (max-width: 900px) {
+  .profile-shell {
+    flex-direction: column;
+  }
+
+  .profile-sidebar {
+    width: 100%;
+    position: static;
+  }
+
+  .profile-menu {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .profile-menu :deep(.el-menu-item) {
+    flex: 1 1 45%;
+  }
+
+  .history-item,
+  .follow-item {
+    flex-direction: column;
+  }
+
+  .history-item img,
+  .follow-item img {
+    width: 100%;
+    height: 180px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-header {
+    flex-direction: column;
+  }
+
+  .todo-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>

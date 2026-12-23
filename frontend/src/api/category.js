@@ -4,6 +4,10 @@ export function getCategoryList(params) {
   return request.get('/categories', { params })
 }
 
+export function getCategoryTheme(id) {
+  return request.get(`/categories/${id}/theme`)
+}
+
 export function createCategory(data) {
   return request.post('/categories', data)
 }

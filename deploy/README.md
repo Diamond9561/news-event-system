@@ -90,27 +90,27 @@ docker compose -f deploy/docker-compose.yml down
 
 ## 四、访问方式
 
-默认前端地址：
+示例默认端口为 8080；当前本机 `deploy/.env` 使用 `FRONTEND_PORT=18080`，访问：
 
 ```text
-http://localhost:8080
+http://localhost:18080
 ```
 
-如果本机 8080 已被占用，可以在 `deploy/.env` 中修改 `FRONTEND_PORT`（例如改为 `18080`），然后访问对应端口。
+如果本机端口已被占用，可以在 `deploy/.env` 中修改 `FRONTEND_PORT`。
 
-API 经 Nginx 代理访问：
+API 经 Nginx 代理访问（以下以当前 `18080` 为例）：
 
 ```text
-http://localhost:8080/api/hello
-http://localhost:8080/api/auth/login
+http://localhost:18080/api/hello
+http://localhost:18080/api/auth/login
 ```
 
 验证反向代理和路由：
 
 ```powershell
-curl.exe http://localhost:8080/
-curl.exe -I http://localhost:8080/news/1
-curl.exe http://localhost:8080/api/hello
+curl.exe http://localhost:18080/
+curl.exe -I http://localhost:18080/news/1
+curl.exe http://localhost:18080/api/hello
 ```
 
 `/news/1` 的 `try_files` 规则会返回前端 `index.html`，即使刷新前端子路由也不会由 Nginx 返回 404。
@@ -122,26 +122,33 @@ curl.exe http://localhost:8080/api/hello
 - 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
 - MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
 - 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。
-- 已有 v1.1 数据卷升级到 v1.2 时，不要直接删除数据卷。按顺序执行：
+- 已有 v1.2 数据卷升级到 v1.3 时，不要直接删除数据卷。先将 `sql/upgrade-v13.sql` 和 `sql/seed.sql` 复制到 MySQL 容器并执行：
 
   ```powershell
-  docker cp sql\upgrade-category.sql news-event-mysql:/tmp/upgrade-category.sql
-  docker cp sql\upgrade-news-content.sql news-event-mysql:/tmp/upgrade-news-content.sql
-  docker cp sql\upgrade-china-positioning.sql news-event-mysql:/tmp/upgrade-china-positioning.sql
+  docker cp sql\upgrade-v13.sql news-event-mysql:/tmp/upgrade-v13.sql
   docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-category.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-news-content.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-china-positioning.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13.sql;"
   docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
   ```
 
-  `upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据，`seed.sql` 可重复执行。升级后重新构建并启动后端、前端镜像：
+  `upgrade-v13.sql` 新建 6 张个人中心/通知/登录/导出相关表，并写入内置“新闻资讯”分类；`seed.sql` 使用固定主键和 `REPLACE INTO` 更新演示数据，可重复执行，不删除手工新闻等非种子数据。升级后重新构建并启动后端、前端镜像：
 
   ```powershell
   docker compose -f deploy/docker-compose.yml up -d --build
   ```
 
-- 如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`），再执行上面的 v1.2 升级顺序。
+- 如果数据卷还是 v1.1 或更早，不要直接删除数据卷。先按以下顺序补齐结构，再执行 v1.3 升级：
+
+  ```powershell
+  docker cp sql\upgrade-category.sql news-event-mysql:/tmp/upgrade-category.sql
+  docker cp sql\upgrade-news-content.sql news-event-mysql:/tmp/upgrade-news-content.sql
+  docker cp sql\upgrade-china-positioning.sql news-event-mysql:/tmp/upgrade-china-positioning.sql
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-category.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-news-content.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-china-positioning.sql;"
+  ```
+
+  然后执行上面的 v1.3 升级命令。`upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据，`seed.sql` 可重复执行。如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`）。
 - 如果确认要清空重建，删除数据卷前先备份，删除卷会丢失数据库内数据。
 
 ## 六、安全与上线注意

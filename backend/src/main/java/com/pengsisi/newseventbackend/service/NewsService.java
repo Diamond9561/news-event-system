@@ -5,8 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pengsisi.newseventbackend.common.BizException;
 import com.pengsisi.newseventbackend.common.PageResult;
 import com.pengsisi.newseventbackend.dto.EditorStatsVO;
+import com.pengsisi.newseventbackend.dto.EditorWorkVO;
+import com.pengsisi.newseventbackend.dto.EditorWorksVO;
 import com.pengsisi.newseventbackend.dto.NewsBriefVO;
 import com.pengsisi.newseventbackend.dto.NewsSaveRequest;
+import com.pengsisi.newseventbackend.dto.NewsTrendVO;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.entity.*;
 import com.pengsisi.newseventbackend.mapper.*;
@@ -16,8 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +38,9 @@ public class NewsService {
     private final TagMapper tagMapper;
     private final NewsTagMapper newsTagMapper;
     private final OperationLogService operationLogService;
+    private final ReviewRecordMapper reviewRecordMapper;
+    private final ViewHistoryService viewHistoryService;
+    private final NotificationService notificationService;
 
     public PageResult<NewsVO> pageList(
             long pageNum, long pageSize,
@@ -113,7 +124,95 @@ public class NewsService {
         vo.setRejectedCount(countByStatus(editorId, "rejected"));
         vo.setPublishedCount(countByStatus(editorId, "published"));
         vo.setOfflineCount(countByStatus(editorId, "offline"));
+
+        List<News> editorNews = newsMapper.selectList(
+                new LambdaQueryWrapper<News>().eq(News::getCreateBy, editorId)
+        );
+        List<Long> newsIds = editorNews.stream().map(News::getId).toList();
+        long approveCount = 0L;
+        long rejectCount = 0L;
+        if (!newsIds.isEmpty()) {
+            List<ReviewRecord> records = reviewRecordMapper.selectList(
+                    new LambdaQueryWrapper<ReviewRecord>()
+                            .in(ReviewRecord::getNewsId, newsIds)
+                            .in(ReviewRecord::getAction, "approve", "reject")
+            );
+            approveCount = records.stream().filter(r -> "approve".equals(r.getAction())).count();
+            rejectCount = records.stream().filter(r -> "reject".equals(r.getAction())).count();
+        }
+        long reviewed = approveCount + rejectCount;
+        vo.setApprovalRate(reviewed > 0 ? Math.round(approveCount * 1000.0 / reviewed) / 10.0 : 0.0);
+        vo.setReviewRejectCount(rejectCount);
+        vo.setTrend(buildEditorTrend(editorNews));
         return vo;
+    }
+
+    public EditorWorksVO editorWorks(Long editorId) {
+        List<News> editorNews = newsMapper.selectList(
+                new LambdaQueryWrapper<News>()
+                        .eq(News::getCreateBy, editorId)
+                        .orderByDesc(News::getUpdateTime)
+                        .orderByDesc(News::getId)
+        );
+        EditorWorksVO vo = new EditorWorksVO();
+        vo.setDraft(new ArrayList<>());
+        vo.setPending(new ArrayList<>());
+        vo.setRejected(new ArrayList<>());
+        vo.setPublished(new ArrayList<>());
+        for (News news : editorNews) {
+            EditorWorkVO item = toEditorWork(news);
+            if ("draft".equals(news.getStatus())) {
+                vo.getDraft().add(item);
+            } else if ("pending".equals(news.getStatus())) {
+                vo.getPending().add(item);
+            } else if ("rejected".equals(news.getStatus())) {
+                vo.getRejected().add(item);
+            } else if ("published".equals(news.getStatus())) {
+                vo.getPublished().add(item);
+            }
+        }
+        return vo;
+    }
+
+    private EditorWorkVO toEditorWork(News news) {
+        EditorWorkVO vo = new EditorWorkVO();
+        vo.setId(news.getId());
+        vo.setTitle(news.getTitle());
+        vo.setSummary(news.getSummary());
+        vo.setStatus(news.getStatus());
+        vo.setCoverImage(news.getCoverImage());
+        vo.setUpdateTime(news.getUpdateTime());
+        if (news.getCategoryId() != null) {
+            NewsCategory category = newsCategoryMapper.selectById(news.getCategoryId());
+            if (category != null) {
+                vo.setCategoryName(category.getCategoryName());
+            }
+        }
+        if (news.getEventId() != null) {
+            Event event = eventMapper.selectById(news.getEventId());
+            if (event != null) {
+                vo.setEventName(event.getEventName());
+            }
+        }
+        return vo;
+    }
+
+    private List<NewsTrendVO> buildEditorTrend(List<News> editorNews) {
+        ZoneId zone = ZoneId.of("Asia/Shanghai");
+        LocalDate today = LocalDate.now(zone);
+        LocalDate start = today.minusDays(6);
+        LocalDateTime startTime = start.atStartOfDay();
+        LocalDateTime endExclusive = today.plusDays(1).atStartOfDay();
+        Map<LocalDate, Long> dayCount = editorNews.stream()
+                .map(News::getCreateTime)
+                .filter(time -> time != null && !time.isBefore(startTime) && time.isBefore(endExclusive))
+                .collect(Collectors.groupingBy(LocalDateTime::toLocalDate, Collectors.counting()));
+        List<NewsTrendVO> trend = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = start.plusDays(i);
+            trend.add(new NewsTrendVO(day.toString(), dayCount.getOrDefault(day, 0L)));
+        }
+        return trend;
     }
 
     private Long countByStatus(Long editorId, String status) {
@@ -124,7 +223,7 @@ public class NewsService {
         );
     }
 
-    public NewsVO detail(Long id, String currentRoleCode) {
+    public NewsVO detail(Long id, String currentRoleCode, Long currentUserId) {
         News news = newsMapper.selectById(id);
         if (news == null) {
             throw new BizException(404, "新闻不存在");
@@ -139,6 +238,7 @@ public class NewsService {
             throw new BizException(404, "新闻不存在");
         }
 
+        viewHistoryService.record(currentUserId, "NEWS", id);
         NewsVO vo = toVO(news);
         vo.setRelatedNews(buildRelatedNews(news));
         return vo;
@@ -233,6 +333,8 @@ public class NewsService {
         news.setStatus("pending");
         newsMapper.updateById(news);
         operationLogService.log(currentUserId, "NEWS_SUBMIT", "NEWS", newsId, news.getTitle(), "提交新闻审核");
+        notificationService.notifyRole("REVIEWER", "NEWS_SUBMITTED", "新稿件待审核",
+                "《" + news.getTitle() + "》已提交审核，请及时处理。", "NEWS", newsId);
     }
 
     @Transactional(rollbackFor = Exception.class)

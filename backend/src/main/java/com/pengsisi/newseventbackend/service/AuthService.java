@@ -26,6 +26,7 @@ public class AuthService {
     private final SysRoleMapper sysRoleMapper;
     private final JwtUtils jwtUtils;
     private final OperationLogService operationLogService;
+    private final LoginRecordService loginRecordService;
 
     public void register(RegisterRequest request) {
         String username = request.getUsername().trim();
@@ -55,6 +56,10 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        return login(request, null, null);
+    }
+
+    public LoginResponse login(LoginRequest request, String ip, String userAgent) {
         String username = request.getUsername().trim();
 
         SysUser user = sysUserMapper.selectOne(
@@ -77,6 +82,7 @@ public class AuthService {
 
         String token = jwtUtils.generateToken(user.getUsername());
         operationLogService.log(user.getId(), "LOGIN", "USER", user.getId(), user.getUsername(), "用户登录系统");
+        loginRecordService.record(user.getId(), user.getUsername(), ip, userAgent);
 
         return new LoginResponse(
                 token,

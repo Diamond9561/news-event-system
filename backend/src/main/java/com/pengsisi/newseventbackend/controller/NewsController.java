@@ -46,7 +46,8 @@ public class NewsController {
     @GetMapping("/{id}")
     public Result<NewsVO> detail(@PathVariable Long id, HttpServletRequest request) {
         String roleCode = (String) request.getAttribute("currentRoleCode");
-        return Result.success(newsService.detail(id, roleCode));
+        Long userId = (Long) request.getAttribute("currentUserId");
+        return Result.success(newsService.detail(id, roleCode, userId));
     }
 
     @PostMapping

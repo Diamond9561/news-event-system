@@ -49,6 +49,9 @@ public class NewsCategoryService {
         if (exist == null) {
             throw new BizException(404, "分类不存在");
         }
+        if ("news".equals(exist.getCategoryCode()) && !"news".equals(req.getCategoryCode().trim())) {
+            throw new BizException(409, "综合资讯是系统内置频道，不能修改分类编码");
+        }
         validateUnique(req, id);
         exist.setCategoryCode(req.getCategoryCode().trim());
         exist.setCategoryName(req.getCategoryName().trim());
@@ -61,6 +64,9 @@ public class NewsCategoryService {
         NewsCategory exist = newsCategoryMapper.selectById(id);
         if (exist == null) {
             throw new BizException(404, "分类不存在");
+        }
+        if ("news".equals(exist.getCategoryCode())) {
+            throw new BizException(409, "综合资讯是系统内置频道，不能删除");
         }
         Long newsCount = newsMapper.selectCount(
                 new LambdaQueryWrapper<News>().eq(News::getCategoryId, id)

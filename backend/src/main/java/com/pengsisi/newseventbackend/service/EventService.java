@@ -36,6 +36,7 @@ public class EventService {
     private final NewsMapper newsMapper;
     private final NewsSourceMapper newsSourceMapper;
     private final NewsService newsService;
+    private final ViewHistoryService viewHistoryService;
 
     public List<Event> list(String keyword, String region, String status, String eventType, String focusLevel) {
         LambdaQueryWrapper<Event> wrapper = new LambdaQueryWrapper<>();
@@ -58,11 +59,12 @@ public class EventService {
         return eventMapper.selectList(wrapper);
     }
 
-    public EventDetailVO detail(Long id) {
+    public EventDetailVO detail(Long id, Long currentUserId) {
         Event event = eventMapper.selectById(id);
         if (event == null) {
             throw new BizException(404, "事件不存在");
         }
+        viewHistoryService.record(currentUserId, "EVENT", id);
 
         List<News> publishedNews = newsMapper.selectList(
                 new LambdaQueryWrapper<News>()

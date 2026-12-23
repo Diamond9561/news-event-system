@@ -5,6 +5,7 @@ import com.pengsisi.newseventbackend.dto.EventDetailVO;
 import com.pengsisi.newseventbackend.dto.EventSaveRequest;
 import com.pengsisi.newseventbackend.entity.Event;
 import com.pengsisi.newseventbackend.service.EventService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +31,9 @@ public class EventController {
     }
 
     @GetMapping("/{id}")
-    public Result<EventDetailVO> detail(@PathVariable Long id) {
-        return Result.success(eventService.detail(id));
+    public Result<EventDetailVO> detail(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("currentUserId");
+        return Result.success(eventService.detail(id, userId));
     }
 
     @PostMapping

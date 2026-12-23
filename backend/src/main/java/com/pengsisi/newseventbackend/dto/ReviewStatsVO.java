@@ -2,6 +2,8 @@ package com.pengsisi.newseventbackend.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ReviewStatsVO {
 
@@ -11,4 +13,6 @@ public class ReviewStatsVO {
     private Long myRejectCount;
     private Long myOfflineCount;
     private Long myTotalCount;
+    private Long recheckCount;
+    private List<NewsTrendVO> trend;
 }

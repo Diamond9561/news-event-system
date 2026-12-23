@@ -204,7 +204,9 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getNewsDetail } from '@/api/news'
 import {
   getPendingList,
   getReviewStats,
@@ -217,6 +219,7 @@ import {
 import { getNewsPage } from '@/api/news'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
+const route = useRoute()
 const activeTab = ref('pending')
 
 const statsLoading = ref(false)
@@ -408,9 +411,18 @@ async function openRecords(newsId) {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   fetchStats()
-  fetchPending()
+  await fetchPending()
+  const newsId = Number(route.query.newsId)
+  if (Number.isFinite(newsId) && newsId > 0) {
+    try {
+      const res = await getNewsDetail(newsId)
+      if (res.result) openDetail(res.result)
+    } catch (e) {
+      // 详情加载失败由拦截器提示
+    }
+  }
 })
 </script>
 

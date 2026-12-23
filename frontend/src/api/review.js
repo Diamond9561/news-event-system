@@ -12,6 +12,10 @@ export function getMyReviewRecords() {
   return request.get('/review/my-records')
 }
 
+export function getRecheckList() {
+  return request.get('/review/recheck')
+}
+
 export function approveNews(newsId) {
   return request.post(`/review/${newsId}/approve`)
 }

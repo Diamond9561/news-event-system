@@ -42,10 +42,17 @@ public class OperationLogService {
     }
 
     public PageResult<OperationLogVO> pageList(long pageNum, long pageSize, String action, String keyword) {
+        return pageList(pageNum, pageSize, action, keyword, null);
+    }
+
+    public PageResult<OperationLogVO> pageList(long pageNum, long pageSize, String action, String keyword, Long operatorId) {
         long safePageNum = pageNum < 1 ? 1 : pageNum;
         long safePageSize = pageSize < 1 ? 10 : Math.min(pageSize, 100);
 
         LambdaQueryWrapper<OperationLog> wrapper = new LambdaQueryWrapper<>();
+        if (operatorId != null) {
+            wrapper.eq(OperationLog::getOperatorId, operatorId);
+        }
         if (StringUtils.hasText(action)) {
             wrapper.eq(OperationLog::getAction, action.trim());
         }

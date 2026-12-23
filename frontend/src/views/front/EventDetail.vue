@@ -38,10 +38,31 @@
                 >
                   {{ isFavorited ? '已收藏（点击取消）' : '收藏事件' }}
                 </el-button>
+                <el-button
+                  v-if="canFollow"
+                  :type="followState.followed ? 'success' : 'primary'"
+                  plain
+                  :loading="followLoading"
+                  @click="toggleFollow"
+                >
+                  {{ followState.followed ? '已关注事件' : '关注事件' }}
+                </el-button>
+                <el-button
+                  v-if="canFollow && userStore.roleCode === 'ANALYST' && followState.followed"
+                  :type="followState.special ? 'danger' : 'info'"
+                  plain
+                  :loading="followLoading"
+                  @click="toggleSpecial"
+                >
+                  {{ followState.special ? '♥ 特别关注' : '♡ 设为特别关注' }}
+                </el-button>
               </template>
               <template v-else>
                 <el-button type="primary" plain @click="goLogin">
                   登录后收藏
+                </el-button>
+                <el-button v-if="userStore.roleCode === 'USER' || !userStore.roleCode" plain @click="goLogin">
+                  登录后关注
                 </el-button>
               </template>
             </div>
@@ -207,12 +228,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getEventDetail } from '@/api/event'
 import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorite'
+import { addFollow, checkFollow, removeFollow, updateFollow } from '@/api/follow'
 import { useUserStore } from '@/stores/user'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
@@ -224,6 +246,9 @@ const loading = ref(false)
 const event = ref(null)
 const isFavorited = ref(false)
 const favLoading = ref(false)
+const followLoading = ref(false)
+const followState = reactive({ followed: false, id: null, special: false })
+const canFollow = computed(() => ['USER', 'ANALYST'].includes(userStore.roleCode))
 const notFound = ref(false)
 const errorMessage = ref('')
 
@@ -261,6 +286,9 @@ async function fetchDetail() {
   event.value = null
   notFound.value = false
   errorMessage.value = ''
+  followState.followed = false
+  followState.id = null
+  followState.special = false
   try {
     const res = await getEventDetail(route.params.id)
     event.value = res.result || null
@@ -269,6 +297,9 @@ async function fetchDetail() {
     } else if (userStore.isLoggedIn) {
       const checkRes = await checkFavorite(event.value.id)
       isFavorited.value = Boolean(checkRes.result)
+      if (canFollow.value) {
+        await loadFollowState()
+      }
     }
   } catch (e) {
     const status = e.response?.status
@@ -297,6 +328,55 @@ async function toggleFavorite() {
     }
   } finally {
     favLoading.value = false
+  }
+}
+
+async function loadFollowState() {
+  if (!event.value || !userStore.isLoggedIn || !canFollow.value) {
+    followState.followed = false
+    followState.id = null
+    followState.special = false
+    return
+  }
+  try {
+    const res = await checkFollow('EVENT', event.value.id)
+    const data = res.result || {}
+    followState.followed = Boolean(data.followed)
+    followState.id = data.id || null
+    followState.special = Boolean(data.special)
+  } catch (e) {
+    followState.followed = false
+    followState.id = null
+    followState.special = false
+  }
+}
+
+async function toggleFollow() {
+  if (!event.value) return
+  followLoading.value = true
+  try {
+    if (followState.followed) {
+      await removeFollow(followState.id)
+      ElMessage.success('已取消关注该事件')
+    } else {
+      await addFollow('EVENT', event.value.id)
+      ElMessage.success('已关注该事件')
+    }
+    await loadFollowState()
+  } finally {
+    followLoading.value = false
+  }
+}
+
+async function toggleSpecial() {
+  if (!followState.id) return
+  followLoading.value = true
+  try {
+    await updateFollow(followState.id, !followState.special)
+    ElMessage.success(followState.special ? '已取消特别关注' : '已设为特别关注')
+    await loadFollowState()
+  } finally {
+    followLoading.value = false
   }
 }
 
@@ -339,6 +419,10 @@ onMounted(fetchDetail)
 
 .head-right {
   flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .name {

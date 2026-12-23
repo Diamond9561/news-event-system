@@ -33,7 +33,7 @@
       <section class="hero-section">
         <el-carousel
           v-if="overview.heroSlides.length"
-          height="380px"
+          height="320px"
           :interval="5000"
           :autoplay="true"
           :pause-on-hover="true"
@@ -180,7 +180,7 @@
         >
           <div class="category-board-head">
             <h3>{{ sectionTitle(section) }}</h3>
-            <el-button link type="primary" @click="router.push({ path: '/news', query: { categoryId: section.id } })">
+            <el-button link type="primary" @click="router.push(`/category/${section.id}`)">
               更多
             </el-button>
           </div>
@@ -200,11 +200,9 @@
               <div class="category-news-body">
                 <div class="category-news-meta">
                   <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
-                  <span>{{ item.sourceName || '-' }}</span>
                 </div>
                 <h4>{{ item.title }}</h4>
                 <p>{{ item.summary || '暂无摘要' }}</p>
-                <span class="category-news-time">{{ formatTime(item.publishTime) }}</span>
               </div>
             </el-card>
           </div>
@@ -404,8 +402,8 @@ onMounted(fetchOverview)
 }
 
 .headline-section {
-  padding: 24px 28px;
-  margin-bottom: 18px;
+  padding: 18px 22px;
+  margin-bottom: 14px;
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid #e4e7ed;
@@ -420,9 +418,9 @@ onMounted(fetchOverview)
 }
 
 .headline-title {
-  margin: 10px 0 10px;
+  margin: 8px 0 8px;
   color: #1f2d3d;
-  font-size: 30px;
+  font-size: 26px;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -448,7 +446,7 @@ onMounted(fetchOverview)
 }
 
 .hero-section {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .hero-carousel {
@@ -534,7 +532,7 @@ onMounted(fetchOverview)
 }
 
 .section-head-title {
-  margin: 26px 0 14px;
+  margin: 18px 0 10px;
 }
 
 .section-note {
@@ -546,7 +544,7 @@ onMounted(fetchOverview)
 .focus-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .important-item,
@@ -617,8 +615,8 @@ onMounted(fetchOverview)
 }
 
 .overview-band {
-  margin-bottom: 26px;
-  padding: 18px 20px 2px;
+  margin-bottom: 18px;
+  padding: 14px 16px 0;
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid #e4e7ed;
@@ -663,8 +661,8 @@ onMounted(fetchOverview)
 }
 
 .category-board {
-  margin-bottom: 18px;
-  padding: 16px;
+  margin-bottom: 12px;
+  padding: 12px;
   border: 1px solid #e4e7ed;
   border-radius: 10px;
   background: #ffffff;
@@ -700,19 +698,25 @@ onMounted(fetchOverview)
 }
 
 .category-news-card :deep(.el-card__body) {
-  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
 }
 
 .category-news-card img {
   display: block;
-  width: 100%;
-  height: 130px;
+  width: 86px;
+  height: 68px;
   object-fit: cover;
+  border-radius: 6px;
   background: #eef3f9;
+  flex-shrink: 0;
 }
 
 .category-news-body {
-  padding: 12px;
+  min-width: 0;
+  flex: 1;
 }
 
 .category-news-meta {
@@ -724,10 +728,10 @@ onMounted(fetchOverview)
 }
 
 .category-news-body h4 {
-  margin: 8px 0 6px;
+  margin: 4px 0;
   color: #1f2d3d;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -735,12 +739,12 @@ onMounted(fetchOverview)
 }
 
 .category-news-body p {
-  margin: 0 0 8px;
+  margin: 0;
   color: #606266;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.4;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

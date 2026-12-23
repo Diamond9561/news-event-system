@@ -46,6 +46,50 @@
             <span v-if="news.region">地区：{{ news.region }}</span>
           </div>
 
+          <div v-if="!userStore.isLoggedIn" class="follow-actions">
+            <el-button size="small" type="primary" plain @click="goLogin">登录后关注</el-button>
+          </div>
+          <div v-else-if="canFollow" class="follow-actions">
+            <el-button
+              size="small"
+              :type="newsFollow.followed ? 'success' : 'primary'"
+              :loading="followLoading"
+              @click="toggleFollow('NEWS', news.id, newsFollow, '新闻')"
+            >
+              {{ newsFollow.followed ? '已关注新闻' : '关注新闻' }}
+            </el-button>
+            <el-button
+              v-if="userStore.roleCode === 'ANALYST' && newsFollow.followed"
+              size="small"
+              :type="newsFollow.special ? 'danger' : 'info'"
+              plain
+              :loading="followLoading"
+              @click="toggleSpecial('NEWS', news.id, newsFollow)"
+            >
+              {{ newsFollow.special ? '♥ 特别关注' : '♡ 设为特别关注' }}
+            </el-button>
+            <el-button
+              v-if="news.categoryId"
+              size="small"
+              :type="categoryFollow.followed ? 'success' : 'primary'"
+              plain
+              :loading="followLoading"
+              @click="toggleFollow('CATEGORY', news.categoryId, categoryFollow, '分类')"
+            >
+              {{ categoryFollow.followed ? '已关注分类' : '关注分类' }}
+            </el-button>
+            <el-button
+              v-if="userStore.roleCode === 'ANALYST' && news.categoryId && categoryFollow.followed"
+              size="small"
+              :type="categoryFollow.special ? 'danger' : 'info'"
+              plain
+              :loading="followLoading"
+              @click="toggleSpecial('CATEGORY', news.categoryId, categoryFollow)"
+            >
+              {{ categoryFollow.special ? '♥ 特别关注' : '♡ 设为特别关注' }}
+            </el-button>
+          </div>
+
           <figure class="article-figure cover-figure">
             <img
               :src="coverImageSrc"
@@ -174,19 +218,27 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getNewsDetail } from '@/api/news'
+import { addFollow, checkFollow, removeFollow, updateFollow } from '@/api/follow'
+import { useUserStore } from '@/stores/user'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 const loading = ref(false)
 const news = ref(null)
 const notFound = ref(false)
 const errorMessage = ref('')
+const followLoading = ref(false)
+const newsFollow = reactive({ followed: false, id: null, special: false })
+const categoryFollow = reactive({ followed: false, id: null, special: false })
+const canFollow = computed(() => ['USER', 'ANALYST'].includes(userStore.roleCode))
 
 const keyPointsList = computed(() =>
   String(news.value?.keyPoints || '')
@@ -222,16 +274,83 @@ function formatTime(value) {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+function resetFollowState(state) {
+  state.followed = false
+  state.id = null
+  state.special = false
+}
+
+async function loadFollowState(type, id, state) {
+  if (!userStore.isLoggedIn || !id || !canFollow.value) {
+    resetFollowState(state)
+    return
+  }
+  try {
+    const res = await checkFollow(type, id)
+    const data = res.result || {}
+    state.followed = Boolean(data.followed)
+    state.id = data.id || null
+    state.special = Boolean(data.special)
+  } catch (e) {
+    resetFollowState(state)
+  }
+}
+
+async function toggleFollow(type, id, state, label) {
+  if (!userStore.isLoggedIn) {
+    goLogin()
+    return
+  }
+  followLoading.value = true
+  try {
+    if (state.followed) {
+      await removeFollow(state.id)
+      ElMessage.success(`已取消关注该${label}`)
+    } else {
+      await addFollow(type, id)
+      ElMessage.success(`已关注该${label}`)
+    }
+    await loadFollowState(type, id, state)
+  } finally {
+    followLoading.value = false
+  }
+}
+
+async function toggleSpecial(type, targetId, state) {
+  if (!state.id) return
+  followLoading.value = true
+  try {
+    await updateFollow(state.id, !state.special)
+    ElMessage.success(state.special ? '已取消特别关注' : '已设为特别关注')
+    await loadFollowState(type, targetId, state)
+  } catch (e) {
+    // 错误由请求拦截器提示
+  } finally {
+    followLoading.value = false
+  }
+}
+
+function goLogin() {
+  router.push({ path: '/login', query: { redirect: route.fullPath } })
+}
+
 async function fetchDetail() {
   loading.value = true
   news.value = null
   notFound.value = false
   errorMessage.value = ''
+  resetFollowState(newsFollow)
+  resetFollowState(categoryFollow)
   try {
     const res = await getNewsDetail(route.params.id)
     news.value = res.result || null
     if (!news.value) {
       notFound.value = true
+    } else {
+      await loadFollowState('NEWS', news.value.id, newsFollow)
+      if (news.value.categoryId) {
+        await loadFollowState('CATEGORY', news.value.categoryId, categoryFollow)
+      }
     }
   } catch (e) {
     const status = e.response?.status
@@ -302,6 +421,13 @@ watch(
   line-height: 1.9;
   color: #303133;
   white-space: pre-wrap;
+}
+
+.follow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .article-figure {

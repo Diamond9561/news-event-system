@@ -37,6 +37,12 @@ public class ReviewController {
         return Result.success(reviewService.myRecords(reviewerId));
     }
 
+    @GetMapping("/recheck")
+    public Result<List<NewsVO>> recheck(HttpServletRequest request) {
+        Long reviewerId = (Long) request.getAttribute("currentUserId");
+        return Result.success(reviewService.recheckList(reviewerId));
+    }
+
     @PostMapping("/{newsId}/approve")
     public Result<Void> approve(@PathVariable Long newsId, HttpServletRequest request) {
         Long reviewerId = (Long) request.getAttribute("currentUserId");

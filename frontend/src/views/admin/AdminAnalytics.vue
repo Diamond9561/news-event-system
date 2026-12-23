@@ -129,7 +129,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import * as echarts from 'echarts'
-import { getAnalyticsOverview } from '@/api/analytics'
+import { getAnalyticsOverview, recordAnalyticsExport } from '@/api/analytics'
 import { getEventList } from '@/api/event'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
@@ -427,14 +427,16 @@ function buildCsv() {
 function exportBrief() {
   const blob = new Blob([buildCsv()], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
+  const fileName = `研判简报_${dateStamp()}.csv`
   const link = document.createElement('a')
   link.href = url
-  link.download = `研判简报_${dateStamp()}.csv`
+  link.download = fileName
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
   // 浏览器开始下载后再释放对象 URL，避免下载被立即 revoke 取消
   setTimeout(() => URL.revokeObjectURL(url), 5000)
+  recordAnalyticsExport(fileName).catch(() => {})
 }
 
 async function fetchHighFocusEvents() {

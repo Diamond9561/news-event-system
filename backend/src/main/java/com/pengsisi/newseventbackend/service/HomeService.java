@@ -2,6 +2,7 @@ package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.dto.CategorySectionVO;
+import com.pengsisi.newseventbackend.dto.EventBriefVO;
 import com.pengsisi.newseventbackend.dto.HomeOverviewVO;
 import com.pengsisi.newseventbackend.dto.NewsBriefVO;
 import com.pengsisi.newseventbackend.entity.Event;
@@ -18,7 +19,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -54,41 +60,44 @@ public class HomeService {
                         .lt(News::getPublishTime, endExclusive)
         ));
 
-        List<News> latestChina = newsMapper.selectList(
+        List<News> allLatestChina = newsMapper.selectList(
                 new LambdaQueryWrapper<News>()
                         .eq(News::getStatus, "published")
                         .eq(News::getRegion, "中国")
                         .orderByDesc(News::getPublishTime)
                         .orderByDesc(News::getId)
-                        .last("LIMIT 8")
         );
-        if (!latestChina.isEmpty()) {
-            vo.setHeadline(newsService.toBrief(latestChina.get(0)));
-        }
-        vo.setLatestChinaNews(latestChina.stream().limit(6).map(newsService::toBrief).toList());
-
-        List<String> heroImages = List.of(
-                "/images/demo/hero-aerospace.webp",
-                "/images/demo/hero-high-speed-rail.webp",
-                "/images/demo/hero-green-ecology.webp",
-                "/images/demo/hero-tech-innovation.webp"
-        );
-        List<NewsBriefVO> heroSlides = new ArrayList<>();
-        for (String heroImage : heroImages) {
-            News heroNews = newsMapper.selectOne(
-                    new LambdaQueryWrapper<News>()
-                            .eq(News::getStatus, "published")
-                            .eq(News::getRegion, "中国")
-                            .eq(News::getCoverImage, heroImage)
-                            .orderByDesc(News::getPublishTime)
-                            .orderByDesc(News::getId)
-                            .last("LIMIT 1")
-            );
-            if (heroNews != null) {
-                heroSlides.add(newsService.toBrief(heroNews));
+        Map<Long, Long> totalByCategory = allLatestChina.stream()
+                .filter(news -> news.getCategoryId() != null)
+                .collect(Collectors.groupingBy(News::getCategoryId, Collectors.counting()));
+        Map<Long, Long> selectedByCategory = new HashMap<>();
+        List<News> featured = new ArrayList<>();
+        for (News news : allLatestChina) {
+            Long categoryId = news.getCategoryId();
+            if (categoryId == null) {
+                continue;
+            }
+            long total = totalByCategory.getOrDefault(categoryId, 0L);
+            long selected = selectedByCategory.getOrDefault(categoryId, 0L);
+            if (total - selected <= 4) {
+                continue;
+            }
+            featured.add(news);
+            selectedByCategory.put(categoryId, selected + 1);
+            if (featured.size() >= 9) {
+                break;
             }
         }
-        vo.setHeroSlides(heroSlides);
+        if (!featured.isEmpty()) {
+            vo.setHeadline(newsService.toBrief(featured.get(0)));
+        }
+        int heroEnd = Math.min(featured.size(), 5);
+        vo.setHeroSlides(featured.subList(Math.min(1, featured.size()), heroEnd)
+                .stream().map(newsService::toBrief).toList());
+        int latestEnd = Math.min(featured.size(), 9);
+        vo.setLatestChinaNews(featured.subList(Math.min(5, featured.size()), latestEnd)
+                .stream().map(newsService::toBrief).toList());
+        Set<Long> featuredIds = featured.stream().map(News::getId).collect(Collectors.toSet());
 
         List<NewsCategory> categories = newsCategoryMapper.selectList(
                 new LambdaQueryWrapper<NewsCategory>()
@@ -98,48 +107,76 @@ public class HomeService {
         );
         List<CategorySectionVO> sections = new ArrayList<>();
         for (NewsCategory category : categories) {
-            if ("international".equals(category.getCategoryCode())) {
+            if ("news".equals(category.getCategoryCode()) || "international".equals(category.getCategoryCode())) {
                 continue;
             }
-            sections.add(buildCategorySection(category, 4));
+            sections.add(buildCategorySection(category, 4, featuredIds));
         }
         categories.stream()
                 .filter(category -> "international".equals(category.getCategoryCode()))
                 .findFirst()
-                .ifPresent(category -> sections.add(buildCategorySection(category, 3)));
+                .ifPresent(category -> sections.add(buildCategorySection(category, 4, featuredIds)));
         vo.setCategorySections(sections);
 
-        List<Event> highFocusEvents = eventMapper.selectList(
+        List<Event> allHighFocusEvents = eventMapper.selectList(
                 new LambdaQueryWrapper<Event>()
                         .eq(Event::getFocusLevel, "high")
-                        .last("ORDER BY (region = '中国') DESC, start_time DESC, id DESC LIMIT 6")
+                        .last("ORDER BY (region = '中国') DESC, start_time DESC, id DESC")
         );
-        vo.setHighFocusEvents(highFocusEvents.stream().map(eventService::toBrief).toList());
+        Set<Long> usedEventIds = new HashSet<>();
+        Set<String> usedCovers = new HashSet<>();
+        List<EventBriefVO> highFocusEvents = pickUniqueCoverEvents(allHighFocusEvents, usedEventIds, usedCovers, 4);
+        vo.setHighFocusEvents(highFocusEvents);
 
-        List<Event> trackingEvents = eventMapper.selectList(
+        List<Event> allTrackingEvents = eventMapper.selectList(
                 new LambdaQueryWrapper<Event>()
                         .eq(Event::getStatus, "tracking")
-                        .last("ORDER BY (region = '中国') DESC, start_time DESC, id DESC LIMIT 6")
+                        .last("ORDER BY (region = '中国') DESC, start_time DESC, id DESC")
         );
-        vo.setTrackingEvents(trackingEvents.stream().map(eventService::toBrief).toList());
+        List<EventBriefVO> trackingEvents = pickUniqueCoverEvents(allTrackingEvents, usedEventIds, usedCovers, 3);
+        vo.setTrackingEvents(trackingEvents);
         vo.setHotTags(tagService.hotTags(12));
         return vo;
     }
 
-    private CategorySectionVO buildCategorySection(NewsCategory category, int limit) {
+    private List<EventBriefVO> pickUniqueCoverEvents(
+            List<Event> candidates, Set<Long> usedEventIds, Set<String> usedCovers, int limit
+    ) {
+        List<EventBriefVO> result = new ArrayList<>();
+        for (Event event : candidates) {
+            if (usedEventIds.contains(event.getId())) {
+                continue;
+            }
+            String cover = event.getCoverImage();
+            String key = cover != null && !cover.isBlank() ? cover : "id:" + event.getId();
+            if (!usedCovers.add(key)) {
+                continue;
+            }
+            usedEventIds.add(event.getId());
+            result.add(eventService.toBrief(event));
+            if (result.size() >= limit) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    private CategorySectionVO buildCategorySection(NewsCategory category, int limit, Set<Long> featuredIds) {
         CategorySectionVO section = new CategorySectionVO();
         section.setId(category.getId());
         section.setCategoryCode(category.getCategoryCode());
         section.setCategoryName(category.getCategoryName());
         section.setSortOrder(category.getSortOrder());
-        List<News> news = newsMapper.selectList(
-                new LambdaQueryWrapper<News>()
-                        .eq(News::getStatus, "published")
-                        .eq(News::getCategoryId, category.getId())
-                        .orderByDesc(News::getPublishTime)
-                        .orderByDesc(News::getId)
-                        .last("LIMIT " + limit)
-        );
+        LambdaQueryWrapper<News> wrapper = new LambdaQueryWrapper<News>()
+                .eq(News::getStatus, "published")
+                .eq(News::getCategoryId, category.getId())
+                .orderByDesc(News::getPublishTime)
+                .orderByDesc(News::getId)
+                .last("LIMIT " + limit);
+        if (!featuredIds.isEmpty()) {
+            wrapper.notIn(News::getId, featuredIds);
+        }
+        List<News> news = newsMapper.selectList(wrapper);
         section.setNews(news.stream().map(newsService::toBrief).toList());
         return section;
     }

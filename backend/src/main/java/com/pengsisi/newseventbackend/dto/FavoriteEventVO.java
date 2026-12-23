@@ -19,5 +19,6 @@ public class FavoriteEventVO {
     private String focusLevel;
     private String status;
     private String latestProgress;
+    private String coverImage;
     private NewsBriefVO latestNews;
 }

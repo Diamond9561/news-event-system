@@ -847,7 +847,16 @@
                   "pm.expect(home.categorySections[home.categorySections.length - 1].categoryCode).to.eql('international');",
                   "pm.expect(home.highFocusEvents).to.be.an('array').and.not.empty;",
                   "pm.expect(home.trackingEvents).to.be.an('array').and.not.empty;",
-                  "pm.expect(home.heroSlides.every(function (item) { return String(item.coverImage || '').indexOf('/images/demo/hero-') === 0; })).to.be.true;"
+                  "pm.expect(home.heroSlides.every(function (item) { return String(item.coverImage || '').indexOf('/images/demo/news-') === 0; })).to.be.true;",
+                  "pm.expect(home.categorySections).to.have.lengthOf(9);",
+                  "pm.expect(home.categorySections.every(function (section) { return section.categoryCode !== 'news'; })).to.be.true;",
+                  "const allHomeImages = [];",
+                  "if (home.headline && home.headline.coverImage) allHomeImages.push(home.headline.coverImage);",
+                  "home.heroSlides.forEach(function (n) { allHomeImages.push(n.coverImage); });",
+                  "home.latestChinaNews.forEach(function (n) { allHomeImages.push(n.coverImage); });",
+                  "home.categorySections.forEach(function (section) { (section.news || []).forEach(function (n) { allHomeImages.push(n.coverImage); }); });",
+                  "pm.expect(allHomeImages).to.be.an('array').and.not.empty;",
+                  "pm.expect(new Set(allHomeImages).size).to.eql(allHomeImages.length);"
                 ]
               }
             }
@@ -1244,7 +1253,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/news/14"
+            "url": "{{baseUrl}}/news/69"
           },
           "event": [
             {
@@ -1288,13 +1297,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"14A 分类列表公开访问返回 9 个分类\", function () {",
+                  "pm.test(\"14A 分类列表公开访问返回 10 个分类\", function () {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().code).to.eql(200);",
                   "  const categories = pm.response.json().result;",
-                  "  pm.expect(categories).to.be.an('array').with.lengthOf(9);",
+                  "  pm.expect(categories).to.be.an('array').with.lengthOf(10);",
                   "  pm.expect(categories.map(function (c) { return c.categoryName; })).to.include('时政');",
-                  "  pm.expect(categories.map(function (c) { return c.categoryName; })).to.include('国际');",
+                  "  pm.expect(categories.map(function (c) { return c.categoryName; })).to.include('外交');",
+                  "  pm.expect(categories.map(function (c) { return c.categoryName; })).to.include('新闻资讯');",
                   "});"
                 ]
               }
@@ -1971,6 +1981,878 @@
       ]
     },
     {
+      "name": "15 分类主题页与角色个人中心",
+      "item": [
+        {
+          "name": "15A 分类主题页-新闻资讯",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/10/theme"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15A 新闻资讯主题页返回聚合数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.category.categoryCode).to.eql('news');",
+                  "  pm.expect(d.newsTotal).to.eql(82);",
+                  "  pm.expect(d.slides).to.have.lengthOf(4);",
+                  "  pm.expect(d.importantNews).to.have.lengthOf(6);",
+                  "  pm.expect(d.highFocusEvents).to.have.lengthOf(4);",
+                  "  pm.expect(d.relatedTags).to.have.lengthOf(12);",
+                  "  pm.expect(d.eventSectionTitle).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15B 分类主题页-时政",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/1/theme"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15B 时政主题页保留独立版式数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.category.categoryName).to.eql('时政');",
+                  "  pm.expect(d.newsTotal).to.eql(4);",
+                  "  pm.expect(d.slides).to.have.lengthOf(2);",
+                  "  pm.expect(d.importantNews).to.have.lengthOf(1);",
+                  "  pm.expect(d.highFocusEvents.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15C 分类主题页-国际",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/3/theme"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15C 国际主题页内容独立\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.category.categoryName).to.eql('国际');",
+                  "  pm.expect(d.newsTotal).to.eql(16);",
+                  "  pm.expect(d.slides).to.have.lengthOf(4);",
+                  "  pm.expect(d.importantNews).to.have.lengthOf(6);",
+                  "  pm.expect(d.highFocusEvents.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15D 分类主题页-不存在分类",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/999999/theme"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15D 不存在的分类主题页返回 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().code).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15E 新闻资讯聚合检索",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/news?sort=latest&pageSize=6"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15E 全站检索可返回新闻资讯聚合结果\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const pageData=pm.response.json().result;",
+                  "  pm.expect(pageData.total).to.be.at.least(82);",
+                  "  pm.expect(pageData.records).to.have.lengthOf(6);",
+                  "  pm.expect(pageData.records.every(function (item) { return item.coverImage && item.coverImage.indexOf('/images/demo/news-') === 0; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15F 用户关注分类",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"CATEGORY\",\n  \"targetId\": 10,\n  \"special\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15F 用户关注分类成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.collectionVariables.set('userFollowId', pm.response.json().result);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15G 用户关注状态检查",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows/check?targetType=CATEGORY&targetId=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15G 关注状态已落库\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const s=pm.response.json().result;",
+                  "  pm.expect(s.followed).to.be.true;",
+                  "  pm.expect(s.id).to.eql(Number(pm.collectionVariables.get('userFollowId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15H 用户取消关注分类",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows/{{userFollowId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15H 用户取消关注分类成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15I 分析员关注分类",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"CATEGORY\",\n  \"targetId\": 10,\n  \"special\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15I 分析员关注分类成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.collectionVariables.set('analystFollowId', pm.response.json().result);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15J 分析员切换特别关注",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows/{{analystFollowId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"special\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15J 特别关注状态保存成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15K 特别关注排在前面",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15K 特别关注排在普通关注前\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list=pm.response.json().result;",
+                  "  pm.expect(list).to.be.an('array').and.not.empty;",
+                  "  pm.expect(list[0].special).to.be.true;",
+                  "  const target=list.find(function (f) { return f.targetType === 'CATEGORY' && f.targetId === 10; });",
+                  "  pm.expect(target).to.be.an('object');",
+                  "  pm.expect(target.special).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15L 分析员取消关注分类",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/follows/{{analystFollowId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15L 分析员取消关注分类成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15M 用户观看历史",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15M 用户观看历史有真实数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list=pm.response.json().result;",
+                  "  pm.expect(list).to.be.an('array').and.not.empty;",
+                  "  pm.expect(list.every(function (item) { return item.targetType === 'NEWS' || item.targetType === 'EVENT'; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15N 编辑我的稿件分组",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/editor/news/works"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15N 编辑我的稿件按状态分组\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.draft).to.be.an('array');",
+                  "  pm.expect(d.pending).to.be.an('array');",
+                  "  pm.expect(d.rejected).to.be.an('array');",
+                  "  pm.expect(d.published).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15O 编辑导入记录",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/editor/news/import/records"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15O 编辑导入记录含报告\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list=pm.response.json().result;",
+                  "  pm.expect(list).to.be.an('array').with.length.at.least(3);",
+                  "  pm.expect(list[0].reportJson).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15P 编辑个人采编统计",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/editor/news/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15P 采编统计包含通过率与趋势\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const s=pm.response.json().result;",
+                  "  pm.expect(s.trend).to.be.an('array').with.lengthOf(7);",
+                  "  pm.expect(s.approvalRate).to.be.a('number');",
+                  "  pm.expect(s.reviewRejectCount).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15Q 审核被退回复核列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{reviewerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/review/recheck"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15Q 被退回需复核事项有数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().result).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15R 审核统计趋势",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{reviewerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/review/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15R 审核统计包含趋势和复核数\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const s=pm.response.json().result;",
+                  "  pm.expect(s.trend).to.be.an('array').with.lengthOf(7);",
+                  "  pm.expect(s.recheckCount).to.be.a('number');",
+                  "  pm.expect(s.myTotalCount).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15S 管理员个人管理概览",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/admin/overview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15S 管理员管理概览数据完整\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.userCount).to.be.at.least(5);",
+                  "  pm.expect(d.newsCount).to.be.at.least(130);",
+                  "  pm.expect(d.eventCount).to.be.at.least(25);",
+                  "  pm.expect(d.categoryCount).to.eql(10);",
+                  "  pm.expect(d.logCount).to.be.at.least(1);",
+                  "  pm.expect(d.pendingCount).to.be.at.least(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15T 管理员我的操作记录",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/logs?mine=1&pageSize=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15T 操作记录按当前管理员筛选\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.records).to.be.an('array').and.not.empty;",
+                  "  pm.expect(d.records.every(function (item) { return item.operatorName === 'admin'; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15U 分析员个人研判统计",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/analyst/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15U 分析员个人研判统计有数据\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.followedEventCount).to.be.at.least(3);",
+                  "  pm.expect(d.specialCount).to.be.at.least(4);",
+                  "  pm.expect(d.exportCount).to.be.at.least(3);",
+                  "  pm.expect(d.topicNewsTrend).to.be.an('array').with.lengthOf(7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15V 审核消息通知",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{reviewerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15V 审核消息通知含新稿提醒\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d=pm.response.json().result;",
+                  "  pm.expect(d.unreadCount).to.be.a('number');",
+                  "  pm.expect(d.list).to.be.an('array').and.not.empty;",
+                  "  const targetId=Number(pm.collectionVariables.get('draftAId'));",
+                  "  const item=d.list.find(function (n) { return n.type === 'NEWS_SUBMITTED' && Number(n.targetId) === targetId; });",
+                  "  pm.expect(item).to.be.an('object');",
+                  "  pm.collectionVariables.set('testNotificationId', item.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15W 标记测试通知已读",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{reviewerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{testNotificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15W 标记通知已读成功\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15X 通知已读状态持久化",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{reviewerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15X 通知已读状态已持久化\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list=pm.response.json().result.list;",
+                  "  const id=Number(pm.collectionVariables.get('testNotificationId'));",
+                  "  const item=list.find(function (n) { return n.id === id; });",
+                  "  pm.expect(item).to.be.an('object');",
+                  "  pm.expect(item.isRead).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15Y 跨用户标记通知被拒绝",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{testNotificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15Y 其他用户不能标记该通知\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15Z 账号安全-旧密码错误",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"wrong-password\",\n  \"newPassword\": \"abcdef\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15Z 旧密码错误不能修改密码\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().message).to.include('旧密码不正确');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15AA 个人中心角色数据越权被拒绝",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{editorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/admin/overview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15AA 编辑不能读取管理员个人概览\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15AB 未登录访问通知被拒绝",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"15AB 未登录访问通知返回 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "补充检查",
       "item": [
         {
@@ -2048,6 +2930,18 @@
     },
     {
       "key": "testCategoryName",
+      "value": ""
+    },
+    {
+      "key": "userFollowId",
+      "value": ""
+    },
+    {
+      "key": "analystFollowId",
+      "value": ""
+    },
+    {
+      "key": "testNotificationId",
       "value": ""
     }
   ]
