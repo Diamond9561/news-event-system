@@ -286,6 +286,14 @@
                       >
                         ♥ 设为特别关注
                       </el-button>
+                      <el-button
+                        size="small"
+                        type="danger"
+                        plain
+                        @click="cancelFavorite(item)"
+                      >
+                        取消收藏
+                      </el-button>
                     </div>
                   </div>
                 </el-card>
@@ -908,6 +916,7 @@ import {
   getReviewStats,
 } from '@/api/review'
 import { getLogs } from '@/api/logs'
+import { removeFavorite } from '@/api/favorite'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const router = useRouter()
@@ -1312,6 +1321,21 @@ async function removeFollow(item) {
 async function setFavoriteSpecial(item) {
   await addFollow('EVENT', item.id, true)
   ElMessage.success('已设为特别关注')
+}
+
+async function cancelFavorite(item) {
+  try {
+    await ElMessageBox.confirm(`确定取消收藏“${item.eventName}”吗？`, '取消收藏', {
+      type: 'warning',
+      confirmButtonText: '取消收藏',
+      cancelButtonText: '再想想',
+    })
+  } catch (e) {
+    return
+  }
+  await removeFavorite(item.id)
+  ElMessage.success('已取消收藏')
+  await loadProfile()
 }
 
 async function loadLogins() {
