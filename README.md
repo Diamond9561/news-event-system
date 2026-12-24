@@ -560,7 +560,23 @@ USER 个人中心未在本次 4 个角色重点验收中重拍，仍保留 [v13-
 
 - [EDITOR 消息通知（v1.3.1）](docs/screenshots/v131/v131-editor-04-消息通知.png)：系统通知、审核通过/驳回、稿件评论、稿件被专题引用，未读/已读/查看入口。
 - [REVIEWER 消息通知（v1.3.1）](docs/screenshots/v131/v131-reviewer-05-消息通知.png)：待审、重新提交提醒、标记已读。
-- [新闻详情（v1.3 历史截图）](docs/screenshots/v13/v13-news-detail.png)：双图、图注与“AI 生成示意图”署名、正文、关注按钮；v1.3.1 图片映射已调整，详情页以当前数据为准。
+补图后的 11 张新闻详情（含新正文图/封面与图注）：
+
+| 新闻ID | 详情截图 |
+|---:|---|
+| 5 | [v131-news-detail-005.png](docs/screenshots/v131/v131-news-detail-005.png) |
+| 15 | [v131-news-detail-015.png](docs/screenshots/v131/v131-news-detail-015.png) |
+| 17 | [v131-news-detail-017.png](docs/screenshots/v131/v131-news-detail-017.png) |
+| 36 | [v131-news-detail-036.png](docs/screenshots/v131/v131-news-detail-036.png) |
+| 48 | [v131-news-detail-048.png](docs/screenshots/v131/v131-news-detail-048.png) |
+| 49 | [v131-news-detail-049.png](docs/screenshots/v131/v131-news-detail-049.png) |
+| 56 | [v131-news-detail-056.png](docs/screenshots/v131/v131-news-detail-056.png) |
+| 57 | [v131-news-detail-057.png](docs/screenshots/v131/v131-news-detail-057.png) |
+| 65 | [v131-news-detail-065.png](docs/screenshots/v131/v131-news-detail-065.png) |
+| 111 | [v131-news-detail-111.png](docs/screenshots/v131/v131-news-detail-111.png) |
+| 129 | [v131-news-detail-129.png](docs/screenshots/v131/v131-news-detail-129.png) |
+
+- 历史 v1.3 新闻详情截图保留在 [v13-news-detail.png](docs/screenshots/v13/v13-news-detail.png)，仅作历史参考。
 
 ### 角色工作台（既有截图）
 
@@ -590,7 +606,7 @@ USER 个人中心未在本次 4 个角色重点验收中重拍，仍保留 [v13-
 - ANALYST 个人中心：6 板块，顺序为个人信息、我的关注、消息通知、个人研判统计、账号安全、我的收藏事件。
 - 收藏事件：编辑、审核、分析员和用户收藏区均提供“取消收藏”按钮；分析员可将收藏事件一键设为特别关注，实际写入关注表。
 - 数据与接口：`schema.sql`、`seed.sql`、`upgrade-v13-1.sql`、`upgrade-v13-1-data.sql` 已同步；新增 `submit_time`、用户画像字段、操作结果/IP、登录结果、通知新类型、审核记录筛选分页、管理操作日期筛选、角色统计分布和 7/30 天趋势。
-- 验证：`mvnw -DskipTests package`、`npm run build`、Docker 前端镜像重建、Docker 18080 API 实测、Newman 85/85、36 张 v1.3.1 截图（首页、10 个分类页、4 个角色 25 个板块）均已完成。
+- 验证：`mvnw -DskipTests package`、`npm run build`、Docker 前端镜像重建、Docker 18080 API 实测、Newman 85/85、47 张 v1.3.1 截图（首页、10 个分类页、4 个角色 25 个板块、11 张补图新闻详情）均已完成。
 - 未解决限制：无。5、15、17、36、48、49、56、57、65、129、111 的素材缺口已由补图补齐；164 张均完成分配与核对。
 
 ## 说明与限制
