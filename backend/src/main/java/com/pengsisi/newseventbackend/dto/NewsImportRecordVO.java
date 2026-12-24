@@ -15,6 +15,9 @@ public class NewsImportRecordVO {
     private Integer duplicateRows;
     private Integer invalidRows;
     private Integer importedRows;
+    private Integer failedRows;
+    private String operatorName;
+    private String failureSummary;
     private String reportJson;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

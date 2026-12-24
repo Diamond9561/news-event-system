@@ -25,7 +25,11 @@ CREATE TABLE IF NOT EXISTS sys_user (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   username VARCHAR(64) NOT NULL COMMENT '用户名',
   password VARCHAR(64) NOT NULL COMMENT '密码MD5摘要',
-  real_name VARCHAR(64) DEFAULT NULL COMMENT '真实姓名',
+  real_name VARCHAR(64) DEFAULT NULL COMMENT '真实姓名/显示昵称',
+  avatar VARCHAR(255) NOT NULL DEFAULT '/images/avatar-default.svg' COMMENT '头像地址',
+  department VARCHAR(128) DEFAULT NULL COMMENT '所属部门/业务方向',
+  contact VARCHAR(128) DEFAULT NULL COMMENT '联系方式',
+  bio VARCHAR(500) DEFAULT NULL COMMENT '个人简介',
   role_id BIGINT NOT NULL COMMENT '角色ID',
   status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用 0禁用',
   create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -98,6 +102,7 @@ CREATE TABLE IF NOT EXISTS news (
   region VARCHAR(64) DEFAULT NULL COMMENT '地区',
   status VARCHAR(16) NOT NULL DEFAULT 'draft' COMMENT 'draft/pending/published/rejected/offline',
   reviewer_id BIGINT DEFAULT NULL COMMENT '审核人ID',
+  submit_time DATETIME DEFAULT NULL COMMENT '最近一次提交审核时间',
   create_by BIGINT DEFAULT NULL COMMENT '创建人ID',
   create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -159,6 +164,8 @@ CREATE TABLE IF NOT EXISTS operation_log (
   target_id BIGINT DEFAULT NULL COMMENT '对象ID',
   target_name VARCHAR(255) DEFAULT NULL COMMENT '对象名称',
   detail VARCHAR(500) DEFAULT NULL COMMENT '操作详情',
+  result VARCHAR(16) NOT NULL DEFAULT '成功' COMMENT '操作结果',
+  ip VARCHAR(64) DEFAULT NULL COMMENT '操作IP',
   create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_log_operator (operator_id),
   KEY idx_log_action (action),
@@ -228,6 +235,7 @@ CREATE TABLE IF NOT EXISTS sys_login_record (
   login_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ip VARCHAR(64) DEFAULT NULL,
   user_agent VARCHAR(500) DEFAULT NULL,
+  result VARCHAR(32) NOT NULL DEFAULT '成功' COMMENT '登录结果',
   KEY idx_login_user (user_id, login_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户登录记录表';
 

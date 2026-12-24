@@ -11,6 +11,7 @@ import com.pengsisi.newseventbackend.dto.NewsBriefVO;
 import com.pengsisi.newseventbackend.dto.NewsSaveRequest;
 import com.pengsisi.newseventbackend.dto.NewsTrendVO;
 import com.pengsisi.newseventbackend.dto.NewsVO;
+import com.pengsisi.newseventbackend.dto.StatCountVO;
 import com.pengsisi.newseventbackend.entity.*;
 import com.pengsisi.newseventbackend.mapper.*;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -38,7 +40,9 @@ public class NewsService {
     private final TagMapper tagMapper;
     private final NewsTagMapper newsTagMapper;
     private final OperationLogService operationLogService;
+    private final NewsImportRecordMapper newsImportRecordMapper;
     private final ReviewRecordMapper reviewRecordMapper;
+    private final SysUserMapper sysUserMapper;
     private final ViewHistoryService viewHistoryService;
     private final NotificationService notificationService;
 
@@ -123,7 +127,12 @@ public class NewsService {
         vo.setPendingCount(countByStatus(editorId, "pending"));
         vo.setRejectedCount(countByStatus(editorId, "rejected"));
         vo.setPublishedCount(countByStatus(editorId, "published"));
+        vo.setTotalPublishedCount(vo.getPublishedCount());
         vo.setOfflineCount(countByStatus(editorId, "offline"));
+        long importedTotal = newsImportRecordMapper.selectList(
+                new LambdaQueryWrapper<NewsImportRecord>().eq(NewsImportRecord::getEditorId, editorId)
+        ).stream().mapToLong(r -> r.getImportedRows() == null ? 0 : r.getImportedRows()).sum();
+        vo.setImportedTotalCount(importedTotal);
 
         List<News> editorNews = newsMapper.selectList(
                 new LambdaQueryWrapper<News>().eq(News::getCreateBy, editorId)
@@ -143,7 +152,19 @@ public class NewsService {
         long reviewed = approveCount + rejectCount;
         vo.setApprovalRate(reviewed > 0 ? Math.round(approveCount * 1000.0 / reviewed) / 10.0 : 0.0);
         vo.setReviewRejectCount(rejectCount);
-        vo.setTrend(buildEditorTrend(editorNews));
+
+        ZoneId zone = ZoneId.of("Asia/Shanghai");
+        LocalDate today = LocalDate.now(zone);
+        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime nextMonthStart = today.withDayOfMonth(1).plusMonths(1).atStartOfDay();
+        vo.setMonthPublishedCount(editorNews.stream()
+                .filter(n -> "published".equals(n.getStatus()))
+                .map(News::getPublishTime)
+                .filter(t -> t != null && !t.isBefore(monthStart) && t.isBefore(nextMonthStart))
+                .count());
+        vo.setCategoryDistribution(buildCategoryDistribution(editorNews));
+        vo.setTrend(buildEditorTrend(editorNews, 7));
+        vo.setTrend30(buildEditorTrend(editorNews, 30));
         return vo;
     }
 
@@ -197,22 +218,43 @@ public class NewsService {
         return vo;
     }
 
-    private List<NewsTrendVO> buildEditorTrend(List<News> editorNews) {
+    private List<NewsTrendVO> buildEditorTrend(List<News> editorNews, int days) {
         ZoneId zone = ZoneId.of("Asia/Shanghai");
         LocalDate today = LocalDate.now(zone);
-        LocalDate start = today.minusDays(6);
+        LocalDate start = today.minusDays(days - 1L);
         LocalDateTime startTime = start.atStartOfDay();
         LocalDateTime endExclusive = today.plusDays(1).atStartOfDay();
         Map<LocalDate, Long> dayCount = editorNews.stream()
-                .map(News::getCreateTime)
+                .filter(n -> "published".equals(n.getStatus()))
+                .map(News::getPublishTime)
                 .filter(time -> time != null && !time.isBefore(startTime) && time.isBefore(endExclusive))
                 .collect(Collectors.groupingBy(LocalDateTime::toLocalDate, Collectors.counting()));
         List<NewsTrendVO> trend = new ArrayList<>();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < days; i++) {
             LocalDate day = start.plusDays(i);
             trend.add(new NewsTrendVO(day.toString(), dayCount.getOrDefault(day, 0L)));
         }
         return trend;
+    }
+
+    private List<StatCountVO> buildCategoryDistribution(List<News> editorNews) {
+        Map<Long, Long> counts = editorNews.stream()
+                .filter(n -> "published".equals(n.getStatus()) && n.getCategoryId() != null)
+                .collect(Collectors.groupingBy(News::getCategoryId, Collectors.counting()));
+        if (counts.isEmpty()) {
+            return List.of();
+        }
+        List<NewsCategory> categories = newsCategoryMapper.selectList(
+                new LambdaQueryWrapper<NewsCategory>().orderByAsc(NewsCategory::getSortOrder).orderByAsc(NewsCategory::getId)
+        );
+        List<StatCountVO> result = new ArrayList<>();
+        for (NewsCategory category : categories) {
+            long count = counts.getOrDefault(category.getId(), 0L);
+            if (count > 0) {
+                result.add(new StatCountVO(category.getCategoryName(), count));
+            }
+        }
+        return result;
     }
 
     private Long countByStatus(Long editorId, String status) {
@@ -330,11 +372,15 @@ public class NewsService {
         if (!"draft".equals(news.getStatus()) && !"rejected".equals(news.getStatus())) {
             throw new BizException(409, "只有草稿或已驳回的新闻可以提交审核");
         }
+        boolean resubmitted = "rejected".equals(news.getStatus());
         news.setStatus("pending");
+        news.setSubmitTime(LocalDateTime.now());
         newsMapper.updateById(news);
         operationLogService.log(currentUserId, "NEWS_SUBMIT", "NEWS", newsId, news.getTitle(), "提交新闻审核");
-        notificationService.notifyRole("REVIEWER", "NEWS_SUBMITTED", "新稿件待审核",
-                "《" + news.getTitle() + "》已提交审核，请及时处理。", "NEWS", newsId);
+        notificationService.notifyRole("REVIEWER", resubmitted ? "NEWS_RESUBMITTED" : "NEWS_SUBMITTED",
+                resubmitted ? "稿件重新提交" : "新稿件待审核",
+                "《" + news.getTitle() + "》已" + (resubmitted ? "重新" : "") + "提交审核，请及时处理。",
+                "NEWS", newsId);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -368,21 +414,38 @@ public class NewsService {
         vo.setRegion(news.getRegion());
         vo.setStatus(news.getStatus());
         vo.setReviewerId(news.getReviewerId());
+        vo.setSubmitTime(news.getSubmitTime());
         vo.setCreateBy(news.getCreateBy());
         vo.setPublishTime(news.getPublishTime());
         vo.setCreateTime(news.getCreateTime());
         vo.setUpdateTime(news.getUpdateTime());
 
+        if (news.getCreateBy() != null) {
+            SysUser submitter = sysUserMapper.selectById(news.getCreateBy());
+            if (submitter != null) {
+                vo.setSubmitterName(StringUtils.hasText(submitter.getRealName())
+                        ? submitter.getRealName() : submitter.getUsername());
+            }
+        }
+        Event currentEvent = null;
+        if (news.getEventId() != null) {
+            currentEvent = eventMapper.selectById(news.getEventId());
+            if (currentEvent != null) {
+                vo.setEventName(currentEvent.getEventName());
+            }
+        }
+        if (news.getSubmitTime() != null) {
+            long minutes = Math.max(0, Duration.between(news.getSubmitTime(), LocalDateTime.now()).toMinutes());
+            vo.setWaitingHours(Math.round(minutes / 6.0) / 10.0);
+            boolean high = (currentEvent != null && "high".equals(currentEvent.getFocusLevel())) || minutes >= 48 * 60;
+            boolean middle = minutes >= 24 * 60;
+            vo.setPriority(high ? "高" : middle ? "中" : "普通");
+        }
+
         if (news.getSourceId() != null) {
             NewsSource source = newsSourceMapper.selectById(news.getSourceId());
             if (source != null) {
                 vo.setSourceName(source.getSourceName());
-            }
-        }
-        if (news.getEventId() != null) {
-            Event event = eventMapper.selectById(news.getEventId());
-            if (event != null) {
-                vo.setEventName(event.getEventName());
             }
         }
         vo.setCategoryId(news.getCategoryId());

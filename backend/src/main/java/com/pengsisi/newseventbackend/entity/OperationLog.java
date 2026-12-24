@@ -28,5 +28,9 @@ public class OperationLog {
 
     private String detail;
 
+    private String result;
+
+    private String ip;
+
     private LocalDateTime createTime;
 }

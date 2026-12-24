@@ -46,6 +46,8 @@ public class News {
 
     private Long reviewerId;
 
+    private LocalDateTime submitTime;
+
     private Long createBy;
 
     private LocalDateTime createTime;

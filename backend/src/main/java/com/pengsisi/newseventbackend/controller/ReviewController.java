@@ -1,5 +1,6 @@
 package com.pengsisi.newseventbackend.controller;
 
+import com.pengsisi.newseventbackend.common.PageResult;
 import com.pengsisi.newseventbackend.common.Result;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.dto.ReviewRecordVO;
@@ -9,8 +10,10 @@ import com.pengsisi.newseventbackend.service.ReviewService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -35,6 +38,19 @@ public class ReviewController {
     public Result<List<ReviewRecordVO>> myRecords(HttpServletRequest request) {
         Long reviewerId = (Long) request.getAttribute("currentUserId");
         return Result.success(reviewService.myRecords(reviewerId));
+    }
+
+    @GetMapping("/my-records/page")
+    public Result<PageResult<ReviewRecordVO>> myRecordsPage(
+            @RequestParam(defaultValue = "1") long pageNum,
+            @RequestParam(defaultValue = "10") long pageSize,
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            HttpServletRequest request
+    ) {
+        Long reviewerId = (Long) request.getAttribute("currentUserId");
+        return Result.success(reviewService.myRecordsPage(reviewerId, action, startDate, endDate, pageNum, pageSize));
     }
 
     @GetMapping("/recheck")

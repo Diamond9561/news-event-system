@@ -6,10 +6,13 @@ import com.pengsisi.newseventbackend.dto.OperationLogVO;
 import com.pengsisi.newseventbackend.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/logs")
@@ -25,11 +28,14 @@ public class OperationLogController {
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Boolean mine,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             HttpServletRequest request
     ) {
         Long operatorId = Boolean.TRUE.equals(mine)
                 ? (Long) request.getAttribute("currentUserId")
                 : null;
-        return Result.success(operationLogService.pageList(pageNum, pageSize, action, keyword, operatorId));
+        return Result.success(operationLogService.pageList(
+                pageNum, pageSize, action, keyword, operatorId, startDate, endDate));
     }
 }

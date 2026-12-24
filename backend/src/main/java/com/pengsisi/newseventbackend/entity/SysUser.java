@@ -20,6 +20,14 @@ public class SysUser {
 
     private String realName;
 
+    private String avatar;
+
+    private String department;
+
+    private String contact;
+
+    private String bio;
+
     private Long roleId;
 
     private Integer status;

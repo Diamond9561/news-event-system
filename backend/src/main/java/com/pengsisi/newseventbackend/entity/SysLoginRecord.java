@@ -23,4 +23,6 @@ public class SysLoginRecord {
     private String ip;
 
     private String userAgent;
+
+    private String result;
 }

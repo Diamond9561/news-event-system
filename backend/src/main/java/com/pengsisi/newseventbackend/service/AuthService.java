@@ -69,11 +69,13 @@ public class AuthService {
             throw new BizException(400, "用户名或密码错误");
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
+            loginRecordService.record(user.getId(), user.getUsername(), ip, userAgent, "失败：账号禁用");
             throw new BizException(403, "账号已被禁用");
         }
 
         String inputMd5 = md5(request.getPassword());
         if (!inputMd5.equals(user.getPassword())) {
+            loginRecordService.record(user.getId(), user.getUsername(), ip, userAgent, "失败：密码错误");
             throw new BizException(400, "用户名或密码错误");
         }
 

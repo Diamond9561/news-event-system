@@ -2,20 +2,27 @@ package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.common.BizException;
+import com.pengsisi.newseventbackend.common.PageResult;
 import com.pengsisi.newseventbackend.dto.NewsTrendVO;
+import com.pengsisi.newseventbackend.dto.StatCountVO;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.dto.ReviewRecordVO;
 import com.pengsisi.newseventbackend.dto.ReviewStatsVO;
 import com.pengsisi.newseventbackend.entity.News;
+import com.pengsisi.newseventbackend.entity.NewsCategory;
 import com.pengsisi.newseventbackend.entity.ReviewRecord;
 import com.pengsisi.newseventbackend.entity.SysUser;
+import com.pengsisi.newseventbackend.mapper.NewsCategoryMapper;
 import com.pengsisi.newseventbackend.mapper.NewsMapper;
 import com.pengsisi.newseventbackend.mapper.ReviewRecordMapper;
 import com.pengsisi.newseventbackend.mapper.SysUserMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -31,6 +38,7 @@ import java.util.stream.Collectors;
 public class ReviewService {
 
     private final NewsMapper newsMapper;
+    private final NewsCategoryMapper newsCategoryMapper;
     private final ReviewRecordMapper reviewRecordMapper;
     private final SysUserMapper sysUserMapper;
     private final NewsService newsService;
@@ -124,12 +132,67 @@ public class ReviewService {
         vo.setPublishedCount(newsMapper.selectCount(
                 new LambdaQueryWrapper<News>().eq(News::getStatus, "published")
         ));
-        vo.setMyApproveCount(countMyAction(reviewerId, "approve"));
-        vo.setMyRejectCount(countMyAction(reviewerId, "reject"));
-        vo.setMyOfflineCount(countMyAction(reviewerId, "offline"));
-        vo.setMyTotalCount(vo.getMyApproveCount() + vo.getMyRejectCount() + vo.getMyOfflineCount());
+        List<ReviewRecord> records = reviewRecordMapper.selectList(
+                new LambdaQueryWrapper<ReviewRecord>()
+                        .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .orderByDesc(ReviewRecord::getCreateTime)
+                        .orderByDesc(ReviewRecord::getId)
+        );
+        long approve = records.stream().filter(r -> "approve".equals(r.getAction())).count();
+        long reject = records.stream().filter(r -> "reject".equals(r.getAction())).count();
+        long offline = records.stream().filter(r -> "offline".equals(r.getAction())).count();
+        vo.setMyApproveCount(approve);
+        vo.setMyRejectCount(reject);
+        vo.setMyOfflineCount(offline);
+        vo.setMyTotalCount((long) records.size());
+        long reviewed = approve + reject;
+        vo.setApprovalRate(reviewed > 0 ? Math.round(approve * 1000.0 / reviewed) / 10.0 : 0.0);
+        vo.setRejectRate(reviewed > 0 ? Math.round(reject * 1000.0 / reviewed) / 10.0 : 0.0);
+
+        ZoneId zone = ZoneId.of("Asia/Shanghai");
+        LocalDate today = LocalDate.now(zone);
+        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime nextMonthStart = today.withDayOfMonth(1).plusMonths(1).atStartOfDay();
+        vo.setMonthTotalCount(records.stream()
+                .map(ReviewRecord::getCreateTime)
+                .filter(t -> t != null && !t.isBefore(monthStart) && t.isBefore(nextMonthStart))
+                .count());
+
+        List<Long> newsIds = records.stream().map(ReviewRecord::getNewsId).distinct().toList();
+        Map<Long, News> newsMap = newsIds.isEmpty() ? Collections.emptyMap()
+                : newsMapper.selectBatchIds(newsIds).stream().collect(Collectors.toMap(News::getId, Function.identity()));
+        double durationSum = 0;
+        long durationCount = 0;
+        for (ReviewRecord record : records) {
+            News news = newsMap.get(record.getNewsId());
+            if (news != null && news.getSubmitTime() != null && record.getCreateTime() != null
+                    && record.getCreateTime().isAfter(news.getSubmitTime())) {
+                durationSum += Duration.between(news.getSubmitTime(), record.getCreateTime()).toMinutes() / 60.0;
+                durationCount++;
+            }
+        }
+        vo.setAverageReviewHours(durationCount > 0
+                ? Math.round(durationSum * 10.0 / durationCount) / 10.0 : 0.0);
+
+        Map<Long, Long> categoryCounts = new java.util.HashMap<>();
+        for (ReviewRecord record : records) {
+            News news = newsMap.get(record.getNewsId());
+            if (news != null && news.getCategoryId() != null) {
+                categoryCounts.merge(news.getCategoryId(), 1L, Long::sum);
+            }
+        }
+        List<StatCountVO> categoryDistribution = new ArrayList<>();
+        for (NewsCategory category : newsCategoryMapper.selectList(
+                new LambdaQueryWrapper<NewsCategory>().orderByAsc(NewsCategory::getSortOrder).orderByAsc(NewsCategory::getId))) {
+            long count = categoryCounts.getOrDefault(category.getId(), 0L);
+            if (count > 0) {
+                categoryDistribution.add(new StatCountVO(category.getCategoryName(), count));
+            }
+        }
+        vo.setCategoryDistribution(categoryDistribution);
         vo.setRecheckCount((long) recheckList(reviewerId).size());
-        vo.setTrend(buildReviewTrend(reviewerId));
+        vo.setTrend(buildReviewTrend(reviewerId, 7));
+        vo.setTrend30(buildReviewTrend(reviewerId, 30));
         return vo;
     }
 
@@ -153,10 +216,10 @@ public class ReviewService {
         return pending.stream().map(newsService::toVO).toList();
     }
 
-    private List<NewsTrendVO> buildReviewTrend(Long reviewerId) {
+    private List<NewsTrendVO> buildReviewTrend(Long reviewerId, int days) {
         ZoneId zone = ZoneId.of("Asia/Shanghai");
         LocalDate today = LocalDate.now(zone);
-        LocalDate start = today.minusDays(6);
+        LocalDate start = today.minusDays(days - 1L);
         LocalDateTime startTime = start.atStartOfDay();
         LocalDateTime endExclusive = today.plusDays(1).atStartOfDay();
         List<ReviewRecord> records = reviewRecordMapper.selectList(
@@ -170,7 +233,7 @@ public class ReviewService {
                 .filter(time -> time != null)
                 .collect(Collectors.groupingBy(LocalDateTime::toLocalDate, Collectors.counting()));
         List<NewsTrendVO> trend = new ArrayList<>();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < days; i++) {
             LocalDate day = start.plusDays(i);
             trend.add(new NewsTrendVO(day.toString(), dayCount.getOrDefault(day, 0L)));
         }
@@ -208,6 +271,7 @@ public class ReviewService {
             vo.setNewsId(record.getNewsId());
             News news = newsMap.get(record.getNewsId());
             vo.setNewsTitle(news != null ? news.getTitle() : null);
+            vo.setCategoryName(news != null ? categoryName(news.getCategoryId()) : null);
             vo.setReviewerId(record.getReviewerId());
             vo.setReviewerName(reviewerName);
             vo.setAction(record.getAction());
@@ -253,6 +317,7 @@ public class ReviewService {
             vo.setId(record.getId());
             vo.setNewsId(record.getNewsId());
             vo.setNewsTitle(news.getTitle());
+            vo.setCategoryName(categoryName(news.getCategoryId()));
             vo.setReviewerId(record.getReviewerId());
             SysUser user = userMap.get(record.getReviewerId());
             vo.setReviewerName(user != null ? (user.getRealName() != null ? user.getRealName() : user.getUsername()) : null);
@@ -261,6 +326,56 @@ public class ReviewService {
             vo.setCreateTime(record.getCreateTime());
             return vo;
         }).toList();
+    }
+
+    public PageResult<ReviewRecordVO> myRecordsPage(Long reviewerId, String action,
+                                                    LocalDate startDate, LocalDate endDate,
+                                                    long pageNum, long pageSize) {
+        long safePageNum = pageNum < 1 ? 1 : pageNum;
+        long safePageSize = pageSize < 1 ? 10 : Math.min(pageSize, 100);
+        LambdaQueryWrapper<ReviewRecord> wrapper = new LambdaQueryWrapper<ReviewRecord>()
+                .eq(ReviewRecord::getReviewerId, reviewerId);
+        if (StringUtils.hasText(action)) {
+            wrapper.eq(ReviewRecord::getAction, action.trim());
+        }
+        if (startDate != null) {
+            wrapper.ge(ReviewRecord::getCreateTime, startDate.atStartOfDay());
+        }
+        if (endDate != null) {
+            wrapper.lt(ReviewRecord::getCreateTime, endDate.plusDays(1).atStartOfDay());
+        }
+        wrapper.orderByDesc(ReviewRecord::getCreateTime).orderByDesc(ReviewRecord::getId);
+        Page<ReviewRecord> page = reviewRecordMapper.selectPage(new Page<>(safePageNum, safePageSize), wrapper);
+        List<Long> newsIds = page.getRecords().stream().map(ReviewRecord::getNewsId).distinct().toList();
+        Map<Long, News> newsMap = newsIds.isEmpty() ? Collections.emptyMap()
+                : newsMapper.selectBatchIds(newsIds).stream().collect(Collectors.toMap(News::getId, Function.identity()));
+        SysUser reviewer = sysUserMapper.selectById(reviewerId);
+        String reviewerName = reviewer != null
+                ? (reviewer.getRealName() != null ? reviewer.getRealName() : reviewer.getUsername())
+                : null;
+        List<ReviewRecordVO> records = page.getRecords().stream().map(record -> {
+            ReviewRecordVO vo = new ReviewRecordVO();
+            vo.setId(record.getId());
+            vo.setNewsId(record.getNewsId());
+            News news = newsMap.get(record.getNewsId());
+            vo.setNewsTitle(news != null ? news.getTitle() : null);
+            vo.setCategoryName(news != null ? categoryName(news.getCategoryId()) : null);
+            vo.setReviewerId(record.getReviewerId());
+            vo.setReviewerName(reviewerName);
+            vo.setAction(record.getAction());
+            vo.setComment(record.getComment());
+            vo.setCreateTime(record.getCreateTime());
+            return vo;
+        }).toList();
+        return new PageResult<>(records, page.getTotal(), safePageNum, safePageSize);
+    }
+
+    private String categoryName(Long categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+        NewsCategory category = newsCategoryMapper.selectById(categoryId);
+        return category != null ? category.getCategoryName() : null;
     }
 
     private void saveRecord(Long newsId, Long reviewerId, String action, String comment) {

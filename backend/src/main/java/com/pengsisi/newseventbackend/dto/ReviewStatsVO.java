@@ -13,6 +13,12 @@ public class ReviewStatsVO {
     private Long myRejectCount;
     private Long myOfflineCount;
     private Long myTotalCount;
+    private Long monthTotalCount;
+    private Double approvalRate;
+    private Double rejectRate;
+    private Double averageReviewHours;
     private Long recheckCount;
+    private List<StatCountVO> categoryDistribution;
     private List<NewsTrendVO> trend;
+    private List<NewsTrendVO> trend30;
 }

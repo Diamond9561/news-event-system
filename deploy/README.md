@@ -122,22 +122,20 @@ curl.exe http://localhost:18080/api/hello
 - 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
 - MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
 - 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。
-- 已有 v1.2 数据卷升级到 v1.3 时，不要直接删除数据卷。先将 `sql/upgrade-v13.sql` 和 `sql/seed.sql` 复制到 MySQL 容器并执行：
+- 已有 v1.3（commit 326ac71）数据卷升级到 v1.3.1 修复版时，不要直接删除数据卷。将结构、数据和种子脚本复制到 MySQL 容器并执行：
 
   ```powershell
-  docker cp sql\upgrade-v13.sql news-event-mysql:/tmp/upgrade-v13.sql
+  docker cp sql\upgrade-v13-1.sql news-event-mysql:/tmp/upgrade-v13-1.sql
+  docker cp sql\upgrade-v13-1-data.sql news-event-mysql:/tmp/upgrade-v13-1-data.sql
   docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1.sql;"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1-data.sql;"
   docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
   ```
 
-  `upgrade-v13.sql` 新建 6 张个人中心/通知/登录/导出相关表，并写入内置“新闻资讯”分类；`seed.sql` 使用固定主键和 `REPLACE INTO` 更新演示数据，可重复执行，不删除手工新闻等非种子数据。升级后重新构建并启动后端、前端镜像：
+  `upgrade-v13-1.sql` 增加用户资料字段、`news.submit_time`、日志结果/IP 和登录结果字段；`upgrade-v13-1-data.sql` 完成配图互换、事实年份与发布时间对齐、角色个人中心种子补齐；`seed.sql` 使用固定主键和 `REPLACE INTO` 更新演示数据，可重复执行，不删除手工新闻等非种子数据。
 
-  ```powershell
-  docker compose -f deploy/docker-compose.yml up -d --build
-  ```
-
-- 如果数据卷还是 v1.1 或更早，不要直接删除数据卷。先按以下顺序补齐结构，再执行 v1.3 升级：
+- 如果数据卷还是 v1.2，先执行 `sql/upgrade-v13.sql`，再执行上面的 v1.3.1 升级命令。如果数据卷还是 v1.1 或更早，再先按以下顺序补齐结构，然后执行 v1.3/v1.3.1：
 
   ```powershell
   docker cp sql\upgrade-category.sql news-event-mysql:/tmp/upgrade-category.sql
@@ -148,7 +146,21 @@ curl.exe http://localhost:18080/api/hello
   docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-china-positioning.sql;"
   ```
 
-  然后执行上面的 v1.3 升级命令。`upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据，`seed.sql` 可重复执行。如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`）。
+  `upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据；`seed.sql` 可重复执行。如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`）。
+
+- 升级后必须重建前端镜像并清缓存，否则会继续看到旧版 `/profile` 页面。完整顺序：
+
+  ```powershell
+  cd backend
+  .\mvnw clean package -DskipTests
+  cd ..\frontend
+  npm install
+  npm run build
+  cd ..
+  docker compose -f deploy/docker-compose.yml up -d --build
+  ```
+
+  如果怀疑 Docker 层缓存，先执行 `docker compose -f deploy/docker-compose.yml build --no-cache frontend backend`，再 `up -d`。Nginx 已对 `index.html` 设置 `Cache-Control: no-store`，但仍建议浏览器 Ctrl+F5 强制刷新。以页面页脚出现 `v1.3.1` 和 `editor` 个人中心出现 7 个菜单为准。
 - 如果确认要清空重建，删除数据卷前先备份，删除卷会丢失数据库内数据。
 
 ## 六、安全与上线注意

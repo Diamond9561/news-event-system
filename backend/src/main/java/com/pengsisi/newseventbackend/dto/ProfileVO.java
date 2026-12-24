@@ -14,9 +14,16 @@ public class ProfileVO {
     private String realName;
     private String roleCode;
     private String avatar;
+    private String department;
+    private String contact;
+    private String bio;
+    private Integer accountStatus;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime lastLoginTime;
 
     private List<FavoriteEventVO> favorites;
     private List<NewsBriefVO> recommendedNews;

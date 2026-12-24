@@ -1,4 +1,4 @@
-# 国际新闻事件管理系统（v1.3）
+# 国际新闻事件管理系统（v1.3.1 修复版）
 
 基于 Spring Boot 3 + MyBatis-Plus + MySQL + Vue 3 + Element Plus + ECharts 的国际新闻事件管理系统，用于课程项目演示。系统以**中国主题为主、国际主题为辅**，覆盖新闻采编、审核发布、事件追踪、分类主题页、个人关注与收藏、消息通知、批量导入、研判统计和五类角色个人中心。
 
@@ -33,8 +33,8 @@
 - 事件列表：地区、状态、事件类型、关注级别筛选；默认中国主题优先。
 - 新闻详情：分类、来源/发布时间/地区、封面图（含图注与“AI 生成示意图”署名）、摘要、要点摘录、详细介绍（正文配图插入段落之间）、所属事件、标签、原文链接、相关新闻推荐、图片加载失败兜底。
 - 事件详情：事件封面、背景、最新进展、关键数据、信源分布、带小图的时间线、相关事件推荐。
-- USER 个人中心：资料与默认头像（realName 可编辑）、观看历史（登录后记录、可清空）、我的关注（新闻/分类/事件，最新动态提示）、收藏事件、按关注与收藏生成的推荐新闻、账号安全。
-- 五类角色个人中心：左侧菜单 + 右侧内容。REVIEWER（我的待办/复核、审核记录、统计与 7 天趋势、消息通知、账号安全、收藏）；ADMIN（管理概览、我的操作记录、消息通知、账号安全）；EDITOR（我的稿件分组、导入记录、采编统计、消息通知、账号安全、收藏）；ANALYST（我的关注、特别关注红心/普通关注灰心、新动态提示、研判统计与导出次数、消息通知、账号安全、收藏）；USER（无消息通知与后台菜单）。
+- USER 个人中心：默认头像与昵称/realName、部门方向、联系方式、个人简介可编辑保存；观看历史、我的关注、收藏事件、推荐新闻、账号安全。
+- 五类角色个人中心（v1.3.1）：左侧菜单顺序固定、每板块使用后端真实数据。REVIEWER（个人信息、我的待办、我的审核记录、审核统计、消息通知、账号安全、我的收藏事件）；ADMIN（个人信息、账号安全、我的操作记录、消息通知、管理概览）；EDITOR（个人信息、我的稿件、我的导入记录、消息通知、个人采编统计、账号安全、我的收藏事件）；ANALYST（个人信息、我的关注、消息通知、个人研判统计、账号安全、我的收藏事件）；USER（观看历史、我的关注新闻、收藏事件、推荐新闻、账号安全）。
 - 顶部导航：首页、新闻资讯、时政、外交、国际、经济、科技、社会、文化、体育、生态、事件追踪；登录/个人中心入口。
 
 ### 角色工作台
@@ -51,13 +51,13 @@
 
 个人中心 `/profile` 按角色展示不同左侧菜单和右侧内容，均使用登录用户真实数据：
 
-| 角色 | 左侧菜单（不含个人信息入口） |
+| 角色 | 左侧菜单（按页面实际顺序） |
 |---|---|
-| REVIEWER | 我的待办与复核、我的审核记录、审核统计、消息通知、账号安全、我的收藏事件；不展示推荐栏目 |
-| ADMIN | 管理概览、我的操作记录、消息通知、账号安全；不展示推荐与收藏 |
-| EDITOR | 我的稿件、我的导入记录、个人采编统计、消息通知、账号安全、我的收藏事件 |
-| ANALYST | 我的关注（特别关注红心优先、普通关注灰心、新动态提示）、个人研判统计、消息通知、账号安全、我的收藏事件 |
-| USER | 观看历史、我的关注新闻、我的收藏事件、按关注分类推荐新闻、账号安全 |
+| REVIEWER | 个人信息、我的待办（待审+需复核）、我的审核记录、审核统计、消息通知、账号安全、我的收藏事件；不展示推荐栏目 |
+| ADMIN | 个人信息、账号安全、我的操作记录、消息通知、管理概览；不展示推荐与收藏 |
+| EDITOR | 个人信息、我的稿件、我的导入记录、消息通知、个人采编统计、账号安全、我的收藏事件；不展示推荐 |
+| ANALYST | 个人信息、我的关注（特别关注红心优先、普通关注灰心、新动态提示）、消息通知、个人研判统计、账号安全、我的收藏事件；不展示推荐 |
+| USER | 个人信息、观看历史、我的关注新闻、我的收藏事件、按关注分类推荐新闻、账号安全 |
 
 ### 新闻分类体系
 
@@ -77,6 +77,8 @@
 - 每条已发布新闻均有封面图和正文配图，每个事件均有封面图；图片加载失败自动切换 `fallback.svg`。
 - 封面图注标注“示意图”，正文配图区也标注“正文配图（示意图）”；`image_credit` 为“AI 生成示意图”。
 - 图片文件位于 `frontend/public/images/demo/`，引用格式为 `/images/demo/news-XXX.webp`；82 条新闻的 id、标题、封面/正文图画面描述和文件名见 [docs/新闻配图清单.md](docs/新闻配图清单.md) 与 [docs/新闻配图清单.csv](docs/新闻配图清单.csv)。
+- v1.3.1 已按实际画面逐张打开核对 164 张图片，并调整图片到更贴合版块的新闻；完整结果见 [docs/配图核对清单.md](docs/配图核对清单.md)。对仍然缺少对应画面素材的条目已如实标注。
+- 82 条已发布新闻发布时间按事实年份和事实发生后窗口对齐（2024-2026），不再使用统一 2026-12 时间；完整清单和抽查见 [docs/时间对齐清单.md](docs/时间对齐清单.md)。
 
 ### 批量导入（EDITOR）
 
@@ -109,14 +111,14 @@
 | `event` | 25 |
 | `news` | 130 |
 | `news_tag` | 390 |
-| `review_record` | 24 |
+| `review_record` | 28 |
 | `user_favorite_event` | 19 |
 | `operation_log` | 26 |
-| `user_view_history` | 5 |
+| `user_view_history` | 8 |
 | `user_follow` | 11 |
-| `user_notification` | 15 |
+| `user_notification` | 19 |
 | `news_import_record` | 3 |
-| `sys_login_record` | 15 |
+| `sys_login_record` | 16 |
 | `analyst_export_record` | 3 |
 
 关键比例与状态：
@@ -125,9 +127,9 @@
 - 已发布新闻：中国主题 66 / 国际主题 16，中国主题占比 80.49%。
 - 新闻状态：published 82、pending 7、draft 7、rejected 4、offline 30。
 - 事件状态：tracking 25；关注级别 high 11、watch 11、normal 3。
-- 最近 7 天已发布新闻：14 条。
+- 最近 7 天已发布新闻：4 条（2026-12-18 至 2026-12-24）。
 - 每条新闻 3 个标签；每条已发布新闻均有 2 张唯一配图；25 个事件均有封面图。
-- 新闻发布时间使用相对当前时间的偏移，130 条种子新闻时间全部不同，已发布新闻发布时间错开，不再使用 2024 年固定时间。
+- 82 条已发布新闻的 publish_time 按事实年份对齐（最早 2024-01-15，最晚 2026-12-22），发布时间彼此错开；`news.submit_time`、`review_record.create_time` 同步前移，首页/分析页近 7 天仍有 4 条数据。
 - 已发布新闻的来源分布：中国国内信源 66 条、国际信源 16 条；信源可信度为 high 46、watch 28、normal 8。
 
 新闻分类分布（种子数据）：
@@ -159,6 +161,7 @@
 - 旧轮播/分类图 12 张仍保留：`hero-aerospace.webp`、`hero-high-speed-rail.webp`、`hero-green-ecology.webp`、`hero-tech-innovation.webp`、`category-politics.webp`、`category-economy.webp`、`category-culture.webp`、`category-rural.webp`、`category-sports.webp`、`category-livelihood.webp`、`category-climate.webp`、`category-international-shipping.webp`。它们现已全部作为 25 个事件的封面图，仍被页面引用，因此没有删除。
 - 兜底占位图：`fallback.svg`。
 - 新闻图片分配表：[docs/新闻配图清单.md](docs/新闻配图清单.md) / [docs/新闻配图清单.csv](docs/新闻配图清单.csv)。
+- v1.3.1 逐张核对与调整记录：[docs/配图核对清单.md](docs/配图核对清单.md) / [docs/配图核对清单.csv](docs/配图核对清单.csv)。
 
 所有图片为 AI 生成示意图，用于课程演示，不代表真实新闻现场。图片分配规则和来源说明见 [docs/图片资源说明.md](docs/图片资源说明.md)。
 
@@ -273,20 +276,32 @@ mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 
 ### 2. 已有数据库升级
 
-v1.2 及更早数据库升级到 v1.3，不需要删库重建。v1.2 库直接执行：
+v1.3（commit 326ac71）数据库升级到 v1.3.1 修复版，不需要删库重建。依次执行：
 
 ```bat
-mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1-data.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 ```
 
-v1.1 及更早数据库先按 v1.2 顺序补齐结构，再执行 v1.3：
+v1.2 数据库先补齐 v1.3 结构，再执行 v1.3.1：
+
+```bat
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1-data.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
+```
+
+v1.1 及更早数据库先按 v1.2 顺序补齐结构，再执行 v1.3 和 v1.3.1：
 
 ```bat
 mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-category.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-news-content.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-china-positioning.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1.sql
+mysql -uroot -p --default-character-set=utf8mb4 < sql\upgrade-v13-1-data.sql
 mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 ```
 
@@ -298,13 +313,31 @@ mysql -uroot -p --default-character-set=utf8mb4 < sql\seed.sql
 | `upgrade-news-content.sql` | 增加 `news.content`、封面/正文图/图注/署名字段，增加事件封面/图注/署名字段，并回填演示图片 |
 | `upgrade-china-positioning.sql` | 按中国 80% / 国际 20% 定位更新信源、标签、事件、新闻、日期、图片和内容，新增事件 21-25、新闻 109-131 |
 | `upgrade-v13.sql` | 新建 6 张 v1.3 表：`user_view_history`、`user_follow`、`user_notification`、`news_import_record`、`sys_login_record`、`analyst_export_record`；写入内置分类“新闻资讯”并调整排序 |
-| `seed.sql` | 导入或幂等更新种子数据；执行后数据规模与全新初始化一致 |
+| `upgrade-v13-1.sql` | 增加 `sys_user` 资料字段、`news.submit_time`、`operation_log` 结果/IP、`sys_login_record` 结果字段；可重复执行 |
+| `upgrade-v13-1-data.sql` | 配图互换、82 条事实年份与发布时间对齐、角色个人中心资料/审核/通知/历史/收藏种子补齐；可重复执行 |
+| `seed.sql` | 全新初始化和幂等更新演示数据；使用固定主键与 `REPLACE INTO`，不删除手工新闻 13 等非种子数据 |
 
 注意：
 
-- MySQL 不支持 `ADD COLUMN IF NOT EXISTS`，结构升级脚本只应对缺少对应表/字段的数据库执行一次；字段已存在时跳过对应结构脚本。
-- `seed.sql` 可重复执行，使用固定主键与 `REPLACE INTO` 更新种子演示行，不删除手工新闻 13 等非种子数据。
-- 如数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（v1.0 → v1.1 字段）再执行上述顺序。
+- `upgrade-v13-1.sql` 使用 `information_schema` 判断列是否存在，可以重复执行；`upgrade-v13-1-data.sql` 和 `seed.sql` 使用固定主键更新演示行。 
+- `seed.sql` 的 82 条已发布新闻发布时间按事实年份固定在 2024-2026；当前演示日锚点为 2026-12，首页“近7天”有 4 条数据。 
+- 如数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（v1.0 → v1.1 字段）再执行上述顺序。 
+- 本地/Docker 若已运行旧前端，必须按下一节步骤重新打包、重建镜像并清浏览器缓存，否则会继续看到旧版个人中心。
+
+### 2.1 旧版本升级后页面仍是旧版个人中心的排查
+
+按以下顺序操作可保证实际运行页面为 v1.3.1：
+
+1. 拉取当前代码，确认 `git log -1` 包含本次 v1.3.1 修复（不是仅拉取旧提交）。
+2. 后端重新打包：`cd backend; .\mvnw clean package -DskipTests`。
+3. 前端重新构建：`cd frontend; npm install; npm run build`。必须重新生成 `frontend/dist`，不能只重启容器。
+4. 执行数据库升级：`upgrade-v13-1.sql`、`upgrade-v13-1-data.sql`（或 `seed.sql`）；旧库没有新列时新接口会报错，页面回退。
+5. 重建镜像：`docker compose -f deploy/docker-compose.yml up -d --build`；如 Docker 层缓存可疑，使用 `docker compose -f deploy/docker-compose.yml build --no-cache frontend backend` 后再 `up -d`。
+6. 清理浏览器缓存或强制刷新（Ctrl+F5），并确认页面页脚出现 `v1.3.1`。
+7. 用 `editor` 登录打开 `/profile`，应看到顺序为“个人信息、我的稿件、我的导入记录、消息通知、个人采编统计、账号安全、我的收藏事件”的 7 个菜单。管理员和审核编辑同理不会出现“按关注分类推荐新闻”。
+8. Nginx 已对 `index.html` 设置 `Cache-Control: no-store`，对带 hash 的静态资源设置长缓存，避免旧入口继续加载旧 JS。
+
+如果仍然看到旧页面，优先检查：是否把 `frontend/dist` 打进了镜像、是否重建了 `frontend` 容器、是否从 `18080`/`8080` 访问了另一个旧容器、是否浏览器缓存了旧 `index.html`。
 
 ### 3. 启动后端
 
@@ -359,7 +392,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 
 默认端口示例为 `8080`；当前本机 `deploy/.env` 配置为 `FRONTEND_PORT=18080`，访问 `http://localhost:18080`。端口冲突时可在 `deploy/.env` 修改 `FRONTEND_PORT`。更多部署说明见 [deploy/README.md](deploy/README.md)。
 
-已有 Docker 数据卷升级顺序与本地一致：在 MySQL 容器中依次执行 `upgrade-category.sql`、`upgrade-news-content.sql`、`upgrade-china-positioning.sql`、`seed.sql`，不需要删除数据卷。操作示例见 [deploy/README.md](deploy/README.md)。
+已有 Docker 数据卷升级顺序与本地一致：v1.3 库执行 `upgrade-v13-1.sql`、`upgrade-v13-1-data.sql`、`seed.sql`；v1.2 库再加 `upgrade-v13.sql`；v1.1 及更早库再补 `upgrade-category.sql`、`upgrade-news-content.sql`、`upgrade-china-positioning.sql`。不需要删除数据卷。升级后必须 `docker compose -f deploy/docker-compose.yml up -d --build` 重建前端镜像并清浏览器缓存，详细命令见 [deploy/README.md](deploy/README.md)。
 
 ## 测试账号与角色权限
 
@@ -433,7 +466,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - v1.3 分类主题页与角色个人中心 28 个请求（主题页、关注/特别关注、观看历史、通知、编辑/审核/管理员/分析员个人中心、权限拒绝）；
 - 测试数据准备、404 补充检查和 CSV 导入 fixture。
 
-当前 Newman 结果为 **85 个请求、85 个测试脚本/断言全部通过**；已在本地 `8081` 和 Docker Nginx `18080` 各执行一次，均为 85/85。原有 12 条主流程用例仍保留并通过。
+当前 Newman 结果为 **85 个请求、85 个测试脚本/断言全部通过**；v1.3.1 已在 Docker Nginx `18080` 执行一次，结果为 85/85。原有 12 条主流程用例仍保留并通过。v1.3.1 新增的个人资料字段、审核记录筛选分页、管理操作筛选分页、通知新类型、编辑/审核/管理员/分析员统计字段，另行通过接口实测核对（见文末 v1.3.1 汇总）。
 
 ```powershell
 npx --yes newman run tests/news-event-system.postman_collection.json
@@ -449,43 +482,85 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 < tests/cleanup-auto-test.
 
 ## 页面截图
 
-以下截图均使用统一 Docker 种子数据环境生成；v1.3 截图位于 `docs/screenshots/v13/`，较早的角色工作台截图保留作为布局参考。
+以下 v1.3.1 截图使用统一 Docker 种子/升级数据环境（`http://localhost:18080`）生成，位于 `docs/screenshots/v131/`；v1.3 旧截图保留在 `docs/screenshots/v13/` 作为历史参考。
 
-### 首页（v1.3）
+### 首页（v1.3.1）
 
-首页以中国主题头条开头，包含 4 张已发布新闻配图轮播、4 条要闻、4 个高度关注事件、数据概览、9 个一行式分类板块、3 个事件追踪、热门标签和课程项目声明页脚，整体约 4 屏。
+首页以中国主题头条开头，包含 4 张轮播、4 条要闻、4 个高度关注事件、数据概览、9 个分类板块、3 个事件追踪、热门标签和课程项目声明页脚。最终数据中“近7天更新”为 4 条。
 
-![首页（v1.3）](docs/screenshots/v13/v13-home.png)
+![首页（v1.3.1）](docs/screenshots/v131/v131-home.png)
 
-### 分类主题页（v1.3）
+### 分类主题页（v1.3.1）
 
 | 分类 | 入口 | 截图 |
 |---|---|---|
-| 新闻资讯（跨分类聚合） | `/category/10` | [v13-category-news.png](docs/screenshots/v13/v13-category-news.png) |
-| 时政 | `/category/1` | [v13-category-politics.png](docs/screenshots/v13/v13-category-politics.png) |
-| 外交 | `/category/2` | [v13-category-diplomacy.png](docs/screenshots/v13/v13-category-diplomacy.png) |
-| 国际 | `/category/3` | [v13-category-international.png](docs/screenshots/v13/v13-category-international.png) |
-| 经济 | `/category/4` | [v13-category-economy.png](docs/screenshots/v13/v13-category-economy.png) |
-| 科技 | `/category/5` | [v13-category-technology.png](docs/screenshots/v13/v13-category-technology.png) |
-| 社会 | `/category/6` | [v13-category-society.png](docs/screenshots/v13/v13-category-society.png) |
-| 文化 | `/category/7` | [v13-category-culture.png](docs/screenshots/v13/v13-category-culture.png) |
-| 体育 | `/category/8` | [v13-category-sports.png](docs/screenshots/v13/v13-category-sports.png) |
-| 生态 | `/category/9` | [v13-category-ecology.png](docs/screenshots/v13/v13-category-ecology.png) |
+| 新闻资讯（跨分类聚合） | `/category/10` | [v131-category-news.png](docs/screenshots/v131/v131-category-news.png) |
+| 时政 | `/category/1` | [v131-category-politics.png](docs/screenshots/v131/v131-category-politics.png) |
+| 外交 | `/category/2` | [v131-category-diplomacy.png](docs/screenshots/v131/v131-category-diplomacy.png) |
+| 国际 | `/category/3` | [v131-category-international.png](docs/screenshots/v131/v131-category-international.png) |
+| 经济 | `/category/4` | [v131-category-economy.png](docs/screenshots/v131/v131-category-economy.png) |
+| 科技 | `/category/5` | [v131-category-technology.png](docs/screenshots/v131/v131-category-technology.png) |
+| 社会 | `/category/6` | [v131-category-society.png](docs/screenshots/v131/v131-category-society.png) |
+| 文化 | `/category/7` | [v131-category-culture.png](docs/screenshots/v131/v131-category-culture.png) |
+| 体育 | `/category/8` | [v131-category-sports.png](docs/screenshots/v131/v131-category-sports.png) |
+| 生态 | `/category/9` | [v131-category-ecology.png](docs/screenshots/v131/v131-category-ecology.png) |
 
-### 五类角色个人中心（v1.3）
+### 五类角色个人中心（v1.3.1）
 
-| 角色 | 默认检查菜单 | 截图 |
-|---|---|---|
-| REVIEWER | 我的待办（含待审与需复核） | [v13-profile-reviewer.png](docs/screenshots/v13/v13-profile-reviewer.png) |
-| ADMIN | 管理概览 | [v13-profile-admin.png](docs/screenshots/v13/v13-profile-admin.png) |
-| EDITOR | 我的稿件 | [v13-profile-editor.png](docs/screenshots/v13/v13-profile-editor.png) |
-| ANALYST | 我的关注（特别关注红心优先） | [v13-profile-analyst.png](docs/screenshots/v13/v13-profile-analyst.png) |
-| USER | 我的关注新闻 | [v13-profile-user.png](docs/screenshots/v13/v13-profile-user.png) |
+#### EDITOR（7 板块，顺序固定）
 
-补充截图：
+| 序号 | 板块 | 截图 |
+|---:|---|---|
+| 1 | 个人信息 | [v131-editor-01-个人信息.png](docs/screenshots/v131/v131-editor-01-个人信息.png) |
+| 2 | 我的稿件 | [v131-editor-02-我的稿件.png](docs/screenshots/v131/v131-editor-02-我的稿件.png) |
+| 3 | 我的导入记录 | [v131-editor-03-我的导入记录.png](docs/screenshots/v131/v131-editor-03-我的导入记录.png) |
+| 4 | 消息通知 | [v131-editor-04-消息通知.png](docs/screenshots/v131/v131-editor-04-消息通知.png) |
+| 5 | 个人采编统计 | [v131-editor-05-个人采编统计.png](docs/screenshots/v131/v131-editor-05-个人采编统计.png) |
+| 6 | 账号安全 | [v131-editor-06-账号安全.png](docs/screenshots/v131/v131-editor-06-账号安全.png) |
+| 7 | 我的收藏事件 | [v131-editor-07-我的收藏事件.png](docs/screenshots/v131/v131-editor-07-我的收藏事件.png) |
 
-- [审核消息通知](docs/screenshots/v13/v13-profile-notifications.png)：未读数、新稿提醒、标记已读和全部已读。
-- [新闻详情](docs/screenshots/v13/v13-news-detail.png)：双图、图注与“AI 生成示意图”署名、正文、关注按钮。
+#### ADMIN（5 板块，顺序固定）
+
+| 序号 | 板块 | 截图 |
+|---:|---|---|
+| 1 | 个人信息 | [v131-admin-01-个人信息.png](docs/screenshots/v131/v131-admin-01-个人信息.png) |
+| 2 | 账号安全 | [v131-admin-02-账号安全.png](docs/screenshots/v131/v131-admin-02-账号安全.png) |
+| 3 | 我的操作记录 | [v131-admin-03-我的操作记录.png](docs/screenshots/v131/v131-admin-03-我的操作记录.png) |
+| 4 | 消息通知 | [v131-admin-04-消息通知.png](docs/screenshots/v131/v131-admin-04-消息通知.png) |
+| 5 | 管理概览 | [v131-admin-05-管理概览.png](docs/screenshots/v131/v131-admin-05-管理概览.png) |
+
+#### REVIEWER（7 板块，顺序固定）
+
+| 序号 | 板块 | 截图 |
+|---:|---|---|
+| 1 | 个人信息 | [v131-reviewer-01-个人信息.png](docs/screenshots/v131/v131-reviewer-01-个人信息.png) |
+| 2 | 我的待办 | [v131-reviewer-02-我的待办.png](docs/screenshots/v131/v131-reviewer-02-我的待办.png) |
+| 3 | 我的审核记录 | [v131-reviewer-03-我的审核记录.png](docs/screenshots/v131/v131-reviewer-03-我的审核记录.png) |
+| 4 | 审核统计 | [v131-reviewer-04-审核统计.png](docs/screenshots/v131/v131-reviewer-04-审核统计.png) |
+| 5 | 消息通知 | [v131-reviewer-05-消息通知.png](docs/screenshots/v131/v131-reviewer-05-消息通知.png) |
+| 6 | 账号安全 | [v131-reviewer-06-账号安全.png](docs/screenshots/v131/v131-reviewer-06-账号安全.png) |
+| 7 | 我的收藏事件 | [v131-reviewer-07-我的收藏事件.png](docs/screenshots/v131/v131-reviewer-07-我的收藏事件.png) |
+
+#### ANALYST（6 板块，顺序固定）
+
+| 序号 | 板块 | 截图 |
+|---:|---|---|
+| 1 | 个人信息 | [v131-analyst-01-个人信息.png](docs/screenshots/v131/v131-analyst-01-个人信息.png) |
+| 2 | 我的关注 | [v131-analyst-02-我的关注.png](docs/screenshots/v131/v131-analyst-02-我的关注.png) |
+| 3 | 消息通知 | [v131-analyst-03-消息通知.png](docs/screenshots/v131/v131-analyst-03-消息通知.png) |
+| 4 | 个人研判统计 | [v131-analyst-04-个人研判统计.png](docs/screenshots/v131/v131-analyst-04-个人研判统计.png) |
+| 5 | 账号安全 | [v131-analyst-05-账号安全.png](docs/screenshots/v131/v131-analyst-05-账号安全.png) |
+| 6 | 我的收藏事件 | [v131-analyst-06-我的收藏事件.png](docs/screenshots/v131/v131-analyst-06-我的收藏事件.png) |
+
+#### USER
+
+USER 个人中心未在本次 4 个角色重点验收中重拍，仍保留 [v13-profile-user.png](docs/screenshots/v13/v13-profile-user.png) 作为历史参考。
+
+### 消息通知与新闻详情
+
+- [EDITOR 消息通知（v1.3.1）](docs/screenshots/v131/v131-editor-04-消息通知.png)：系统通知、审核通过/驳回、稿件评论、稿件被专题引用，未读/已读/查看入口。
+- [REVIEWER 消息通知（v1.3.1）](docs/screenshots/v131/v131-reviewer-05-消息通知.png)：待审、重新提交提醒、标记已读。
+- [新闻详情（v1.3 历史截图）](docs/screenshots/v13/v13-news-detail.png)：双图、图注与“AI 生成示意图”署名、正文、关注按钮；v1.3.1 图片映射已调整，详情页以当前数据为准。
 
 ### 角色工作台（既有截图）
 
@@ -502,6 +577,20 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 < tests/cleanup-auto-test.
 - [新闻详情截图（v1.3）](docs/screenshots/v13/v13-news-detail.png)：封面图、图注、要点摘录、详细介绍、正文配图、关注按钮、原文链接和相关新闻。
 - [事件详情截图](docs/screenshots/event-detail.png)：事件封面、事件背景、最新进展、关键数据、信源分布、带小图的时间线和相关事件。
 - [研判统计截图](docs/screenshots/analytics.png)：ECharts 图表、高度关注事件和 CSV 导出入口。
+
+## v1.3.1 修复汇总
+
+本次在 `326ac71`（v1.3）基础上增量修复，保留原有权限矩阵、审核流程和中国 80 / 国际 20 结构：
+
+- 配图：逐张打开核对 164 张图片，在 164 张内部完成 19 条整体重排（6、22、30、51、55、58、63、64、81、85、86、106、110、111、112、124、128、130、131）；其余条目按实际画面核对，10 条因素材包缺少对应画面如实标为“基本相符/素材限制”。清单见 [docs/配图核对清单.md](docs/配图核对清单.md)。
+- 时间：82 条已发布新闻全部按事实年份回填 `publish_time`，并同步 `submit_time`、`review_record.create_time`；最早 2024-01-15，最晚 2026-12-22，近 7 天仍有 4 条。清单见 [docs/时间对齐清单.md](docs/时间对齐清单.md)。
+- EDITOR 个人中心：7 板块，顺序为个人信息、我的稿件、我的导入记录、消息通知、个人采编统计、账号安全、我的收藏事件。
+- ADMIN 个人中心：5 板块，顺序为个人信息、账号安全、我的操作记录、消息通知、管理概览。
+- REVIEWER 个人中心：7 板块，顺序为个人信息、我的待办、我的审核记录、审核统计、消息通知、账号安全、我的收藏事件。
+- ANALYST 个人中心：6 板块，顺序为个人信息、我的关注、消息通知、个人研判统计、账号安全、我的收藏事件。
+- 数据与接口：`schema.sql`、`seed.sql`、`upgrade-v13-1.sql`、`upgrade-v13-1-data.sql` 已同步；新增 `submit_time`、用户画像字段、操作结果/IP、登录结果、通知新类型、审核记录筛选分页、管理操作日期筛选、角色统计分布和 7/30 天趋势。
+- 验证：`mvnw -DskipTests package`、`npm run build`、Docker 前端镜像重建、Docker 18080 API 实测、Newman 85/85、36 张 v1.3.1 截图（首页、10 个分类页、4 个角色 25 个板块）均已完成。
+- 未解决限制：图片包没有帐篷营地、粮食援助、老年助餐、AI 治理、光刻机、人形机器人等专属画面；已在不造假的范围内用相近画面替代并逐条标明，后续补图后可继续在 164 张内部互换。
 
 ## 说明与限制
 

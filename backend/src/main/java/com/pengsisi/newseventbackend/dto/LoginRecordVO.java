@@ -12,6 +12,7 @@ public class LoginRecordVO {
     private String username;
     private String ip;
     private String userAgent;
+    private String result;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime loginTime;

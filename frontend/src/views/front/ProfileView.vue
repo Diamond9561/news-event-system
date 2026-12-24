@@ -6,7 +6,10 @@
           <h2 class="page-title">个人中心</h2>
           <p class="page-desc">{{ roleDescription }}</p>
         </div>
-        <el-tag type="primary" effect="plain">{{ roleName }}</el-tag>
+        <div class="header-tags">
+          <el-tag type="info" effect="plain">v1.3.1</el-tag>
+          <el-tag type="primary" effect="plain">{{ roleName }}</el-tag>
+        </div>
       </div>
 
       <el-alert
@@ -61,10 +64,13 @@
           <section v-if="activeMenu === 'info'" class="section-block">
             <div class="section-head">
               <h3>个人信息</h3>
+              <el-tag :type="Number(profile?.accountStatus) === 1 ? 'success' : 'danger'" effect="plain">
+                账号{{ accountStatusText }}
+              </el-tag>
             </div>
             <el-card shadow="never" class="profile-card">
               <div class="info-top">
-                <img :src="avatarUrl" class="info-avatar" alt="默认头像" />
+                <img :src="formAvatarUrl" class="info-avatar" alt="用户头像" />
                 <div class="info-brief">
                   <h4>{{ profile?.realName || profile?.username || '-' }}</h4>
                   <p>{{ roleDescription }}</p>
@@ -74,26 +80,57 @@
 
               <el-descriptions :column="2" border class="info-descriptions">
                 <el-descriptions-item label="用户名">{{ profile?.username || '-' }}</el-descriptions-item>
-                <el-descriptions-item label="真实姓名">{{ profile?.realName || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="昵称">{{ profile?.realName || '-' }}</el-descriptions-item>
                 <el-descriptions-item label="角色">{{ roleName }}</el-descriptions-item>
+                <el-descriptions-item label="所属部门/方向">{{ profile?.department || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="联系方式">{{ profile?.contact || '-' }}</el-descriptions-item>
                 <el-descriptions-item label="注册时间">{{ formatTime(profile?.createTime) }}</el-descriptions-item>
+                <el-descriptions-item label="最近登录">{{ formatTime(profile?.lastLoginTime) }}</el-descriptions-item>
+                <el-descriptions-item label="账号状态">
+                  <el-tag :type="Number(profile?.accountStatus) === 1 ? 'success' : 'danger'" size="small" effect="plain">
+                    {{ accountStatusText }}
+                  </el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="个人简介" :span="2">{{ profile?.bio || '暂无个人简介' }}</el-descriptions-item>
               </el-descriptions>
 
-              <el-divider content-position="left">修改真实姓名</el-divider>
-              <el-form :inline="true" @submit.prevent>
-                <el-form-item label="真实姓名">
+              <el-divider content-position="left">编辑个人资料</el-divider>
+              <el-form label-width="110px" class="profile-form" @submit.prevent>
+                <el-form-item label="头像地址">
                   <el-input
-                    v-model="realNameForm.realName"
-                    placeholder="请输入真实姓名"
-                    maxlength="64"
-                    style="width: 260px"
-                    @keyup.enter="saveRealName"
+                    v-model="profileForm.avatar"
+                    placeholder="/images/avatar-default.svg"
+                    maxlength="255"
+                    style="max-width: 520px"
+                  >
+                    <template #append>
+                      <el-button @click="resetAvatar">恢复默认</el-button>
+                    </template>
+                  </el-input>
+                  <div class="form-tip">默认头像为 <code>/images/avatar-default.svg</code>，可填写本地图片路径或可访问的图片地址。</div>
+                </el-form-item>
+                <el-form-item label="昵称">
+                  <el-input v-model="profileForm.realName" maxlength="64" placeholder="请输入昵称" style="max-width: 520px" />
+                </el-form-item>
+                <el-form-item label="所属部门/方向">
+                  <el-input v-model="profileForm.department" maxlength="128" placeholder="如：新闻编辑部 / 时政与国际" style="max-width: 520px" />
+                </el-form-item>
+                <el-form-item label="联系方式">
+                  <el-input v-model="profileForm.contact" maxlength="128" placeholder="邮箱或工作电话" style="max-width: 520px" />
+                </el-form-item>
+                <el-form-item label="个人简介">
+                  <el-input
+                    v-model="profileForm.bio"
+                    type="textarea"
+                    :rows="3"
+                    maxlength="500"
+                    show-word-limit
+                    placeholder="介绍你的职责、关注方向或工作重点"
+                    style="max-width: 720px"
                   />
                 </el-form-item>
                 <el-form-item>
-                  <el-button type="primary" :loading="profileSaving" @click="saveRealName">
-                    保存
-                  </el-button>
+                  <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存个人信息</el-button>
                 </el-form-item>
               </el-form>
             </el-card>
@@ -310,6 +347,13 @@
                 <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
                 <el-table-column prop="categoryName" label="分类" width="90" />
                 <el-table-column prop="eventName" label="事件" min-width="150" show-overflow-tooltip />
+                <el-table-column label="状态" width="90">
+                  <template #default="{ row }">
+                    <el-tag :type="workStatusType(row.status)" size="small" effect="plain">
+                      {{ workStatusText(row.status) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
                 <el-table-column label="更新时间" width="170">
                   <template #default="{ row }">{{ formatTime(row.updateTime) }}</template>
                 </el-table-column>
@@ -322,7 +366,7 @@
                       plain
                       @click="router.push({ path: '/admin/news', query: { edit: row.id } })"
                     >
-                      编辑重提
+                      编辑/重提
                     </el-button>
                     <el-button v-else size="small" @click="goNews(row.id)">查看</el-button>
                   </template>
@@ -342,15 +386,22 @@
             </div>
             <el-card shadow="never" class="profile-card">
               <el-table :data="editorImports" border stripe>
-                <el-table-column label="时间" width="170">
+                <el-table-column label="导入时间" width="150">
                   <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
                 </el-table-column>
                 <el-table-column prop="fileName" label="文件名" min-width="200" show-overflow-tooltip />
-                <el-table-column prop="totalRows" label="总行数" width="80" />
-                <el-table-column prop="importedRows" label="成功" width="70" />
-                <el-table-column prop="duplicateRows" label="重复" width="70" />
-                <el-table-column prop="invalidRows" label="失败" width="70" />
-                <el-table-column label="报告" width="100" fixed="right">
+                <el-table-column label="总数/成功/失败" width="125" align="center">
+                  <template #default="{ row }">
+                    <span>{{ row.totalRows }} / {{ row.importedRows }} / {{ row.failedRows }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="operatorName" label="操作人" width="100" />
+                <el-table-column label="失败原因摘要" min-width="220">
+                  <template #default="{ row }">
+                    <span class="failure-summary">{{ row.failureSummary || '—' }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="报告" width="80" fixed="right">
                   <template #default="{ row }">
                     <el-button size="small" type="primary" link @click="openImportReport(row)">
                       查看报告
@@ -370,15 +421,27 @@
               <h3>个人采编统计</h3>
             </div>
             <div class="stat-grid">
-              <div class="stat-box"><span>发稿量</span><strong>{{ editorStats.publishedCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>本月发稿</span><strong>{{ editorStats.monthPublishedCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>累计发稿</span><strong>{{ editorStats.totalPublishedCount ?? editorStats.publishedCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>通过率</span><strong>{{ editorStats.approvalRate ?? 0 }}%</strong></div>
               <div class="stat-box"><span>被驳回次数</span><strong>{{ editorStats.reviewRejectCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>导入总条数</span><strong>{{ editorStats.importedTotalCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>草稿数</span><strong>{{ editorStats.draftCount ?? 0 }}</strong></div>
             </div>
             <el-card shadow="never" class="profile-card">
-              <template #header><span class="card-title">近 7 天采编趋势</span></template>
-              <MiniTrendChart :data="editorStats.trend || []" :height="250" />
+              <template #header><span class="card-title">各分类发稿分布</span></template>
+              <MiniBarChart :data="editorStats.categoryDistribution || []" :height="Math.max(220, (editorStats.categoryDistribution || []).length * 42)" color="#2e75b6" />
             </el-card>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 7 天发稿趋势</span></template>
+                <MiniTrendChart :data="editorStats.trend || []" :height="240" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 30 天发稿趋势</span></template>
+                <MiniTrendChart :data="editorStats.trend30 || []" :height="240" />
+              </el-card>
+            </div>
           </section>
 
           <!-- REVIEWER 我的待办 -->
@@ -399,7 +462,15 @@
                   <div class="todo-main">
                     <h4>{{ item.title }}</h4>
                     <p>{{ item.summary || '暂无摘要' }}</p>
-                    <span>{{ item.categoryName || '-' }} · {{ item.sourceName || '-' }} · {{ formatTime(item.updateTime) }}</span>
+                    <div class="todo-meta">
+                      <span>{{ item.categoryName || '-' }}</span>
+                      <span>提交人：{{ item.submitterName || '-' }}</span>
+                      <span>提交：{{ formatTime(item.submitTime || item.updateTime) }}</span>
+                      <span>等待：{{ formatWaiting(item.waitingHours) }}</span>
+                      <el-tag :type="priorityTagType(item.priority)" size="small" effect="plain">
+                        优先级：{{ item.priority || '-' }}
+                      </el-tag>
+                    </div>
                   </div>
                   <el-button size="small" type="primary" @click="goReview(item.id)">去审核</el-button>
                 </div>
@@ -417,7 +488,15 @@
                   <div class="todo-main">
                     <h4>{{ item.title }}</h4>
                     <p>{{ item.summary || '暂无摘要' }}</p>
-                    <span>{{ item.categoryName || '-' }} · {{ item.sourceName || '-' }} · {{ formatTime(item.updateTime) }}</span>
+                    <div class="todo-meta">
+                      <span>{{ item.categoryName || '-' }}</span>
+                      <span>提交人：{{ item.submitterName || '-' }}</span>
+                      <span>提交：{{ formatTime(item.submitTime || item.updateTime) }}</span>
+                      <span>等待：{{ formatWaiting(item.waitingHours) }}</span>
+                      <el-tag :type="priorityTagType(item.priority)" size="small" effect="plain">
+                        优先级：{{ item.priority || '-' }}
+                      </el-tag>
+                    </div>
                   </div>
                   <el-button size="small" type="warning" plain @click="goReview(item.id)">去复核</el-button>
                 </div>
@@ -429,15 +508,31 @@
           <section v-if="activeMenu === 'reviewRecords'" class="section-block">
             <div class="section-head">
               <h3>我的审核记录</h3>
-              <span class="section-count">共 {{ reviewRecords.length }} 条</span>
+              <span class="section-count">共 {{ reviewRecordPage.total }} 条</span>
             </div>
             <el-card shadow="never" class="profile-card">
+              <div class="filter-bar">
+                <el-select v-model="reviewRecordFilter.action" placeholder="审核结果" clearable style="width: 140px">
+                  <el-option v-for="item in reviewActionOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+                <el-date-picker
+                  v-model="reviewRecordFilter.dateRange"
+                  type="daterange"
+                  value-format="YYYY-MM-DD"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
+                  style="width: 260px"
+                />
+                <el-button type="primary" @click="searchReviewRecords">查询</el-button>
+                <el-button @click="resetReviewRecords">重置</el-button>
+              </div>
               <el-table :data="reviewRecords" border stripe>
                 <el-table-column label="时间" width="170">
                   <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
                 </el-table-column>
                 <el-table-column prop="newsTitle" label="稿件" min-width="240" show-overflow-tooltip />
-                <el-table-column label="动作" width="100">
+                <el-table-column prop="categoryName" label="分类" width="90" />
+                <el-table-column label="审核结果" width="110">
                   <template #default="{ row }">
                     <el-tag :type="reviewActionType(row.action)" size="small" effect="plain">
                       {{ reviewActionText(row.action) }}
@@ -449,6 +544,16 @@
                   <el-empty description="暂无审核记录" />
                 </template>
               </el-table>
+              <div class="pagination-bar">
+                <el-pagination
+                  v-model:current-page="reviewRecordPage.pageNum"
+                  :page-size="reviewRecordPage.pageSize"
+                  :total="reviewRecordPage.total"
+                  layout="total, prev, pager, next"
+                  background
+                  @current-change="handleReviewRecordPageChange"
+                />
+              </div>
             </el-card>
           </section>
 
@@ -457,7 +562,10 @@
             <div class="section-head"><h3>审核统计</h3></div>
             <div class="stat-grid">
               <div class="stat-box"><span>累计审核量</span><strong>{{ reviewStats.myTotalCount ?? 0 }}</strong></div>
-              <div class="stat-box"><span>通过率</span><strong>{{ reviewApprovalRate }}%</strong></div>
+              <div class="stat-box"><span>本月审核量</span><strong>{{ reviewStats.monthTotalCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>通过率</span><strong>{{ reviewStats.approvalRate ?? reviewApprovalRate }}%</strong></div>
+              <div class="stat-box"><span>驳回率</span><strong>{{ reviewStats.rejectRate ?? 0 }}%</strong></div>
+              <div class="stat-box"><span>平均审核时长</span><strong>{{ reviewStats.averageReviewHours ?? 0 }} 小时</strong></div>
               <div class="stat-box"><span>待审核</span><strong>{{ reviewStats.pendingCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>需复核</span><strong>{{ reviewStats.recheckCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>我的通过</span><strong>{{ reviewStats.myApproveCount ?? 0 }}</strong></div>
@@ -465,21 +573,55 @@
               <div class="stat-box"><span>我的下线</span><strong>{{ reviewStats.myOfflineCount ?? 0 }}</strong></div>
             </div>
             <el-card shadow="never" class="profile-card">
-              <template #header><span class="card-title">近 7 天审核趋势</span></template>
-              <MiniTrendChart :data="reviewStats.trend || []" :height="250" color="#548235" />
+              <template #header><span class="card-title">各分类审核分布</span></template>
+              <MiniBarChart :data="reviewStats.categoryDistribution || []" :height="Math.max(220, (reviewStats.categoryDistribution || []).length * 42)" color="#548235" />
             </el-card>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 7 天审核趋势</span></template>
+                <MiniTrendChart :data="reviewStats.trend || []" :height="240" color="#548235" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 30 天审核趋势</span></template>
+                <MiniTrendChart :data="reviewStats.trend30 || []" :height="240" color="#548235" />
+              </el-card>
+            </div>
           </section>
 
           <!-- ADMIN 管理概览 -->
           <section v-if="activeMenu === 'adminOverview'" class="section-block">
             <div class="section-head"><h3>管理概览</h3></div>
             <div class="stat-grid">
-              <div class="stat-box"><span>用户数</span><strong>{{ adminOverview.userCount ?? 0 }}</strong></div>
-              <div class="stat-box"><span>新闻数</span><strong>{{ adminOverview.newsCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>用户总数</span><strong>{{ adminOverview.userCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>新闻总数</span><strong>{{ adminOverview.newsCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>已发布新闻</span><strong>{{ adminOverview.publishedCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>事件数</span><strong>{{ adminOverview.eventCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>信源数</span><strong>{{ adminOverview.sourceCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>分类数</span><strong>{{ adminOverview.categoryCount ?? 0 }}</strong></div>
+              <div class="stat-box warning"><span>待审核数量</span><strong>{{ adminOverview.pendingCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>近7天活跃用户</span><strong>{{ adminOverview.activeUserCount7 ?? 0 }}</strong></div>
+              <div class="stat-box"><span>近30天活跃用户</span><strong>{{ adminOverview.activeUserCount30 ?? 0 }}</strong></div>
               <div class="stat-box"><span>日志量</span><strong>{{ adminOverview.logCount ?? 0 }}</strong></div>
-              <div class="stat-box warning"><span>待处理事项</span><strong>{{ adminOverview.pendingCount ?? 0 }}</strong></div>
+            </div>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">各角色用户分布</span></template>
+                <MiniBarChart :data="adminOverview.roleDistribution || []" :height="240" color="#1f4e79" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">新闻状态分布</span></template>
+                <MiniBarChart :data="adminOverview.newsStatusDistribution || []" :height="240" color="#2e75b6" />
+              </el-card>
+            </div>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 7 天新增新闻</span></template>
+                <MiniTrendChart :data="adminOverview.newsTrend7 || []" :height="240" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 30 天新增新闻</span></template>
+                <MiniTrendChart :data="adminOverview.newsTrend30 || []" :height="240" />
+              </el-card>
             </div>
             <el-card shadow="never" class="profile-card">
               <template #header><span class="card-title">管理入口</span></template>
@@ -489,6 +631,7 @@
                 <el-button @click="router.push('/admin/tags')">标签管理</el-button>
                 <el-button @click="router.push('/admin/categories')">分类管理</el-button>
                 <el-button @click="router.push('/admin/logs')">操作日志</el-button>
+                <el-button @click="router.push('/admin/dashboard')">后台概览</el-button>
               </div>
             </el-card>
           </section>
@@ -497,24 +640,57 @@
           <section v-if="activeMenu === 'operations'" class="section-block">
             <div class="section-head">
               <h3>我的操作记录</h3>
-              <span class="section-count">按当前登录管理员筛选</span>
+              <span class="section-count">共 {{ logPage.total }} 条 · 仅当前管理员</span>
             </div>
             <el-card shadow="never" class="profile-card">
+              <div class="filter-bar">
+                <el-select v-model="logFilter.action" placeholder="操作类型" clearable style="width: 150px">
+                  <el-option v-for="item in logActionOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+                <el-date-picker
+                  v-model="logFilter.dateRange"
+                  type="daterange"
+                  value-format="YYYY-MM-DD"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
+                  style="width: 260px"
+                />
+                <el-button type="primary" @click="searchAdminLogs">查询</el-button>
+                <el-button @click="resetAdminLogs">重置</el-button>
+              </div>
               <el-table :data="adminLogs" border stripe>
-                <el-table-column label="时间" width="170">
+                <el-table-column label="操作时间" width="170">
                   <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
                 </el-table-column>
-                <el-table-column label="动作" width="130">
+                <el-table-column label="操作类型" width="130">
                   <template #default="{ row }">
                     <el-tag size="small" effect="plain">{{ logActionText(row.action) }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="targetName" label="对象" min-width="180" show-overflow-tooltip />
-                <el-table-column prop="detail" label="详情" min-width="240" show-overflow-tooltip />
+                <el-table-column prop="targetName" label="操作对象" min-width="180" show-overflow-tooltip />
+                <el-table-column prop="detail" label="详情" min-width="220" show-overflow-tooltip />
+                <el-table-column label="结果" width="90">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="row.result === '成功' ? 'success' : 'danger'" effect="plain">
+                      {{ row.result || '成功' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="ip" label="IP" width="140" />
                 <template #empty>
                   <el-empty description="暂无操作记录" />
                 </template>
               </el-table>
+              <div class="pagination-bar">
+                <el-pagination
+                  v-model:current-page="logPage.pageNum"
+                  :page-size="logPage.pageSize"
+                  :total="logPage.total"
+                  layout="total, prev, pager, next"
+                  background
+                  @current-change="handleAdminLogPageChange"
+                />
+              </div>
             </el-card>
           </section>
 
@@ -523,13 +699,51 @@
             <div class="section-head"><h3>个人研判统计</h3></div>
             <div class="stat-grid">
               <div class="stat-box"><span>关注总数</span><strong>{{ analystStats.followTotalCount ?? 0 }}</strong></div>
-              <div class="stat-box"><span>关注事件数</span><strong>{{ analystStats.followedEventCount ?? 0 }}</strong></div>
               <div class="stat-box"><span>特别关注数</span><strong>{{ analystStats.specialCount ?? 0 }}</strong></div>
-              <div class="stat-box"><span>导出简报次数</span><strong>{{ analystStats.exportCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>关注事件数</span><strong>{{ analystStats.followedEventCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>关注主题数</span><strong>{{ analystStats.followedTopicCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>收藏事件数</span><strong>{{ analystStats.favoriteCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>本月查看</span><strong>{{ analystStats.monthViewCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>本月导出</span><strong>{{ analystStats.monthExportCount ?? 0 }}</strong></div>
+              <div class="stat-box"><span>累计导出</span><strong>{{ analystStats.exportCount ?? 0 }}</strong></div>
+            </div>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">关注内容分类分布</span></template>
+                <MiniBarChart :data="analystStats.followCategoryStats || []" :height="Math.max(220, (analystStats.followCategoryStats || []).length * 42)" color="#bf8f00" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">关注类型分布</span></template>
+                <MiniBarChart :data="analystStats.followTypeStats || []" :height="220" color="#2e75b6" />
+              </el-card>
+            </div>
+            <div class="chart-grid">
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 7 天研判活跃趋势</span></template>
+                <MiniTrendChart :data="analystStats.activityTrend7 || []" :height="240" color="#bf8f00" />
+              </el-card>
+              <el-card shadow="never" class="profile-card">
+                <template #header><span class="card-title">近 30 天研判活跃趋势</span></template>
+                <MiniTrendChart :data="analystStats.activityTrend30 || []" :height="240" color="#bf8f00" />
+              </el-card>
             </div>
             <el-card shadow="never" class="profile-card">
-              <template #header><span class="card-title">关注主题的新闻量趋势</span></template>
-              <MiniTrendChart :data="analystStats.topicNewsTrend || []" :height="250" color="#bf8f00" />
+              <template #header><span class="card-title">关注事件最新动态汇总</span></template>
+              <el-empty v-if="!(analystStats.followEvents || []).length" description="暂无关注事件" />
+              <div v-else class="follow-event-list">
+                <div v-for="item in analystStats.followEvents || []" :key="item.id" class="follow-event-item" @click="openFollow(item)">
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <div class="follow-event-body">
+                    <div class="follow-event-title">
+                      <h4>{{ item.title }}</h4>
+                      <el-tag v-if="item.special" type="danger" size="small" effect="plain">特别关注</el-tag>
+                      <el-tag v-if="item.newActivity" type="danger" size="small" effect="dark">有新动态</el-tag>
+                    </div>
+                    <p>{{ item.summary || '暂无最新动态' }}</p>
+                    <span>{{ item.subtitle || '-' }} · 最新动态 {{ formatTime(item.latestActivityTime) }}</span>
+                  </div>
+                </div>
+              </div>
             </el-card>
           </section>
 
@@ -591,7 +805,12 @@
 
           <!-- 账号安全 -->
           <section v-if="activeMenu === 'security'" class="section-block">
-            <div class="section-head"><h3>账号安全</h3></div>
+            <div class="section-head">
+              <h3>账号安全</h3>
+              <el-tag :type="Number(profile?.accountStatus) === 1 ? 'success' : 'danger'" effect="plain">
+                账号状态：{{ accountStatusText }}
+              </el-tag>
+            </div>
             <el-card shadow="never" class="profile-card">
               <template #header><span class="card-title">修改密码</span></template>
               <el-form :model="passwordForm" label-width="90px" style="max-width: 460px">
@@ -616,7 +835,14 @@
                   <template #default="{ row }">{{ formatTime(row.loginTime) }}</template>
                 </el-table-column>
                 <el-table-column prop="ip" label="IP" width="150" />
-                <el-table-column prop="userAgent" label="浏览器/设备" min-width="240" show-overflow-tooltip />
+                <el-table-column prop="userAgent" label="浏览器/设备" min-width="220" show-overflow-tooltip />
+                <el-table-column label="结果" width="150">
+                  <template #default="{ row }">
+                    <el-tag size="small" :type="String(row.result || '成功').startsWith('成功') ? 'success' : 'danger'" effect="plain">
+                      {{ row.result || '成功' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
                 <template #empty><el-empty description="暂无登录记录" /></template>
               </el-table>
             </el-card>
@@ -650,6 +876,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import MiniTrendChart from '@/components/MiniTrendChart.vue'
+import MiniBarChart from '@/components/MiniBarChart.vue'
 import { useUserStore } from '@/stores/user'
 import {
   getProfile,
@@ -677,7 +904,7 @@ import { getEditorWorks, getEditorImports, getEditorStats } from '@/api/editor'
 import {
   getPendingList,
   getRecheckList,
-  getMyReviewRecords,
+  getMyReviewRecordsPage,
   getReviewStats,
 } from '@/api/review'
 import { getLogs } from '@/api/logs'
@@ -694,7 +921,7 @@ const sectionError = ref('')
 const activeMenu = ref('info')
 const profileSaving = ref(false)
 const passwordSaving = ref(false)
-const realNameForm = reactive({ realName: '' })
+const profileForm = reactive({ realName: '', avatar: '', department: '', contact: '', bio: '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
 const history = ref([])
@@ -703,15 +930,26 @@ const notifications = ref({ unreadCount: 0, list: [] })
 const loginRecords = ref([])
 const editorWorks = ref({ draft: [], pending: [], rejected: [], published: [] })
 const editorImports = ref([])
-const editorStats = ref({ trend: [] })
+const editorStats = ref({ trend: [], trend30: [], categoryDistribution: [] })
 const workTab = ref('draft')
 const reviewPending = ref([])
 const reviewRecheck = ref([])
 const reviewRecords = ref([])
-const reviewStats = ref({ trend: [] })
-const adminOverview = ref({})
+const reviewStats = ref({ trend: [], trend30: [], categoryDistribution: [] })
+const reviewRecordFilter = reactive({ action: '', dateRange: [] })
+const reviewRecordPage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
+const adminOverview = ref({ roleDistribution: [], newsStatusDistribution: [], newsTrend7: [], newsTrend30: [] })
 const adminLogs = ref([])
-const analystStats = ref({ topicNewsTrend: [] })
+const logFilter = reactive({ action: '', dateRange: [] })
+const logPage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
+const analystStats = ref({
+  topicNewsTrend: [],
+  activityTrend7: [],
+  activityTrend30: [],
+  followCategoryStats: [],
+  followTypeStats: [],
+  followEvents: [],
+})
 const importReportVisible = ref(false)
 const importReport = ref({})
 
@@ -735,6 +973,8 @@ const roleCode = computed(() => profile.value?.roleCode || userStore.roleCode)
 const roleName = computed(() => roleMap[roleCode.value] || roleCode.value || '-')
 const roleDescription = computed(() => roleDescMap[roleCode.value] || '个人中心')
 const avatarUrl = computed(() => profile.value?.avatar || '/images/avatar-default.svg')
+const formAvatarUrl = computed(() => profileForm.avatar || '/images/avatar-default.svg')
+const accountStatusText = computed(() => Number(profile.value?.accountStatus) === 1 ? '启用' : '禁用')
 const unreadCount = computed(() => Number(notifications.value.unreadCount || 0))
 const reviewApprovalRate = computed(() => {
   const approve = Number(reviewStats.value?.myApproveCount || 0)
@@ -768,18 +1008,18 @@ const menus = computed(() => {
     case 'ADMIN':
       return [
         commonInfo,
-        { key: 'adminOverview', label: '管理概览' },
+        { key: 'security', label: '账号安全' },
         { key: 'operations', label: '我的操作记录' },
         { key: 'notifications', label: '消息通知' },
-        { key: 'security', label: '账号安全' },
+        { key: 'adminOverview', label: '管理概览' },
       ]
     case 'EDITOR':
       return [
         commonInfo,
         { key: 'works', label: '我的稿件' },
         { key: 'imports', label: '我的导入记录' },
-        { key: 'editorStats', label: '个人采编统计' },
         { key: 'notifications', label: '消息通知' },
+        { key: 'editorStats', label: '个人采编统计' },
         { key: 'security', label: '账号安全' },
         { key: 'favorites', label: '我的收藏事件' },
       ]
@@ -787,8 +1027,8 @@ const menus = computed(() => {
       return [
         commonInfo,
         { key: 'follows', label: '我的关注' },
-        { key: 'analystStats', label: '个人研判统计' },
         { key: 'notifications', label: '消息通知' },
+        { key: 'analystStats', label: '个人研判统计' },
         { key: 'security', label: '账号安全' },
         { key: 'favorites', label: '我的收藏事件' },
       ]
@@ -806,12 +1046,17 @@ const workTabs = [
 
 const notificationTypeMap = {
   NEWS_SUBMITTED: '新稿提醒',
+  NEWS_RESUBMITTED: '重新提交',
   REVIEW_APPROVED: '审核通过',
   REVIEW_REJECTED: '审核驳回',
   NEWS_OFFLINE: '稿件下线',
+  COMMENT: '稿件评论',
+  CITATION: '稿件引用',
   FOLLOW_UPDATE: '关注动态',
   SYSTEM: '系统通知',
   ABNORMAL: '异常提醒',
+  ADMIN_REVIEW_REMINDER: '待审提醒',
+  ADMIN_ALERT: '异常告警',
 }
 
 const reviewActionMap = {
@@ -833,8 +1078,32 @@ const logActionMap = {
   SOURCE_UPDATE: '更新信源',
   TAG_CREATE: '新增标签',
   USER_UPDATE: '更新用户',
+  USER_CREATE: '新增用户',
+  USER_DISABLE: '禁用用户',
+  USER_ENABLE: '启用用户',
+  CATEGORY_CODE_UPDATE: '修改分类编码',
+  SOURCE_CREATE: '新增信源',
+  SOURCE_DELETE: '删除信源',
+  TAG_UPDATE: '更新标签',
+  TAG_DELETE: '删除标签',
   SYSTEM_SETTING: '系统设置',
 }
+
+const logActionOptions = [
+  { value: 'LOGIN', label: '登录' },
+  { value: 'CATEGORY_CREATE', label: '新增分类' },
+  { value: 'CATEGORY_UPDATE', label: '编辑分类' },
+  { value: 'SOURCE_UPDATE', label: '更新信源' },
+  { value: 'TAG_CREATE', label: '新增标签' },
+  { value: 'USER_UPDATE', label: '更新用户' },
+  { value: 'SYSTEM_SETTING', label: '系统设置' },
+]
+
+const reviewActionOptions = [
+  { value: 'approve', label: '审核通过' },
+  { value: 'reject', label: '审核驳回' },
+  { value: 'offline', label: '下线' },
+]
 
 const focusMap = {
   normal: { text: '普通关注', type: 'info' },
@@ -853,6 +1122,32 @@ function focusTagType(level) {
 function formatTime(value) {
   if (!value) return '-'
   return String(value).replace('T', ' ').slice(0, 19)
+}
+
+function formatWaiting(value) {
+  if (value === null || value === undefined) return '-'
+  const hours = Number(value)
+  if (!Number.isFinite(hours)) return '-'
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24)
+    const rest = Math.round(hours - days * 24)
+    return `${days} 天${rest > 0 ? ` ${rest} 小时` : ''}`
+  }
+  return `${Math.round(hours * 10) / 10} 小时`
+}
+
+function priorityTagType(priority) {
+  if (priority === '高') return 'danger'
+  if (priority === '中') return 'warning'
+  return 'info'
+}
+
+function workStatusText(status) {
+  return { draft: '草稿', pending: '待审', rejected: '被驳回', published: '已发布', offline: '已下线' }[status] || status
+}
+
+function workStatusType(status) {
+  return { draft: 'info', pending: 'warning', rejected: 'danger', published: 'success', offline: 'info' }[status] || 'info'
 }
 
 function followTypeText(type) {
@@ -898,7 +1193,11 @@ async function loadProfile() {
   try {
     const res = await getProfile()
     profile.value = res.result || null
-    realNameForm.realName = profile.value?.realName || ''
+    profileForm.realName = profile.value?.realName || ''
+    profileForm.avatar = profile.value?.avatar || '/images/avatar-default.svg'
+    profileForm.department = profile.value?.department || ''
+    profileForm.contact = profile.value?.contact || ''
+    profileForm.bio = profile.value?.bio || ''
     if (roleCode.value !== 'USER') {
       await loadNotifications(true)
     }
@@ -909,22 +1208,36 @@ async function loadProfile() {
   }
 }
 
-async function saveRealName() {
-  const name = realNameForm.realName.trim()
+async function saveProfile() {
+  const name = profileForm.realName.trim()
   if (!name) {
-    ElMessage.warning('请输入真实姓名')
+    ElMessage.warning('请输入昵称')
     return
   }
   profileSaving.value = true
   try {
-    await updateProfile({ realName: name })
+    await updateProfile({
+      realName: name,
+      avatar: profileForm.avatar.trim() || '/images/avatar-default.svg',
+      department: profileForm.department.trim(),
+      contact: profileForm.contact.trim(),
+      bio: profileForm.bio.trim(),
+    })
     await userStore.fetchMe()
     profile.value.realName = name
-    realNameForm.realName = name
-    ElMessage.success('真实姓名已更新')
+    profile.value.avatar = profileForm.avatar.trim() || '/images/avatar-default.svg'
+    profile.value.department = profileForm.department.trim()
+    profile.value.contact = profileForm.contact.trim()
+    profile.value.bio = profileForm.bio.trim()
+    profileForm.realName = name
+    ElMessage.success('个人信息已保存')
   } finally {
     profileSaving.value = false
   }
+}
+
+function resetAvatar() {
+  profileForm.avatar = '/images/avatar-default.svg'
 }
 
 async function savePassword() {
@@ -1029,10 +1342,20 @@ async function markAllRead() {
 }
 
 function notificationRoute(item) {
-  if (!item.targetType || !item.targetId) return null
-  if (item.type === 'NEWS_SUBMITTED' && roleCode.value === 'REVIEWER') {
+  if (roleCode.value === 'REVIEWER' && ['NEWS_SUBMITTED', 'NEWS_RESUBMITTED'].includes(item.type)) {
     return { path: '/admin/review', query: { newsId: item.targetId } }
   }
+  if (roleCode.value === 'EDITOR' && item.targetType === 'NEWS') {
+    if (['REVIEW_REJECTED', 'NEWS_OFFLINE'].includes(item.type)) {
+      return { path: '/admin/news', query: { edit: item.targetId } }
+    }
+    return `/news/${item.targetId}`
+  }
+  if (roleCode.value === 'ADMIN') {
+    if (item.type === 'ADMIN_ALERT' || item.type === 'ABNORMAL') return '/admin/logs'
+    if (['ADMIN_REVIEW_REMINDER', 'SYSTEM'].includes(item.type)) return '/admin/dashboard'
+  }
+  if (!item.targetType || !item.targetId) return null
   if (item.targetType === 'NEWS') return `/news/${item.targetId}`
   if (item.targetType === 'EVENT') return `/events/${item.targetId}`
   if (item.targetType === 'CATEGORY') return `/category/${item.targetId}`
@@ -1068,7 +1391,7 @@ async function loadEditorImports() {
 
 async function loadEditorStats() {
   const res = await getEditorStats()
-  editorStats.value = res.result || { trend: [] }
+  editorStats.value = res.result || { trend: [], trend30: [], categoryDistribution: [] }
 }
 
 function openImportReport(row) {
@@ -1088,29 +1411,80 @@ async function loadReviewerTodo() {
   reviewRecheck.value = recheckRes.result || []
 }
 
-async function loadReviewerRecords() {
-  const res = await getMyReviewRecords()
-  reviewRecords.value = res.result || []
+async function loadReviewerRecords(page = 1) {
+  reviewRecordPage.pageNum = page
+  const params = { pageNum: reviewRecordPage.pageNum, pageSize: reviewRecordPage.pageSize }
+  if (reviewRecordFilter.action) params.action = reviewRecordFilter.action
+  if (reviewRecordFilter.dateRange?.length === 2) {
+    params.startDate = reviewRecordFilter.dateRange[0]
+    params.endDate = reviewRecordFilter.dateRange[1]
+  }
+  const res = await getMyReviewRecordsPage(params)
+  reviewRecords.value = res.result?.records || []
+  reviewRecordPage.total = res.result?.total || 0
+}
+
+function searchReviewRecords() {
+  loadReviewerRecords(1)
+}
+
+function resetReviewRecords() {
+  reviewRecordFilter.action = ''
+  reviewRecordFilter.dateRange = []
+  loadReviewerRecords(1)
+}
+
+function handleReviewRecordPageChange(page) {
+  loadReviewerRecords(page)
 }
 
 async function loadReviewerStats() {
   const res = await getReviewStats()
-  reviewStats.value = res.result || { trend: [] }
+  reviewStats.value = res.result || { trend: [], trend30: [], categoryDistribution: [] }
 }
 
 async function loadAdminOverview() {
   const res = await getAdminOverview()
-  adminOverview.value = res.result || {}
+  adminOverview.value = res.result || { roleDistribution: [], newsStatusDistribution: [], newsTrend7: [], newsTrend30: [] }
 }
 
-async function loadAdminLogs() {
-  const res = await getLogs({ pageNum: 1, pageSize: 30, mine: true })
+async function loadAdminLogs(page = 1) {
+  logPage.pageNum = page
+  const params = { pageNum: logPage.pageNum, pageSize: logPage.pageSize, mine: true }
+  if (logFilter.action) params.action = logFilter.action
+  if (logFilter.dateRange?.length === 2) {
+    params.startDate = logFilter.dateRange[0]
+    params.endDate = logFilter.dateRange[1]
+  }
+  const res = await getLogs(params)
   adminLogs.value = res.result?.records || []
+  logPage.total = res.result?.total || 0
+}
+
+function searchAdminLogs() {
+  loadAdminLogs(1)
+}
+
+function resetAdminLogs() {
+  logFilter.action = ''
+  logFilter.dateRange = []
+  loadAdminLogs(1)
+}
+
+function handleAdminLogPageChange(page) {
+  loadAdminLogs(page)
 }
 
 async function loadAnalystStats() {
   const res = await getAnalystStats()
-  analystStats.value = res.result || { topicNewsTrend: [] }
+  analystStats.value = res.result || {
+    topicNewsTrend: [],
+    activityTrend7: [],
+    activityTrend30: [],
+    followCategoryStats: [],
+    followTypeStats: [],
+    followEvents: [],
+  }
 }
 
 async function loadSection(key) {
@@ -1141,7 +1515,7 @@ async function loadSection(key) {
         await loadReviewerTodo()
         break
       case 'reviewRecords':
-        await loadReviewerRecords()
+        await loadReviewerRecords(1)
         break
       case 'reviewStats':
         await loadReviewerStats()
@@ -1150,7 +1524,7 @@ async function loadSection(key) {
         await loadAdminOverview()
         break
       case 'operations':
-        await loadAdminLogs()
+        await loadAdminLogs(1)
         break
       case 'analystStats':
         await loadAnalystStats()
@@ -1192,6 +1566,12 @@ onMounted(() => {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
+}
+
+.header-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .page-title {
@@ -1775,6 +2155,11 @@ onMounted(() => {
   gap: 10px;
 }
 
+.failure-summary {
+  white-space: normal;
+  line-height: 1.5;
+}
+
 .report-summary {
   display: flex;
   flex-wrap: wrap;
@@ -1784,7 +2169,123 @@ onMounted(() => {
   font-size: 13px;
 }
 
+.profile-form {
+  max-width: 820px;
+}
+
+.form-tip {
+  margin-top: 6px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.form-tip code {
+  color: #1f4e79;
+  background: #edf5fd;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.chart-grid .profile-card {
+  margin-bottom: 0;
+}
+
+.todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.follow-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.follow-event-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #edf0f5;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.follow-event-item:hover {
+  background: #f7faff;
+}
+
+.follow-event-item img {
+  width: 140px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #eef3f9;
+}
+
+.follow-event-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.follow-event-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.follow-event-title h4 {
+  margin: 0;
+  color: #1f2d3d;
+  font-size: 14px;
+}
+
+.follow-event-body p {
+  margin: 6px 0;
+  color: #606266;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.follow-event-body > span {
+  color: #909399;
+  font-size: 12px;
+}
+
 @media (max-width: 900px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
   .profile-shell {
     flex-direction: column;
   }

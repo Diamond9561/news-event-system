@@ -12,6 +12,10 @@ export function getMyReviewRecords() {
   return request.get('/review/my-records')
 }
 
+export function getMyReviewRecordsPage(params) {
+  return request.get('/review/my-records/page', { params })
+}
+
 export function getRecheckList() {
   return request.get('/review/recheck')
 }

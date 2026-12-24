@@ -32,6 +32,13 @@ public class NewsVO {
     private Long createBy;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime submitTime;
+
+    private String submitterName;
+    private Double waitingHours;
+    private String priority;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime publishTime;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

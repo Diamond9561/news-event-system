@@ -57,7 +57,7 @@
         <div class="footer-title">国际新闻事件管理系统</div>
         <div class="footer-line">系统说明：以中国主题为主、国际主题为辅，聚合新闻、事件、信源、标签与研判统计，服务课程演示与新闻追踪练习。</div>
         <div class="footer-line">课程项目声明：页面内容为课程演示数据，配图均为 AI 生成示意图，原文链接指向信源主页或演示定位地址，不代表具体文章原文。</div>
-        <div class="footer-copy">Spring Boot 3 + Vue 3 · 课程项目演示</div>
+        <div class="footer-copy">Spring Boot 3 + Vue 3 · v1.3.1 · 课程项目演示</div>
       </div>
     </footer>
   </div>

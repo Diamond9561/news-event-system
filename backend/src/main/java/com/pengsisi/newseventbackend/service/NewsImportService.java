@@ -16,6 +16,7 @@ import com.pengsisi.newseventbackend.mapper.NewsCategoryMapper;
 import com.pengsisi.newseventbackend.mapper.NewsImportRecordMapper;
 import com.pengsisi.newseventbackend.mapper.NewsMapper;
 import com.pengsisi.newseventbackend.mapper.NewsSourceMapper;
+import com.pengsisi.newseventbackend.mapper.SysUserMapper;
 import com.pengsisi.newseventbackend.mapper.TagMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -75,6 +76,7 @@ public class NewsImportService {
     private final NewsCategoryMapper newsCategoryMapper;
     private final NewsService newsService;
     private final NewsImportRecordMapper newsImportRecordMapper;
+    private final SysUserMapper sysUserMapper;
     private final ObjectMapper objectMapper;
 
     public byte[] template() {
@@ -122,10 +124,51 @@ public class NewsImportService {
             vo.setDuplicateRows(record.getDuplicateRows());
             vo.setInvalidRows(record.getInvalidRows());
             vo.setImportedRows(record.getImportedRows());
+            int duplicate = record.getDuplicateRows() == null ? 0 : record.getDuplicateRows();
+            int invalid = record.getInvalidRows() == null ? 0 : record.getInvalidRows();
+            vo.setFailedRows(duplicate + invalid);
+            vo.setOperatorName(operatorName(record.getEditorId()));
+            vo.setFailureSummary(buildFailureSummary(record));
             vo.setReportJson(record.getReportJson());
             vo.setCreateTime(record.getCreateTime());
             return vo;
         }).toList();
+    }
+
+    private String operatorName(Long editorId) {
+        var user = editorId == null ? null : sysUserMapper.selectById(editorId);
+        if (user == null) {
+            return "-";
+        }
+        return StringUtils.hasText(user.getRealName()) ? user.getRealName() : user.getUsername();
+    }
+
+    private String buildFailureSummary(NewsImportRecord record) {
+        if (record.getReportJson() != null && !record.getReportJson().isBlank()) {
+            try {
+                NewsImportReportVO report = objectMapper.readValue(record.getReportJson(), NewsImportReportVO.class);
+                if (report.getRows() != null) {
+                    java.util.LinkedHashSet<String> messages = new java.util.LinkedHashSet<>();
+                    for (NewsImportRowVO row : report.getRows()) {
+                        if (row.getStatus() != null && !"imported".equalsIgnoreCase(row.getStatus())
+                                && row.getMessage() != null && !row.getMessage().isBlank()) {
+                            messages.add(row.getMessage());
+                        }
+                    }
+                    if (!messages.isEmpty()) {
+                        return String.join("；", messages);
+                    }
+                }
+            } catch (Exception ignored) {
+                // 报告JSON异常时退化为数量摘要
+            }
+        }
+        int duplicate = record.getDuplicateRows() == null ? 0 : record.getDuplicateRows();
+        int invalid = record.getInvalidRows() == null ? 0 : record.getInvalidRows();
+        if (duplicate + invalid == 0) {
+            return "全部导入成功";
+        }
+        return "重复" + duplicate + "条，无效" + invalid + "条";
     }
 
     public NewsImportReportVO commit(MultipartFile file, Long editorId) {
