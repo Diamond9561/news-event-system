@@ -1348,7 +1348,7 @@ UPDATE sys_menu SET menu_icon='DataAnalysis' WHERE id=401;
 -- 通知示例：覆盖五类角色及驳回/通过/提交/系统/关注通知。
 REPLACE INTO user_notification (id,user_id,type,title,content,target_type,target_id,is_read,create_time) VALUES
   (9001,2,'REVIEW_REJECTED','稿件被驳回',CONCAT('《', (SELECT title FROM news WHERE id=11), '》被驳回，请查看具体审核意见。'),'NEWS',11,0,'2026-12-24 09:30:00'),
-  (9002,2,'REVIEW_APPROVED','稿件审核通过','稿件已通过审核并发布，请查看已发布新闻。','NEWS',82,0,'2026-12-24 09:40:00'),
+  (9002,2,'REVIEW_APPROVED','稿件审核通过','稿件已通过审核并发布，请查看已发布新闻。','NEWS',82,0,'2026-10-15 09:20:00'),
   (9003,3,'NEWS_SUBMITTED','新稿件待审核','有新的待审稿件需要核对，请进入审核工作台处理。','NEWS',7,0,'2026-12-24 09:50:00'),
   (9004,1,'SYSTEM','系统运行提示','v1.4 试运行期间请关注接口状态、备份记录和操作日志。','NEWS',null,0,'2026-12-24 10:00:00'),
   (9005,4,'FOLLOW_UPDATE','关注事件有新动态','关注的事件关联新闻已更新，请查看引用来源。','NEWS',82,0,'2026-12-24 10:10:00'),
