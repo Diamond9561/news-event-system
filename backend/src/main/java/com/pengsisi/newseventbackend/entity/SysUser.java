@@ -28,6 +28,10 @@ public class SysUser {
 
     private String bio;
 
+    private LocalDateTime passwordUpdateTime;
+
+    private String passwordStrength;
+
     private Long roleId;
 
     private Integer status;

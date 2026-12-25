@@ -35,7 +35,7 @@
 
               <figure class="article-figure">
                 <img :src="news.coverImage || FALLBACK_IMAGE" :alt="news.imageCaption || news.title" @error="imageFallback" />
-                <figcaption>{{ news.imageCaption || '新闻配图（示意图）' }}<span>{{ news.imageCredit || 'AI 生成示意图' }}</span></figcaption>
+                <figcaption>{{ news.imageCaption || '新闻配图（示意图）' }}<span>{{ news.imageCredit || '资料图片' }}</span></figcaption>
               </figure>
 
               <div class="interaction-bar">
@@ -70,7 +70,7 @@
                       <p>{{ paragraph }}</p>
                       <figure v-if="idx === Math.min(1, contentParagraphs.length - 1)" class="content-figure">
                         <img :src="news.contentImage || FALLBACK_IMAGE" :alt="news.title" @error="imageFallback" />
-                        <figcaption>正文配图（示意图）<span>{{ news.imageCredit || 'AI 生成示意图' }}</span></figcaption>
+                        <figcaption>正文配图（示意图）<span>{{ news.imageCredit || '资料图片' }}</span></figcaption>
                       </figure>
                     </template>
                   </template>
@@ -110,10 +110,10 @@
 
               <el-empty v-if="!comments.length" description="还没有已审核评论，来发表第一条观点" :image-size="70" />
               <div v-else class="comment-list">
-                <article v-for="comment in comments" :key="comment.id" class="comment-item">
+                <article v-for="comment in comments" :key="comment.id" class="comment-item" :class="{ highlighted: highlightCommentId === comment.id }" :data-comment-id="comment.id">
                   <div class="avatar">{{ (comment.userName || '读').slice(0, 1) }}</div>
                   <div class="comment-main">
-                    <div class="comment-head"><div><strong>{{ comment.userName }}</strong><span>{{ formatTime(comment.createTime) }}</span></div><button v-if="canDelete(comment)" @click="removeComment(comment.id)">删除</button></div>
+                    <div class="comment-head"><div><strong>{{ comment.userName }}</strong><span v-if="comment.auditStatus && comment.auditStatus !== 'approved'" class="comment-audit-state">{{ comment.auditStatus === 'pending' ? '待审核预览' : '已驳回预览' }}</span><span>{{ formatTime(comment.createTime) }}</span></div><button v-if="canDelete(comment)" @click="removeComment(comment.id)">删除</button></div>
                     <p>{{ comment.content }}</p>
                     <div class="comment-actions">
                       <button :class="{ active: comment.liked }" @click="toggleCommentLike(comment)">赞 {{ comment.likeCount || 0 }}</button>
@@ -121,10 +121,10 @@
                       <button @click="openReport('COMMENT', comment.id, `评论：${comment.content.slice(0, 20)}`)">举报</button>
                     </div>
                     <div v-if="comment.children?.length" class="reply-list">
-                      <div v-for="reply in comment.children" :key="reply.id" class="reply-item">
+                      <div v-for="reply in comment.children" :key="reply.id" class="reply-item" :class="{ highlighted: highlightCommentId === reply.id }" :data-comment-id="reply.id">
                         <div class="avatar small">{{ (reply.userName || '用').slice(0, 1) }}</div>
                         <div class="reply-main">
-                          <div class="comment-head"><div><strong>{{ reply.userName }}</strong><span v-if="reply.replyToUserName"> 回复 @{{ reply.replyToUserName }}</span><span>{{ formatTime(reply.createTime) }}</span></div><button v-if="canDelete(reply)" @click="removeComment(reply.id)">删除</button></div>
+                          <div class="comment-head"><div><strong>{{ reply.userName }}</strong><span v-if="reply.replyToUserName"> 回复 @{{ reply.replyToUserName }}</span><span v-if="reply.auditStatus && reply.auditStatus !== 'approved'" class="comment-audit-state">审核预览</span><span>{{ formatTime(reply.createTime) }}</span></div><button v-if="canDelete(reply)" @click="removeComment(reply.id)">删除</button></div>
                           <p>{{ reply.content }}</p>
                           <div class="comment-actions"><button :class="{ active: reply.liked }" @click="toggleCommentLike(reply)">赞 {{ reply.likeCount || 0 }}</button><button @click="setReply(reply)">回复</button></div>
                         </div>
@@ -185,7 +185,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
@@ -208,6 +208,7 @@ const comments = ref([])
 const commentText = ref('')
 const commentPosting = ref(false)
 const replyTarget = ref(null)
+const highlightCommentId = ref(Number(route.query.commentId) || null)
 const likeState = reactive({ liked: false, count: 0 })
 const newsFollow = reactive({ followed: false, id: null })
 const reportVisible = ref(false)
@@ -242,6 +243,11 @@ async function fetchDetail() {
 async function fetchComments() {
   try { const res = await getComments(route.params.id); comments.value = res.result || [] }
   catch (e) { comments.value = [] }
+  if (highlightCommentId.value) {
+    await nextTick()
+    const target = document.querySelector(`[data-comment-id="${highlightCommentId.value}"]`)
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 }
 
 async function fetchLike() {
@@ -400,6 +406,7 @@ onMounted(fetchDetail)
 .editor-foot { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; color: #94a3b8; font-size: 10px; }
 .comment-list { display: flex; flex-direction: column; }
 .comment-item { display: flex; gap: 10px; padding: 13px 0; border-top: 1px solid #edf1f6; }
+.comment-item.highlighted, .reply-item.highlighted { margin: 0 -8px; padding: 10px 8px; border-radius: 8px; background: #fff7ed; box-shadow: inset 3px 0 0 #f97316; }
 .avatar { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg,var(--theme),#0f172a); color: #fff; font-size: 12px; font-weight: 800; }
 .avatar.small { width: 25px; height: 25px; border-radius: 7px; font-size: 10px; }
 .comment-main, .reply-main { min-width: 0; flex: 1; }
@@ -407,6 +414,7 @@ onMounted(fetchDetail)
 .comment-head > div { display: flex; align-items: center; gap: 7px; }
 .comment-head strong { color: #334155; font-size: 12px; }
 .comment-head span { color: #94a3b8; font-size: 10px; }
+.comment-head .comment-audit-state { padding: 2px 6px; border-radius: 5px; background: #fff7ed; color: #c2410c; font-weight: 700; }
 .comment-head button { border: none; background: transparent; color: #dc2626; font-size: 10px; cursor: pointer; }
 .comment-main > p, .reply-main > p { margin: 5px 0 6px; color: #42526b; font-size: 13px; line-height: 1.7; }
 .comment-actions { display: flex; gap: 11px; }

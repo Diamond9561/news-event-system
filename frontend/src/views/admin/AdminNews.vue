@@ -291,7 +291,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="图片署名" prop="imageCredit">
-              <el-input v-model="form.imageCredit" placeholder="AI 生成示意图" />
+              <el-input v-model="form.imageCredit" placeholder="如：新华社发、资料图片" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -324,25 +324,7 @@
 
     <el-drawer v-model="recordsVisible" title="审核记录" size="420px">
       <div v-loading="recordsLoading">
-        <el-empty v-if="!recordsLoading && records.length === 0" description="暂无审核记录" />
-        <el-timeline v-else>
-          <el-timeline-item
-            v-for="item in records"
-            :key="item.id"
-            :timestamp="formatTime(item.createTime)"
-            placement="top"
-          >
-            <div class="record-item">
-              <div class="record-head">
-                <el-tag :type="actionTagType(item.action)" size="small" effect="plain">
-                  {{ actionText(item.action) }}
-                </el-tag>
-                <span class="reviewer">{{ item.reviewerName || '-' }}</span>
-              </div>
-              <p class="record-comment">{{ item.comment || '无意见' }}</p>
-            </div>
-          </el-timeline-item>
-        </el-timeline>
+        <ReviewTimeline :records="records" />
       </div>
     </el-drawer>
 
@@ -372,6 +354,7 @@ import { getNewsPage, getNewsDetail, createNews, updateNews, submitNews, deleteN
 import { aiKeyPoints, aiRecommend, aiSummary } from '@/api/ai'
 import { deleteNewsAttachment, getDicts, getNewsVersions, rollbackNewsVersion, uploadNewsAttachment } from '@/api/v14'
 import AiBadge from '@/components/AiBadge.vue'
+import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import { getSourceList } from '@/api/source'
 import { getEventList } from '@/api/event'
 import { getTagList } from '@/api/tag'
@@ -438,7 +421,7 @@ const form = reactive({
   coverImage: '',
   contentImage: '',
   imageCaption: '',
-  imageCredit: 'AI 生成示意图',
+  imageCredit: '资料图片',
   sourceId: null,
   sourceUrl: '',
   publishTime: '',
@@ -549,7 +532,7 @@ function resetForm() {
   form.coverImage = ''
   form.contentImage = ''
   form.imageCaption = ''
-  form.imageCredit = 'AI 生成示意图'
+  form.imageCredit = '资料图片'
   form.sourceId = null
   form.sourceUrl = ''
   form.publishTime = ''
@@ -580,7 +563,7 @@ function openEdit(row) {
   form.coverImage = row.coverImage || ''
   form.contentImage = row.contentImage || ''
   form.imageCaption = row.imageCaption || ''
-  form.imageCredit = row.imageCredit || 'AI 生成示意图'
+  form.imageCredit = row.imageCredit || '资料图片'
   form.sourceId = row.sourceId || null
   form.sourceUrl = row.sourceUrl || ''
   form.publishTime = row.publishTime ? String(row.publishTime).replace('T', ' ').slice(0, 19) : ''

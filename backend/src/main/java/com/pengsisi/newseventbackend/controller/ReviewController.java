@@ -60,9 +60,11 @@ public class ReviewController {
     }
 
     @PostMapping("/{newsId}/approve")
-    public Result<Void> approve(@PathVariable Long newsId, HttpServletRequest request) {
+    public Result<Void> approve(@PathVariable Long newsId,
+                                @RequestBody(required = false) ReviewRequest req,
+                                HttpServletRequest request) {
         Long reviewerId = (Long) request.getAttribute("currentUserId");
-        reviewService.approve(newsId, reviewerId);
+        reviewService.approve(newsId, reviewerId, req != null ? req.getComment() : null);
         return Result.success();
     }
 

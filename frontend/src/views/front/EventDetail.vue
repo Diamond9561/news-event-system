@@ -12,7 +12,7 @@
         <section class="event-hero" :class="`focus-${event.focusLevel}`">
           <div class="hero-image">
             <img :src="event.coverImage || FALLBACK_IMAGE" :alt="event.imageCaption || event.eventName" @error="imageFallback" />
-            <span class="status-chip">{{ event.status === 'archived' ? '已归档' : '持续追踪中' }}</span>
+            <span class="status-chip" :class="`status-${event.status}`">{{ eventStatusText(event.status) }}</span>
           </div>
           <div class="hero-content">
             <div class="hero-tags">
@@ -52,7 +52,7 @@
             <section class="content-panel">
               <div class="panel-head"><span class="line"></span><h2>事件背景</h2></div>
               <p class="background-text">{{ event.description || '暂无事件背景说明' }}</p>
-              <figure v-if="event.imageCaption" class="caption-note"><figcaption>{{ event.imageCaption }} · {{ event.imageCredit || 'AI 生成示意图' }}</figcaption></figure>
+              <figure v-if="event.imageCaption" class="caption-note"><figcaption>{{ event.imageCaption }} · {{ event.imageCredit || '资料图片' }}</figcaption></figure>
             </section>
 
             <section class="timeline-panel">
@@ -139,6 +139,7 @@ import { aiEventReport } from '@/api/ai'
 import { useUserStore } from '@/stores/user'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 import { formatDateTime } from '@/utils/categoryTheme'
+import { eventStatusText } from '@/utils/eventStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -245,6 +246,10 @@ onMounted(fetchDetail)
 .hero-image { position: relative; min-height: 275px; overflow: hidden; background: #eef2f7; }
 .hero-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .status-chip { position: absolute; left: 13px; top: 13px; padding: 5px 9px; border-radius: 5px; background: rgba(8,25,45,.78); color: #fff; font-size: 11px; font-weight: 700; }
+.status-chip.status-tracking { background: #15803d; }
+.status-chip.status-phase_completed { background: #2563eb; }
+.status-chip.status-ended { background: #64748b; }
+.status-chip.status-paused { background: #d97706; }
 .hero-content { padding: 25px 27px; display: flex; flex-direction: column; justify-content: center; }
 .hero-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .hero-tags span { padding: 3px 8px; border-radius: 4px; background: #eef2f7; color: #64748b; font-size: 10px; }

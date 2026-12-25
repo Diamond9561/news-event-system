@@ -405,6 +405,12 @@ public class NewsService {
         news.setStatus("pending");
         news.setSubmitTime(LocalDateTime.now());
         newsMapper.updateById(news);
+        ReviewRecord reviewRecord = new ReviewRecord();
+        reviewRecord.setNewsId(newsId);
+        reviewRecord.setReviewerId(currentUserId);
+        reviewRecord.setAction(resubmitted ? "resubmit" : "submit");
+        reviewRecord.setComment(resubmitted ? "已按审核意见修改并重新提交审核" : "编辑完成稿件并提交审核");
+        reviewRecordMapper.insert(reviewRecord);
         operationLogService.log(currentUserId, "NEWS_SUBMIT", "NEWS", newsId, news.getTitle(), "提交新闻审核");
         notificationService.notifyRole("REVIEWER", resubmitted ? "NEWS_RESUBMITTED" : "NEWS_SUBMITTED",
                 resubmitted ? "稿件重新提交" : "新稿件待审核",

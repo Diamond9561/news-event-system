@@ -46,6 +46,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -84,6 +85,13 @@ public class ProfileService {
         vo.setRealName(user.getRealName());
         vo.setRoleCode(user.getRoleCode());
         SysUser sysUser = sysUserMapper.selectById(userId);
+        SysLoginRecord latestLogin = sysLoginRecordMapper.selectOne(
+                new LambdaQueryWrapper<SysLoginRecord>()
+                        .eq(SysLoginRecord::getUserId, userId)
+                        .orderByDesc(SysLoginRecord::getLoginTime)
+                        .orderByDesc(SysLoginRecord::getId)
+                        .last("LIMIT 1")
+        );
         if (sysUser != null) {
             vo.setAvatar(StringUtils.hasText(sysUser.getAvatar()) ? sysUser.getAvatar() : "/images/avatar-default.svg");
             vo.setDepartment(sysUser.getDepartment());
@@ -91,10 +99,14 @@ public class ProfileService {
             vo.setBio(sysUser.getBio());
             vo.setAccountStatus(sysUser.getStatus());
             vo.setCreateTime(sysUser.getCreateTime());
+            vo.setPasswordUpdateTime(sysUser.getPasswordUpdateTime());
+            vo.setPasswordStrength(normalizePasswordStrength(sysUser));
+            applySecurityOverview(vo, sysUser, latestLogin);
         } else {
             vo.setAvatar("/images/avatar-default.svg");
         }
-        vo.setLastLoginTime(loginRecordService.latestTime(userId));
+        vo.setLastLoginTime(latestLogin != null ? latestLogin.getLoginTime() : loginRecordService.latestTime(userId));
+        vo.setLastLoginIp(latestLogin != null ? latestLogin.getIp() : null);
 
         List<Event> favorites = "ADMIN".equals(user.getRoleCode())
                 ? List.of()
@@ -141,8 +153,87 @@ public class ProfileService {
         if (req.getNewPassword().equals(req.getOldPassword())) {
             throw new BizException(400, "新密码不能与旧密码相同");
         }
+        if (req.getNewPassword().length() < 6 || req.getNewPassword().length() > 32) {
+            throw new BizException(400, "新密码长度需在6到32位之间");
+        }
         user.setPassword(md5(req.getNewPassword()));
+        user.setPasswordStrength(calculatePasswordStrength(req.getNewPassword()));
+        user.setPasswordUpdateTime(LocalDateTime.now());
         sysUserMapper.updateById(user);
+        notificationService.create(userId, "PASSWORD_CHANGED", "登录密码已修改",
+                "您的账号登录密码已于 " + user.getPasswordUpdateTime().toString().replace('T', ' ').substring(0, 16)
+                        + " 修改成功。当前登录会话保持有效，如非本人操作请立即联系管理员。",
+                "USER", userId);
+    }
+
+    private void applySecurityOverview(ProfileVO vo, SysUser user, SysLoginRecord latestLogin) {
+        int score = 0;
+        List<String> basis = new ArrayList<>();
+        String strength = normalizePasswordStrength(user);
+        if ("strong".equals(strength)) {
+            score += 35;
+            basis.add("密码强度：强（长度与字符组合较完整）");
+        } else if ("medium".equals(strength)) {
+            score += 22;
+            basis.add("密码强度：中（建议增加长度或符号组合）");
+        } else {
+            score += 8;
+            basis.add("密码强度：弱（建议尽快修改为字母+数字组合）");
+        }
+
+        LocalDateTime passwordTime = user.getPasswordUpdateTime();
+        if (passwordTime != null) {
+            long days = Math.max(0, ChronoUnit.DAYS.between(passwordTime, LocalDateTime.now()));
+            if (days <= 90) {
+                score += 25;
+                basis.add("上次修改密码距今 " + days + " 天，属于近期维护");
+            } else if (days <= 180) {
+                score += 15;
+                basis.add("上次修改密码距今 " + days + " 天，建议近期更新");
+            } else {
+                score += 5;
+                basis.add("上次修改密码距今 " + days + " 天，已超过半年");
+            }
+        } else {
+            basis.add("尚未记录历史密码修改时间");
+        }
+
+        if (user.getStatus() != null && user.getStatus() == 1) {
+            score += 20;
+            basis.add("账号状态正常，可正常登录");
+        } else {
+            basis.add("账号当前处于禁用状态");
+        }
+
+        if (latestLogin != null && String.valueOf(latestLogin.getResult()).startsWith("成功")) {
+            score += 20;
+            basis.add("最近一次登录成功，登录记录可追溯");
+        } else {
+            basis.add("最近登录记录不足，建议检查账号活动");
+        }
+
+        score = Math.min(100, Math.max(0, score));
+        vo.setSecurityScore(score);
+        vo.setSecurityLevel(score >= 80 ? "高" : score >= 55 ? "中" : "低");
+        vo.setSecurityBasis(basis);
+    }
+
+    private String normalizePasswordStrength(SysUser user) {
+        if (StringUtils.hasText(user.getPasswordStrength())) {
+            return user.getPasswordStrength().trim().toLowerCase();
+        }
+        return "e10adc3949ba59abbe56e057f20f883e".equals(user.getPassword()) ? "weak" : "medium";
+    }
+
+    private String calculatePasswordStrength(String password) {
+        int classes = 0;
+        if (password.matches(".*[a-z].*")) classes++;
+        if (password.matches(".*[A-Z].*")) classes++;
+        if (password.matches(".*\\d.*")) classes++;
+        if (password.matches(".*[^A-Za-z0-9].*")) classes++;
+        if (password.length() >= 10 && classes >= 3) return "strong";
+        if (password.length() >= 8 && classes >= 2) return "medium";
+        return "weak";
     }
 
     public List<ViewHistoryVO> history(Long userId) {

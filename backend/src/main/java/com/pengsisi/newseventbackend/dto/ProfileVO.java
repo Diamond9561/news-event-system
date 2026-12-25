@@ -25,6 +25,16 @@ public class ProfileVO {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime lastLoginTime;
 
+    private String lastLoginIp;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime passwordUpdateTime;
+
+    private String passwordStrength;
+    private String securityLevel;
+    private Integer securityScore;
+    private List<String> securityBasis;
+
     private List<FavoriteEventVO> favorites;
     private List<NewsBriefVO> recommendedNews;
 }

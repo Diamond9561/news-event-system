@@ -57,6 +57,11 @@ public class ReviewService {
 
     @Transactional(rollbackFor = Exception.class)
     public void approve(Long newsId, Long reviewerId) {
+        approve(newsId, reviewerId, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void approve(Long newsId, Long reviewerId, String comment) {
         News news = newsMapper.selectById(newsId);
         if (news == null) {
             throw new BizException(404, "新闻不存在");
@@ -72,11 +77,18 @@ public class ReviewService {
         }
         newsMapper.updateById(news);
 
-        saveRecord(newsId, reviewerId, "approve", "审核通过");
-        operationLogService.log(reviewerId, "REVIEW_APPROVE", "NEWS", newsId, news.getTitle(), "审核通过");
+        String opinion = StringUtils.hasText(comment) ? comment.trim() : "审核通过";
+        saveRecord(newsId, reviewerId, "approve", opinion);
+        operationLogService.log(reviewerId, "REVIEW_APPROVE", "NEWS", newsId, news.getTitle(), opinion);
         operationLogService.log(reviewerId, "NEWS_PUBLISH", "NEWS", newsId, news.getTitle(), "新闻发布");
+        SysUser reviewer = sysUserMapper.selectById(reviewerId);
+        String reviewerName = reviewer != null
+                ? (StringUtils.hasText(reviewer.getRealName()) ? reviewer.getRealName() : reviewer.getUsername())
+                : "审核编辑";
         notificationService.create(news.getCreateBy(), "REVIEW_APPROVED", "稿件审核通过",
-                "《" + news.getTitle() + "》已通过审核并发布。", "NEWS", newsId);
+                "《" + news.getTitle() + "》已通过审核并发布。审核人：" + reviewerName + "，通过时间："
+                        + LocalDateTime.now().toString().replace('T', ' ').substring(0, 16) + "，意见：" + opinion,
+                "NEWS", newsId);
         notificationService.notifyFollowers(news);
     }
 
@@ -297,8 +309,8 @@ public class ReviewService {
         List<ReviewRecord> records = reviewRecordMapper.selectList(
                 new LambdaQueryWrapper<ReviewRecord>()
                         .eq(ReviewRecord::getNewsId, newsId)
-                        .orderByDesc(ReviewRecord::getCreateTime)
-                        .orderByDesc(ReviewRecord::getId)
+                        .orderByAsc(ReviewRecord::getCreateTime)
+                        .orderByAsc(ReviewRecord::getId)
         );
         if (records.isEmpty()) {
             return Collections.emptyList();

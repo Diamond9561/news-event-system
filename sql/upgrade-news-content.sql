@@ -19,7 +19,7 @@ ALTER TABLE news
   ADD COLUMN image_caption VARCHAR(255) DEFAULT NULL COMMENT '图片说明' AFTER content_image,
   ADD COLUMN image_credit VARCHAR(128) DEFAULT NULL COMMENT '图片署名' AFTER image_caption;
 
--- 事件封面图与图注（AI 生成示意图）
+-- 事件封面图与图注（演示配图）
 UPDATE event SET
   cover_image = CASE id
     WHEN 1 THEN '/images/demo/category-international-shipping.webp'
@@ -77,7 +77,7 @@ UPDATE event SET
     WHEN 25 THEN '数字经济与产业融合场景（示意图）'
     ELSE image_caption
   END,
-  image_credit = COALESCE(image_credit, 'AI 生成示意图')
+  image_credit = COALESCE(image_credit, '演示配图')
 WHERE cover_image IS NULL OR image_caption IS NULL OR image_credit IS NULL;
 
 -- 新闻封面图继承所属事件的封面与图注
@@ -85,7 +85,7 @@ UPDATE news n
 JOIN event e ON e.id = n.event_id
 SET n.cover_image = COALESCE(n.cover_image, e.cover_image),
     n.image_caption = COALESCE(n.image_caption, e.image_caption),
-    n.image_credit = COALESCE(n.image_credit, 'AI 生成示意图')
+    n.image_credit = COALESCE(n.image_credit, '演示配图')
 WHERE n.cover_image IS NULL OR n.image_caption IS NULL OR n.image_credit IS NULL;
 
 -- 新闻正文配图按新闻分类选择

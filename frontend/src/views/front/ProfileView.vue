@@ -36,12 +36,8 @@
           </div>
           <el-menu :default-active="activeMenu" class="profile-menu" @select="handleMenuSelect">
             <el-menu-item v-for="item in menus" :key="item.key" :index="item.key">
-              <span>{{ item.label }}</span>
-              <el-badge
-                v-if="item.key === 'notifications' && unreadCount > 0"
-                :value="unreadCount"
-                class="menu-badge"
-              />
+              <span class="menu-item-label">{{ item.label }}</span>
+              <span v-if="item.key === 'notifications' && unreadCount > 0" class="menu-unread-pill">{{ unreadBadgeText }}</span>
             </el-menu-item>
           </el-menu>
         </aside>
@@ -265,7 +261,7 @@
                     <div class="favorite-meta">
                       <span>{{ item.eventType || '-' }}</span>
                       <span>{{ item.region || '-' }}</span>
-                      <span>{{ item.status === 'archived' ? '已归档' : '追踪中' }}</span>
+                      <span>{{ eventStatusText(item.status) }}</span>
                     </div>
                     <p class="favorite-progress">{{ item.latestProgress || '暂无最新进展' }}</p>
                     <div v-if="item.latestNews" class="latest-news">
@@ -534,24 +530,7 @@
                 <el-button type="primary" @click="searchReviewRecords">查询</el-button>
                 <el-button @click="resetReviewRecords">重置</el-button>
               </div>
-              <el-table :data="reviewRecords" border stripe>
-                <el-table-column label="时间" width="170">
-                  <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
-                </el-table-column>
-                <el-table-column prop="newsTitle" label="稿件" min-width="240" show-overflow-tooltip />
-                <el-table-column prop="categoryName" label="分类" width="90" />
-                <el-table-column label="审核结果" width="110">
-                  <template #default="{ row }">
-                    <el-tag :type="reviewActionType(row.action)" size="small" effect="plain">
-                      {{ reviewActionText(row.action) }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="comment" label="审核意见" min-width="220" show-overflow-tooltip />
-                <template #empty>
-                  <el-empty description="暂无审核记录" />
-                </template>
-              </el-table>
+              <ReviewTimeline :records="reviewRecords" show-news-title />
               <div class="pagination-bar">
                 <el-pagination
                   v-model:current-page="reviewRecordPage.pageNum"
@@ -796,13 +775,12 @@
                         标为已读
                       </el-button>
                       <el-button
-                        v-if="notificationRoute(item)"
                         size="small"
                         link
                         type="primary"
                         @click="openNotification(item)"
                       >
-                        查看
+                        查看详情
                       </el-button>
                     </div>
                   </div>
@@ -873,9 +851,9 @@
             <div class="section-head"><h3>系统公告</h3><span class="section-count">共 {{ announcementList.length }} 条</span></div>
             <div class="announcement-list">
               <el-empty v-if="!announcementList.length" description="暂无系统公告" />
-              <article v-for="item in announcementList" :key="item.id" class="announcement-card">
+              <article v-for="item in announcementList" :key="item.id" class="announcement-card clickable" @click="openAnnouncement(item)">
                 <div class="announcement-date"><strong>{{ String(item.publishTime || '').slice(8, 10) }}</strong><span>{{ String(item.publishTime || '').slice(5, 7) }}月</span></div>
-                <div class="announcement-main"><div><span class="announcement-tag">{{ announcementTypeText(item.announcementType) }}</span><h4>{{ item.title }}</h4></div><p>{{ item.content }}</p><small>发布时间：{{ formatTime(item.publishTime) }}</small></div>
+                <div class="announcement-main"><div><span class="announcement-tag">{{ announcementTypeText(item.announcementType) }}</span><h4>{{ item.title }}</h4></div><p>{{ announcementSummary(item) }}</p><small>发布人：{{ item.publisherName || '系统管理员' }} · {{ formatTime(item.publishTime) }} · 点击查看全文 →</small></div>
               </article>
             </div>
           </section>
@@ -888,47 +866,69 @@
                 账号状态：{{ accountStatusText }}
               </el-tag>
             </div>
-            <el-card shadow="never" class="profile-card">
-              <template #header><span class="card-title">修改密码</span></template>
-              <el-form :model="passwordForm" label-width="90px" style="max-width: 460px">
-                <el-form-item label="旧密码">
-                  <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入旧密码" />
-                </el-form-item>
-                <el-form-item label="新密码">
-                  <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="6-32位新密码" />
-                </el-form-item>
-                <el-form-item label="确认新密码">
-                  <el-input v-model="passwordForm.confirmPassword" type="password" show-password placeholder="再次输入新密码" />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="primary" :loading="passwordSaving" @click="savePassword">修改密码</el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-            <el-card shadow="never" class="profile-card">
-              <template #header><span class="card-title">最近登录记录</span></template>
-              <el-table :data="loginRecords" border stripe>
-                <el-table-column label="登录时间" width="180">
-                  <template #default="{ row }">{{ formatTime(row.loginTime) }}</template>
-                </el-table-column>
-                <el-table-column prop="ip" label="IP" width="150" />
-                <el-table-column prop="userAgent" label="浏览器/设备" min-width="220" show-overflow-tooltip />
-                <el-table-column label="结果" width="150">
-                  <template #default="{ row }">
-                    <el-tag size="small" :type="String(row.result || '成功').startsWith('成功') ? 'success' : 'danger'" effect="plain">
-                      {{ row.result || '成功' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <template #empty><el-empty description="暂无登录记录" /></template>
-              </el-table>
-            </el-card>
+            <div class="security-overview" :class="`level-${securityLevelClass}`">
+              <div class="security-score-block">
+                <div class="security-ring" :style="{ '--score': `${profile?.securityScore || 0}%` }">
+                  <div><strong>{{ profile?.securityScore ?? 0 }}</strong><span>安全分</span></div>
+                </div>
+                <div class="security-level-copy">
+                  <span class="security-eyebrow">ACCOUNT SECURITY</span>
+                  <h4>账号安全等级：{{ profile?.securityLevel || '低' }}</h4>
+                  <div class="security-progress"><i :style="{ width: `${profile?.securityScore || 0}%` }"></i></div>
+                  <p>{{ (profile?.securityBasis || ['正在评估账号安全状态'])[0] }}</p>
+                </div>
+              </div>
+              <div class="security-facts">
+                <div><span>上次修改密码</span><strong>{{ formatDate(profile?.passwordUpdateTime) }}</strong><small>密码强度：{{ passwordStrengthText(profile?.passwordStrength) }}</small></div>
+                <div><span>上次登录</span><strong>{{ formatTime(profile?.lastLoginTime) }}</strong><small>IP：{{ profile?.lastLoginIp || '未记录' }}</small></div>
+                <div><span>账号状态</span><strong :class="{ normal: Number(profile?.accountStatus) === 1 }">{{ accountStatusText }}</strong><small>状态正常，可正常使用系统</small></div>
+              </div>
+              <div class="security-basis">
+                <span>等级计算依据</span>
+                <ul><li v-for="(basis, index) in profile?.securityBasis || []" :key="index">{{ basis }}</li></ul>
+              </div>
+            </div>
+
+            <div class="security-settings-list">
+              <div class="security-setting-row">
+                <span class="setting-icon password"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7zm2 0h6V8a3 3 0 0 0-6 0v2zm3 4.2a1.7 1.7 0 0 0-1 3.1V19h2v-1.7a1.7 1.7 0 0 0-1-3.1z" fill="currentColor"/></svg></span>
+                <div class="setting-copy"><strong>登录密码</strong><span>已设置 · 上次修改于 {{ formatDate(profile?.passwordUpdateTime) }}</span><small>当前强度：{{ passwordStrengthText(profile?.passwordStrength) }}，建议使用字母与数字组合并定期更新</small></div>
+                <el-button type="primary" plain @click="openPasswordDialog">修改</el-button>
+              </div>
+
+              <div class="security-setting-row">
+                <span class="setting-icon login"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 4v5l3.6 2.1-.8 1.4L11 12.8V7h2zm-8 7H2.8a9.3 9.3 0 0 0 5 6.5L9 19.5A7 7 0 0 1 5 14zm14 0a7 7 0 0 1-4 5.5l1.2 1.6a9.3 9.3 0 0 0 5-6.5H19v-.6z" fill="currentColor"/></svg></span>
+                <div class="setting-copy"><strong>登录记录</strong><span>最近一次登录：{{ formatTime(profile?.lastLoginTime) }} · IP {{ profile?.lastLoginIp || '未记录' }}</span><small>查看最近 10 次登录时间、IP、设备与结果</small></div>
+                <el-button plain @click="toggleLoginRecords">{{ loginRecordsExpanded ? '收起' : '查看' }}</el-button>
+              </div>
+
+              <div v-if="loginRecordsExpanded" class="login-records-panel" v-loading="sectionLoading">
+                <el-empty v-if="!loginRecords.length" description="暂无登录记录" :image-size="55" />
+                <div v-for="record in loginRecords.slice(0, 10)" :key="record.id" class="login-record-row">
+                  <span class="login-result-dot" :class="{ failed: !String(record.result || '成功').startsWith('成功') }"></span>
+                  <div class="login-record-main"><strong>{{ formatTime(record.loginTime) }}</strong><span>IP：{{ record.ip || '-' }} · {{ browserName(record.userAgent) }}</span></div>
+                  <el-tag size="small" :type="String(record.result || '成功').startsWith('成功') ? 'success' : 'danger'" effect="plain">{{ record.result || '成功' }}</el-tag>
+                </div>
+              </div>
+
+              <div class="security-setting-row">
+                <span class="setting-icon account"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5z" fill="currentColor"/></svg></span>
+                <div class="setting-copy"><strong>账号信息</strong><span>用户名：{{ profile?.username || '-' }} · 角色：{{ roleName }} · {{ accountStatusText }}</span><small>注册于 {{ formatTime(profile?.createTime) }}，账号基础信息为只读</small></div>
+                <el-button plain @click="accountInfoExpanded = !accountInfoExpanded">{{ accountInfoExpanded ? '收起' : '查看' }}</el-button>
+              </div>
+              <div v-if="accountInfoExpanded" class="account-info-panel">
+                <div><span>用户名</span><strong>{{ profile?.username || '-' }}</strong></div>
+                <div><span>角色</span><strong>{{ roleName }}（{{ roleCode }}）</strong></div>
+                <div><span>注册时间</span><strong>{{ formatTime(profile?.createTime) }}</strong></div>
+                <div><span>账号状态</span><strong>{{ accountStatusText }}</strong></div>
+              </div>
+            </div>
           </section>
         </main>
       </div>
     </div>
 
-    <el-dialog v-model="importReportVisible" title="导入报告" width="880px" destroy-on-close>
+    <el-dialog v-model="importReportVisible" :title="`导入报告 · ${importReportFileName || '明细'}`" width="880px" destroy-on-close>
       <div class="report-summary">
         <span>总行数 {{ importReport.totalRows ?? 0 }}</span>
         <span>校验通过 {{ importReport.validCount ?? 0 }}</span>
@@ -939,10 +939,72 @@
       <el-table :data="importReport.rows || []" border stripe max-height="420">
         <el-table-column prop="rowNumber" label="行号" width="70" />
         <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }"><el-tag size="small" :type="importStatusTag(row.status)" effect="plain">{{ importStatusText(row.status) }}</el-tag></template>
+        </el-table-column>
         <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
-        <el-table-column prop="sourceUrl" label="原文链接" min-width="240" show-overflow-tooltip />
+        <el-table-column label="原文链接" min-width="240" show-overflow-tooltip><template #default="{ row }"><a :href="row.sourceUrl" target="_blank" rel="noopener noreferrer" class="import-source-link">{{ row.sourceUrl }}</a></template></el-table-column>
       </el-table>
+    </el-dialog>
+
+    <el-dialog v-model="passwordDialogVisible" title="修改登录密码" width="520px" destroy-on-close @closed="resetPasswordDialog">
+      <div class="password-dialog-tip"><strong>修改成功后保持当前登录</strong><span>其他已登录设备不会自动退出；系统会向本人发送一条站内安全通知。</span></div>
+      <el-form :model="passwordForm" label-width="96px" class="password-form">
+        <el-form-item label="旧密码" required>
+          <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入当前登录密码" autocomplete="current-password" />
+        </el-form-item>
+        <el-form-item label="新密码" required>
+          <el-input v-model="passwordForm.newPassword" type="password" show-password maxlength="32" placeholder="6-32 位，建议字母+数字组合" autocomplete="new-password" />
+          <div class="password-strength" :class="`strength-${newPasswordStrength.level}`">
+            <div class="strength-head"><span>新密码强度</span><strong>{{ newPasswordStrength.label }}</strong></div>
+            <div class="strength-track"><i :style="{ width: `${newPasswordStrength.percent}%` }"></i></div>
+          </div>
+          <ul class="password-rules">
+            <li :class="{ pass: passwordRules.length }">6-32 位字符</li>
+            <li :class="{ pass: passwordRules.letterAndDigit }">同时包含字母和数字</li>
+            <li :class="{ pass: passwordRules.mixedCaseOrSymbol }">建议包含大小写或符号</li>
+          </ul>
+        </el-form-item>
+        <el-form-item label="确认新密码" required>
+          <el-input v-model="passwordForm.confirmPassword" type="password" show-password maxlength="32" placeholder="请再次输入新密码" autocomplete="new-password" />
+          <div v-if="passwordForm.confirmPassword && passwordForm.newPassword !== passwordForm.confirmPassword" class="password-mismatch">两次输入的新密码不一致</div>
+          <div v-else-if="passwordForm.confirmPassword && passwordForm.newPassword && passwordForm.newPassword === passwordForm.confirmPassword" class="password-match">两次输入一致</div>
+        </el-form-item>
+        <el-alert v-if="passwordError" :title="passwordError" type="error" show-icon :closable="false" class="password-error" />
+      </el-form>
+      <template #footer><el-button @click="passwordDialogVisible = false">取消</el-button><el-button type="primary" :loading="passwordSaving" :disabled="!canSubmitPassword" @click="savePassword">确认修改</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="notificationDetailVisible" title="通知详情" width="590px" destroy-on-close>
+      <div v-if="activeNotification" class="notification-detail">
+        <div class="notification-detail-top">
+          <el-tag effect="plain">{{ notificationTypeText(activeNotification.type) }}</el-tag>
+          <span v-if="activeNotification.type === 'REVIEW_APPROVED'" class="review-result-badge approved">✓ 已通过</span>
+          <span v-else-if="activeNotification.type === 'REVIEW_REJECTED'" class="review-result-badge rejected">× 已驳回</span>
+          <span v-else-if="activeNotification.type === 'NEWS_OFFLINE'" class="review-result-badge offline">− 已下线</span>
+        </div>
+        <h3>{{ activeNotification.targetTitle || activeNotification.title }}</h3>
+        <p class="notification-detail-content">{{ activeNotification.content || '暂无详细内容' }}</p>
+        <div class="notification-detail-grid">
+          <div><span>通知标题</span><strong>{{ activeNotification.title }}</strong></div>
+          <div><span>通知时间</span><strong>{{ formatTime(activeNotification.createTime) }}</strong></div>
+          <div v-if="activeNotification.reviewerName"><span>审核人</span><strong>{{ activeNotification.reviewerName }}</strong></div>
+          <div v-if="activeNotification.reviewTime"><span>审核时间</span><strong>{{ formatTime(activeNotification.reviewTime) }}</strong></div>
+          <div v-if="activeNotification.publishedTime"><span>发布时间</span><strong>{{ formatTime(activeNotification.publishedTime) }}</strong></div>
+        </div>
+        <div v-if="activeNotification.reviewComment" class="notification-review-comment" :class="activeNotification.type === 'REVIEW_REJECTED' ? 'rejected' : 'approved'"><span>{{ activeNotification.type === 'REVIEW_REJECTED' ? '驳回原因（需修改）' : '审核意见' }}</span><p>{{ activeNotification.reviewComment }}</p></div>
+      </div>
+      <template #footer><el-button @click="notificationDetailVisible=false">关闭</el-button><el-button v-if="notificationDetailRoute" type="primary" @click="goNotificationTarget">{{ notificationActionText }}</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="announcementDetailVisible" :title="activeAnnouncement?.title || '系统公告'" width="620px" destroy-on-close>
+      <div v-if="activeAnnouncement" class="announcement-detail">
+        <div class="announcement-detail-meta"><el-tag effect="plain">{{ announcementTypeText(activeAnnouncement.announcementType) }}</el-tag><span>发布人：{{ activeAnnouncement.publisherName || '系统管理员' }}</span><span>{{ activeAnnouncement.publisherDepartment || '系统管理部' }}</span><span>{{ formatTime(activeAnnouncement.publishTime) }}</span></div>
+        <h3>{{ activeAnnouncement.title }}</h3>
+        <div class="announcement-full-content"><p v-for="(paragraph, index) in announcementParagraphs(activeAnnouncement)" :key="index">{{ paragraph }}</p></div>
+        <div class="announcement-sign">落款：{{ activeAnnouncement.publisherDepartment || '系统管理部' }}<br/>{{ String(activeAnnouncement.publishTime || '').slice(0, 10) }}</div>
+      </div>
+      <template #footer><el-button type="primary" @click="announcementDetailVisible=false">关闭</el-button></template>
     </el-dialog>
   </FrontLayout>
 </template>
@@ -954,6 +1016,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import MiniTrendChart from '@/components/MiniTrendChart.vue'
 import MiniBarChart from '@/components/MiniBarChart.vue'
+import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import { useUserStore } from '@/stores/user'
 import {
   getProfile,
@@ -988,6 +1051,7 @@ import { getLogs } from '@/api/logs'
 import { removeFavorite } from '@/api/favorite'
 import { getMyPoints, getMyFeedback, submitFeedback, getAnnouncements } from '@/api/v14'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { eventStatusText } from '@/utils/eventStatus'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -1000,6 +1064,10 @@ const sectionError = ref('')
 const activeMenu = ref('info')
 const profileSaving = ref(false)
 const passwordSaving = ref(false)
+const passwordDialogVisible = ref(false)
+const passwordError = ref('')
+const loginRecordsExpanded = ref(false)
+const accountInfoExpanded = ref(false)
 const profileForm = reactive({ realName: '', avatar: '', department: '', contact: '', bio: '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
@@ -1031,6 +1099,11 @@ const analystStats = ref({
 })
 const importReportVisible = ref(false)
 const importReport = ref({})
+const importReportFileName = ref('')
+const notificationDetailVisible = ref(false)
+const activeNotification = ref(null)
+const announcementDetailVisible = ref(false)
+const activeAnnouncement = ref(null)
 const pointsSummary = ref({ totalPoints: 0, level: '新锐读者', nextLevelPoints: 30, records: [] })
 const feedbackList = ref([])
 const feedbackSubmitting = ref(false)
@@ -1060,6 +1133,39 @@ const avatarUrl = computed(() => profile.value?.avatar || '/images/avatar-defaul
 const formAvatarUrl = computed(() => profileForm.avatar || '/images/avatar-default.svg')
 const accountStatusText = computed(() => Number(profile.value?.accountStatus) === 1 ? '启用' : '禁用')
 const unreadCount = computed(() => Number(notifications.value.unreadCount || 0))
+const unreadBadgeText = computed(() => unreadCount.value > 99 ? '99+' : String(unreadCount.value))
+const securityLevelClass = computed(() => ({ 高: 'high', 中: 'medium', 低: 'low' }[profile.value?.securityLevel] || 'low'))
+const newPasswordStrength = computed(() => {
+  const password = passwordForm.newPassword || ''
+  let score = 0
+  if (password.length >= 6) score++
+  if (password.length >= 10) score++
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++
+  if (/\d/.test(password)) score++
+  if (/[^A-Za-z0-9]/.test(password)) score++
+  if (!password) return { level: 'empty', label: '未输入', percent: 0 }
+  if (password.length >= 10 && score >= 4) return { level: 'strong', label: '强', percent: 100 }
+  if (password.length >= 8 && score >= 3) return { level: 'medium', label: '中', percent: 62 }
+  return { level: 'weak', label: '弱', percent: 28 }
+})
+const passwordRules = computed(() => {
+  const password = passwordForm.newPassword || ''
+  return {
+    length: password.length >= 6 && password.length <= 32,
+    letterAndDigit: /[A-Za-z]/.test(password) && /\d/.test(password),
+    mixedCaseOrSymbol: (/[a-z]/.test(password) && /[A-Z]/.test(password)) || /[^A-Za-z0-9]/.test(password),
+  }
+})
+const canSubmitPassword = computed(() => Boolean(passwordForm.oldPassword && passwordRules.value.length
+  && passwordForm.newPassword === passwordForm.confirmPassword && !passwordSaving.value))
+const notificationDetailRoute = computed(() => activeNotification.value ? notificationRoute(activeNotification.value) : null)
+const notificationActionText = computed(() => {
+  const type = activeNotification.value?.type
+  if (type === 'REVIEW_REJECTED' || type === 'NEWS_OFFLINE') return '去修改'
+  if (type === 'REVIEW_APPROVED') return '查看已发布新闻'
+  if (['NEWS_SUBMITTED', 'NEWS_RESUBMITTED'].includes(type)) return '前往审核'
+  return '查看相关内容'
+})
 const pointsProgress = computed(() => {
   const total = Number(pointsSummary.value.totalPoints || 0)
   const next = Number(pointsSummary.value.nextLevelPoints || 0)
@@ -1087,6 +1193,7 @@ const menus = computed(() => {
         { key: 'follows', label: '我的关注新闻' },
         { key: 'favorites', label: '我的收藏事件' },
         { key: 'recommend', label: '按关注分类推荐新闻' },
+        { key: 'notifications', label: '消息通知' },
         { key: 'security', label: '账号安全' },
       ]
     case 'REVIEWER':
@@ -1163,6 +1270,11 @@ const notificationTypeMap = {
   ABNORMAL: '异常提醒',
   ADMIN_REVIEW_REMINDER: '待审提醒',
   ADMIN_ALERT: '异常告警',
+  PASSWORD_CHANGED: '密码修改',
+  COMMENT_REPLY: '评论回复',
+  FEEDBACK_REPLIED: '反馈回复',
+  REPORT_HANDLED: '举报处理',
+  CONTENT_WARNING: '内容提醒',
 }
 
 const reviewActionMap = {
@@ -1304,9 +1416,7 @@ async function loadProfile() {
     profileForm.department = profile.value?.department || ''
     profileForm.contact = profile.value?.contact || ''
     profileForm.bio = profile.value?.bio || ''
-    if (roleCode.value !== 'USER') {
-      await loadNotifications(true)
-    }
+    await loadNotifications(true)
   } catch (e) {
     errorMessage.value = errorText(e)
   } finally {
@@ -1346,17 +1456,46 @@ function resetAvatar() {
   profileForm.avatar = '/images/avatar-default.svg'
 }
 
+function formatDate(value) {
+  if (!value) return '尚未记录'
+  return String(value).replace('T', ' ').slice(0, 10)
+}
+
+function passwordStrengthText(value) {
+  return { weak: '弱', medium: '中', strong: '强' }[value] || '弱'
+}
+
+function browserName(userAgent) {
+  const text = String(userAgent || '')
+  if (text.includes('Edg/')) return 'Microsoft Edge'
+  if (text.includes('Chrome/')) return 'Chrome 浏览器'
+  if (text.includes('Firefox/')) return 'Firefox 浏览器'
+  if (text.includes('Safari/')) return 'Safari 浏览器'
+  return text || '未知设备'
+}
+
+function openPasswordDialog() {
+  resetPasswordDialog()
+  passwordDialogVisible.value = true
+}
+
+function resetPasswordDialog() {
+  Object.assign(passwordForm, { oldPassword: '', newPassword: '', confirmPassword: '' })
+  passwordError.value = ''
+}
+
+async function toggleLoginRecords() {
+  loginRecordsExpanded.value = !loginRecordsExpanded.value
+  if (loginRecordsExpanded.value) {
+    sectionLoading.value = true
+    try { await loadLogins() } finally { sectionLoading.value = false }
+  }
+}
+
 async function savePassword() {
-  if (!passwordForm.oldPassword || !passwordForm.newPassword) {
-    ElMessage.warning('请填写旧密码和新密码')
-    return
-  }
-  if (passwordForm.newPassword.length < 6 || passwordForm.newPassword.length > 32) {
-    ElMessage.warning('新密码长度需在6到32位之间')
-    return
-  }
-  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    ElMessage.warning('两次输入的新密码不一致')
+  passwordError.value = ''
+  if (!canSubmitPassword.value) {
+    passwordError.value = '请检查旧密码、新密码规则及两次输入是否一致'
     return
   }
   passwordSaving.value = true
@@ -1365,10 +1504,12 @@ async function savePassword() {
       oldPassword: passwordForm.oldPassword,
       newPassword: passwordForm.newPassword,
     })
-    ElMessage.success('密码修改成功')
-    passwordForm.oldPassword = ''
-    passwordForm.newPassword = ''
-    passwordForm.confirmPassword = ''
+    passwordDialogVisible.value = false
+    resetPasswordDialog()
+    await Promise.all([loadProfile(), loadLogins(), loadNotifications(true)])
+    ElMessage.success('密码修改成功，当前登录保持有效，已发送站内安全通知')
+  } catch (e) {
+    passwordError.value = errorText(e)
   } finally {
     passwordSaving.value = false
   }
@@ -1485,13 +1626,20 @@ function notificationRoute(item) {
 }
 
 async function openNotification(item) {
-  const target = notificationRoute(item)
   if (item.isRead === 0) {
     try {
       await markNotificationRead(item)
     } catch (e) {}
   }
-  if (target) router.push(target)
+  activeNotification.value = item
+  notificationDetailVisible.value = true
+}
+
+function goNotificationTarget() {
+  if (notificationDetailRoute.value) {
+    notificationDetailVisible.value = false
+    router.push(notificationDetailRoute.value)
+  }
 }
 
 async function loadEditorWorks() {
@@ -1523,7 +1671,22 @@ function openImportReport(row) {
     report = {}
   }
   importReport.value = report
+  importReportFileName.value = row.fileName || ''
   importReportVisible.value = true
+}
+
+function importStatusText(status) {
+  return {
+    imported: '导入成功', valid: '校验通过', duplicate: '重复跳过', invalid: '校验失败', failed: '导入失败',
+    导入成功: '导入成功', 校验通过: '校验通过', 重复跳过: '重复跳过', 校验失败: '校验失败',
+  }[status] || status || '未知'
+}
+
+function importStatusTag(status) {
+  if (['imported', 'valid', '导入成功', '校验通过'].includes(status)) return 'success'
+  if (['duplicate', '重复跳过'].includes(status)) return 'warning'
+  if (['invalid', 'failed', '校验失败', '导入失败'].includes(status)) return 'danger'
+  return 'info'
 }
 
 async function loadReviewerTodo() {
@@ -1623,6 +1786,21 @@ async function loadAnnouncements() {
   announcementList.value = res.result || []
 }
 
+function announcementParagraphs(item) {
+  return String(item?.content || '').split(/\r?\n+/).map((line) => line.trim()).filter(Boolean)
+}
+
+function announcementSummary(item) {
+  const first = announcementParagraphs(item)[0] || item?.content || '暂无摘要'
+  const clean = first.replace(/^[一二三四五六七八九十]+、[^：:]*[：:]?/, '').trim()
+  return clean.length > 92 ? `${clean.slice(0, 92)}…` : clean
+}
+
+function openAnnouncement(item) {
+  activeAnnouncement.value = item
+  announcementDetailVisible.value = true
+}
+
 async function submitFeedbackForm() {
   if (!feedbackForm.title.trim() || !feedbackForm.content.trim()) {
     ElMessage.warning('请填写反馈标题和详细说明')
@@ -1692,7 +1870,7 @@ async function loadSection(key) {
         await loadNotifications()
         break
       case 'security':
-        await loadLogins()
+        await Promise.all([loadProfile(), loadLogins()])
         break
       case 'points':
         await loadPoints()
@@ -1819,6 +1997,8 @@ onMounted(() => {
 .profile-menu :deep(.el-menu-item) {
   height: 44px;
   line-height: 44px;
+  display: flex;
+  align-items: center;
 }
 
 .profile-menu :deep(.el-menu-item.is-active) {
@@ -1827,8 +2007,25 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.menu-badge {
-  margin-left: auto;
+.menu-item-label { flex: 1; min-width: 0; }
+.menu-unread-pill {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  margin-left: 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #fff;
+  background: #dc2626;
+  box-shadow: 0 2px 6px rgba(220,38,38,.28);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .profile-main {
@@ -2500,6 +2697,110 @@ onMounted(() => {
 .announcement-main h4 { margin: 0; color: #334155; font-size: 14px; }
 .announcement-main p { margin: 7px 0; color: #64748b; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .announcement-main small { color: #94a3b8; font-size: 10px; }
+.announcement-card.clickable { cursor: pointer; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.announcement-card.clickable:hover { transform: translateY(-1px); border-color: #f0c36a; box-shadow: 0 7px 18px rgba(180,83,9,.1); }
+
+.security-overview {
+  position: relative;
+  margin-bottom: 15px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(120deg,#0d2d55,#1d4ed8 58%,#6d28d9);
+  box-shadow: 0 10px 26px rgba(29,78,216,.18);
+}
+.security-overview.level-high { background: linear-gradient(120deg,#064e3b,#0f766e 58%,#15803d); }
+.security-overview.level-medium { background: linear-gradient(120deg,#0d2d55,#1d4ed8 58%,#6d28d9); }
+.security-overview.level-low { background: linear-gradient(120deg,#7c2d12,#c2410c 58%,#be123c); }
+.security-overview::after { content: ''; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border: 34px solid rgba(255,255,255,.06); border-radius: 50%; pointer-events: none; }
+.security-score-block { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; }
+.security-ring { flex-shrink: 0; width: 104px; height: 104px; padding: 8px; border-radius: 50%; background: conic-gradient(#fff var(--score),rgba(255,255,255,.16) 0); box-sizing: border-box; }
+.security-ring > div { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; align-content: center; background: rgba(8,26,50,.45); }
+.security-ring strong { font-size: 27px; line-height: 1; }
+.security-ring span { margin-top: 3px; color: rgba(255,255,255,.68); font-size: 10px; }
+.security-level-copy { flex: 1; min-width: 0; }
+.security-eyebrow { color: rgba(255,255,255,.58); font-size: 9px; font-weight: 800; letter-spacing: 2px; }
+.security-level-copy h4 { margin: 5px 0 8px; font-size: 21px; }
+.security-progress { max-width: 390px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.17); overflow: hidden; }
+.security-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#fde68a,#fff); }
+.security-level-copy p { margin: 8px 0 0; color: rgba(255,255,255,.73); font-size: 11px; }
+.security-facts { position: relative; z-index: 1; margin-top: 18px; padding-top: 15px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; border-top: 1px solid rgba(255,255,255,.14); }
+.security-facts > div { padding: 10px 11px; border-radius: 8px; background: rgba(255,255,255,.09); }
+.security-facts span { display: block; color: rgba(255,255,255,.58); font-size: 10px; }
+.security-facts strong { display: block; margin: 4px 0 2px; font-size: 13px; }
+.security-facts strong.normal { color: #bbf7d0; }
+.security-facts small { color: rgba(255,255,255,.58); font-size: 9px; }
+.security-basis { position: relative; z-index: 1; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(4,17,35,.23); }
+.security-basis > span { color: #bfdbfe; font-size: 10px; font-weight: 700; }
+.security-basis ul { margin: 5px 0 0; padding-left: 17px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 18px; color: rgba(255,255,255,.74); font-size: 10px; line-height: 1.55; }
+
+.security-settings-list { overflow: hidden; border-radius: 11px; border: 1px solid #dbe4ef; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.04); }
+.security-setting-row { min-height: 78px; padding: 14px 16px; display: flex; align-items: center; gap: 13px; border-bottom: 1px solid #e8edf4; }
+.security-setting-row:last-child { border-bottom: none; }
+.setting-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; }
+.setting-icon svg { width: 21px; height: 21px; }
+.setting-icon.password { background: linear-gradient(135deg,#2563eb,#60a5fa); }
+.setting-icon.login { background: linear-gradient(135deg,#7c3aed,#a78bfa); }
+.setting-icon.account { background: linear-gradient(135deg,#0f766e,#2dd4bf); }
+.setting-copy { flex: 1; min-width: 0; }
+.setting-copy strong { display: block; color: #27384f; font-size: 14px; }
+.setting-copy span { display: block; margin-top: 3px; color: #64748b; font-size: 12px; }
+.setting-copy small { display: block; margin-top: 3px; color: #94a3b8; font-size: 10px; }
+.login-records-panel { padding: 8px 16px 12px 69px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+.login-record-row { display: grid; grid-template-columns: 12px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 9px 7px; border-bottom: 1px dashed #dbe4ef; }
+.login-record-row:last-child { border-bottom: none; }
+.login-result-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #dcfce7; }
+.login-result-dot.failed { background: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
+.login-record-main strong { display: block; color: #334155; font-size: 12px; }
+.login-record-main span { display: block; margin-top: 2px; color: #7b8798; font-size: 10px; }
+.account-info-panel { padding: 12px 16px 15px 69px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 18px; }
+.account-info-panel div { display: flex; flex-direction: column; gap: 2px; }
+.account-info-panel span { color: #94a3b8; font-size: 10px; }
+.account-info-panel strong { color: #334155; font-size: 12px; }
+
+.password-dialog-tip { margin-bottom: 15px; padding: 10px 12px; border-radius: 8px; background: #eff6ff; border-left: 3px solid #3b82f6; }
+.password-dialog-tip strong { display: block; color: #1d4ed8; font-size: 12px; }
+.password-dialog-tip span { display: block; margin-top: 2px; color: #64748b; font-size: 11px; }
+.password-form :deep(.el-form-item__content) { display: block; }
+.password-strength { margin-top: 8px; padding: 8px 10px; border-radius: 7px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.strength-head { display: flex; justify-content: space-between; margin-bottom: 5px; color: #64748b; font-size: 10px; }
+.strength-track { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.strength-track i { display: block; height: 100%; border-radius: inherit; transition: width .2s, background .2s; }
+.strength-weak .strength-head strong { color: #dc2626; } .strength-weak .strength-track i { background: #ef4444; }
+.strength-medium .strength-head strong { color: #d97706; } .strength-medium .strength-track i { background: #f59e0b; }
+.strength-strong .strength-head strong { color: #15803d; } .strength-strong .strength-track i { background: #22c55e; }
+.password-rules { margin: 7px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px 10px; }
+.password-rules li { color: #94a3b8; font-size: 10px; }
+.password-rules li::before { content: '○ '; }
+.password-rules li.pass { color: #15803d; }
+.password-rules li.pass::before { content: '✓ '; }
+.password-mismatch { margin-top: 5px; color: #dc2626; font-size: 11px; }
+.password-match { margin-top: 5px; color: #15803d; font-size: 11px; }
+.password-error { margin-left: 96px; }
+
+.notification-detail-top { display: flex; align-items: center; gap: 8px; }
+.review-result-badge { padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.review-result-badge.approved { color: #166534; background: #dcfce7; }
+.review-result-badge.rejected { color: #b91c1c; background: #fee2e2; }
+.review-result-badge.offline { color: #475569; background: #e2e8f0; }
+.notification-detail h3 { margin: 13px 0 8px; color: #1e293b; font-size: 18px; line-height: 1.45; }
+.notification-detail-content { margin: 0 0 13px; padding: 11px 12px; border-radius: 8px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.75; }
+.notification-detail-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
+.notification-detail-grid > div { padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 7px; }
+.notification-detail-grid span { display: block; color: #94a3b8; font-size: 10px; } .notification-detail-grid strong { display: block; margin-top: 2px; color: #334155; font-size: 12px; }
+.notification-review-comment { margin-top: 11px; padding: 11px 12px; border-radius: 8px; }
+.notification-review-comment.rejected { background: #fff1f2; border-left: 4px solid #ef4444; }
+.notification-review-comment.approved { background: #ecfdf5; border-left: 4px solid #22c55e; }
+.notification-review-comment span { font-size: 10px; font-weight: 800; } .notification-review-comment.rejected span { color: #b91c1c; } .notification-review-comment.approved span { color: #15803d; }
+.notification-review-comment p { margin: 5px 0 0; color: #334155; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+
+.announcement-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: #64748b; font-size: 11px; }
+.announcement-detail h3 { margin: 15px 0 13px; color: #172b45; font-size: 20px; line-height: 1.45; }
+.announcement-full-content { padding: 4px 2px; }
+.announcement-full-content p { margin: 0 0 12px; color: #334155; font-size: 14px; line-height: 1.95; text-indent: 2em; }
+.announcement-sign { margin-top: 16px; padding-top: 11px; border-top: 1px dashed #dbe4ef; color: #64748b; font-size: 12px; line-height: 1.7; text-align: right; }
+.import-source-link { color: #2563eb; text-decoration: none; } .import-source-link:hover { text-decoration: underline; }
 
 @media (max-width: 900px) {
   .chart-grid {

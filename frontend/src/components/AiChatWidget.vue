@@ -1,7 +1,7 @@
 <template>
-  <div class="ai-chat-root" :class="{ 'is-open': open }">
+  <div class="ai-chat-root" :class="{ 'is-open': open, 'is-dragging': dragging }" :style="rootStyle">
     <transition name="ai-panel">
-      <section v-if="open" class="ai-panel" aria-label="AI 新闻问答助手">
+      <section v-if="open" class="ai-panel" :style="panelStyle" aria-label="AI 新闻问答助手">
         <header class="chat-head">
           <div class="head-brand">
             <div class="head-icon">
@@ -20,6 +20,9 @@
             </button>
             <button class="icon-btn" title="清空对话" @click="clearChat">
               <svg viewBox="0 0 24 24"><path d="M7 7h10l-.8 12H7.8L7 7zm2-3h6l1 2h3v2H5V6h3l1-2zm1 6v6h2v-6h-2zm4 0v6h2v-6h-2z" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-btn" title="恢复按钮默认位置" @click="resetPosition">
+              <svg viewBox="0 0 24 24"><path d="M12 4V1L7 5l5 4V6a6 6 0 1 1-5.65 8h-2.1A8 8 0 1 0 12 4z" fill="currentColor"/></svg>
             </button>
             <button class="icon-btn" title="关闭" @click="open = false">
               <svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5z" fill="currentColor"/></svg>
@@ -135,7 +138,9 @@
       </section>
     </transition>
 
-    <button class="floating-btn" :class="{ active: open }" @click="toggleOpen">
+    <button ref="floatingButtonRef" class="floating-btn" :class="{ active: open, dragging }" title="按住可拖动，双击恢复默认位置"
+      @pointerdown="startDrag" @pointermove="onDragMove" @pointerup="endDrag" @pointercancel="cancelDrag"
+      @dblclick.stop="resetPosition" @keydown.enter.prevent="toggleOpen" @keydown.space.prevent="toggleOpen">
       <span v-if="!open" class="pulse"></span>
       <svg v-if="!open" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2.5l1.75 5.2 5.25 1.8-5.25 1.8L12 16.5l-1.75-5.2L5 9.5l5.25-1.8L12 2.5zm6.2 11.2l.85 2.45 2.45.85-2.45.85-.85 2.45-.85-2.45-2.45-.85 2.45-.85.85-2.45zM5.1 14.8l.72 2.08 2.08.72-2.08.72-.72 2.08-.72-2.08-2.08-.72 2.08-.72.72-2.08z" fill="currentColor"/>
@@ -147,7 +152,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import AiBadge from '@/components/AiBadge.vue'
@@ -166,6 +171,32 @@ const sessionId = ref(null)
 const sessions = ref([])
 const showHistory = ref(false)
 const messageListRef = ref(null)
+const floatingButtonRef = ref(null)
+const dragging = ref(false)
+const POSITION_KEY = 'ai_chat_button_position'
+const EDGE_MARGIN = 14
+const SNAP_THRESHOLD = 30
+const viewport = reactive({ width: typeof window === 'undefined' ? 1440 : window.innerWidth, height: typeof window === 'undefined' ? 900 : window.innerHeight })
+const position = reactive({ x: 0, y: 0 })
+let dragState = null
+
+const rootStyle = computed(() => ({ left: `${position.x}px`, top: `${position.y}px` }))
+const panelStyle = computed(() => {
+  if (!open.value || viewport.width <= 640) return {}
+  const panelWidth = Math.min(430, viewport.width - 20)
+  const panelHeight = Math.min(760, viewport.height - 20)
+  const buttonSize = 54
+  let left = position.x + buttonSize + 8 + panelWidth > viewport.width - 10
+    ? position.x - panelWidth - 8
+    : position.x + buttonSize + 8
+  if (position.x + buttonSize / 2 > viewport.width / 2) left = position.x - panelWidth + buttonSize
+  left = Math.min(Math.max(10, left), Math.max(10, viewport.width - panelWidth - 10))
+  let top = position.y + panelHeight + 70 > viewport.height
+    ? position.y - panelHeight - 10
+    : position.y + buttonSize + 10
+  top = Math.min(Math.max(10, top), Math.max(10, viewport.height - panelHeight - 10))
+  return { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' }
+})
 
 const quickQuestions = [
   '最近有哪些新能源相关新闻？',
@@ -178,6 +209,99 @@ const followQuestions = ['继续看相关新闻', '看看热度排行', '换个�
 
 function key() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+function buttonSize() {
+  const rect = floatingButtonRef.value?.getBoundingClientRect()
+  return { width: rect?.width || 106, height: rect?.height || 54 }
+}
+
+function clampButtonPosition(x, y, width = buttonSize().width, height = buttonSize().height) {
+  return {
+    x: Math.min(Math.max(EDGE_MARGIN, x), Math.max(EDGE_MARGIN, viewport.width - width - EDGE_MARGIN)),
+    y: Math.min(Math.max(EDGE_MARGIN, y), Math.max(EDGE_MARGIN, viewport.height - height - EDGE_MARGIN)),
+  }
+}
+
+function applyPosition(x, y, persist = false) {
+  const next = clampButtonPosition(x, y)
+  position.x = next.x
+  position.y = next.y
+  if (persist) localStorage.setItem(POSITION_KEY, JSON.stringify(next))
+}
+
+function resetPosition(showMessage = true) {
+  const size = buttonSize()
+  applyPosition(viewport.width - size.width - EDGE_MARGIN, viewport.height - size.height - EDGE_MARGIN, true)
+  if (showMessage) ElMessage.success('AI 按钮已恢复默认位置')
+}
+
+function restorePosition() {
+  viewport.width = window.innerWidth
+  viewport.height = window.innerHeight
+  try {
+    const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null')
+    if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+      applyPosition(Number(saved.x), Number(saved.y), false)
+      return
+    }
+  } catch {}
+  resetPosition(false)
+}
+
+function startDrag(event) {
+  if (event.button !== undefined && event.button !== 0) return
+  const size = buttonSize()
+  dragState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: position.x, originY: position.y, width: size.width, height: size.height, moved: false }
+  try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+}
+
+function onDragMove(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return
+  const dx = event.clientX - dragState.startX
+  const dy = event.clientY - dragState.startY
+  if (!dragState.moved && Math.hypot(dx, dy) < 5) return
+  dragState.moved = true
+  dragging.value = true
+  const next = clampButtonPosition(dragState.originX + dx, dragState.originY + dy, dragState.width, dragState.height)
+  position.x = next.x
+  position.y = next.y
+}
+
+function snapToEdge(width, height) {
+  let x = position.x
+  let y = position.y
+  if (x <= SNAP_THRESHOLD) x = EDGE_MARGIN
+  if (x + width >= viewport.width - SNAP_THRESHOLD) x = viewport.width - width - EDGE_MARGIN
+  if (y <= SNAP_THRESHOLD) y = EDGE_MARGIN
+  if (y + height >= viewport.height - SNAP_THRESHOLD) y = viewport.height - height - EDGE_MARGIN
+  applyPosition(x, y, true)
+}
+
+function endDrag(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return
+  try { event.currentTarget.releasePointerCapture(event.pointerId) } catch {}
+  const wasMoved = dragState.moved
+  const width = dragState.width
+  const height = dragState.height
+  dragState = null
+  dragging.value = false
+  if (wasMoved) {
+    snapToEdge(width, height)
+    return
+  }
+  if (event.detail <= 1) toggleOpen()
+}
+
+function cancelDrag() {
+  dragState = null
+  dragging.value = false
+}
+
+function handleResize() {
+  viewport.width = window.innerWidth
+  viewport.height = window.innerHeight
+  applyPosition(position.x, position.y, false)
 }
 
 function toggleOpen() {
@@ -382,14 +506,23 @@ watch(open, (value) => {
 })
 
 onMounted(() => {
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && open.value) open.value = false
-  })
+  nextTick(restorePosition)
+  window.addEventListener('resize', handleResize)
+  window.addEventListener('keydown', handleEscape)
+})
+
+function handleEscape(event) {
+  if (event.key === 'Escape' && open.value) open.value = false
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  window.removeEventListener('keydown', handleEscape)
 })
 </script>
 
 <style scoped>
-.ai-chat-root { position: fixed; right: 22px; bottom: 22px; z-index: 1600; }
+.ai-chat-root { position: fixed; z-index: 1800; width: auto; height: auto; }
 .floating-btn {
   position: relative;
   min-width: 62px;
@@ -405,12 +538,15 @@ onMounted(() => {
   justify-content: center;
   gap: 7px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .floating-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 35px rgba(79, 70, 229, 0.48); }
 .floating-btn svg { width: 23px; height: 23px; }
 .floating-btn.active { min-width: 48px; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+.floating-btn.dragging { cursor: grabbing; transform: scale(1.05); transition: none; box-shadow: 0 18px 38px rgba(79,70,229,.5); }
 .pulse {
   position: absolute; inset: -5px; border-radius: inherit;
   border: 2px solid rgba(124, 58, 237, 0.55); animation: pulse 2s infinite;
@@ -418,9 +554,9 @@ onMounted(() => {
 @keyframes pulse { 0% { transform: scale(.94); opacity: .9; } 70% { transform: scale(1.12); opacity: 0; } 100% { opacity: 0; } }
 
 .ai-panel {
-  position: absolute;
-  right: 0;
-  bottom: 66px;
+  position: fixed;
+  right: auto;
+  bottom: auto;
   width: min(430px, calc(100vw - 32px));
   height: min(760px, calc(100vh - 96px));
   display: flex;
@@ -530,8 +666,7 @@ onMounted(() => {
 .ai-panel-enter-from, .ai-panel-leave-to { opacity: 0; transform: translateY(12px) scale(.96); }
 
 @media (max-width: 640px) {
-  .ai-chat-root { right: 14px; bottom: 14px; }
-  .ai-chat-root.is-open { inset: 0; }
+  .ai-chat-root.is-open { left: 0 !important; top: 0 !important; right: 0; bottom: 0; width: auto; height: auto; }
   .ai-panel {
     position: fixed; inset: 0; width: 100vw; height: 100vh; max-height: none;
     border-radius: 0; border: none;

@@ -25,6 +25,10 @@ DELIMITER ;
 
 CALL v14_add_column_if_missing('news', 'view_count',
   "INT NOT NULL DEFAULT 0 COMMENT '累计阅读量'");
+CALL v14_add_column_if_missing('sys_user', 'password_update_time',
+  "DATETIME DEFAULT NULL COMMENT '最近一次修改密码时间'");
+CALL v14_add_column_if_missing('sys_user', 'password_strength',
+  "VARCHAR(16) NOT NULL DEFAULT 'weak' COMMENT '密码强度：weak/medium/strong'");
 DROP PROCEDURE IF EXISTS v14_add_column_if_missing;
 -- 18. 新闻评论表
 CREATE TABLE IF NOT EXISTS news_comment (

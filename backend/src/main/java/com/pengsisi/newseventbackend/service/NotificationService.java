@@ -6,12 +6,15 @@ import com.pengsisi.newseventbackend.common.BizException;
 import com.pengsisi.newseventbackend.dto.NotificationListVO;
 import com.pengsisi.newseventbackend.dto.NotificationVO;
 import com.pengsisi.newseventbackend.entity.News;
+import com.pengsisi.newseventbackend.entity.ReviewRecord;
 import com.pengsisi.newseventbackend.entity.NewsTag;
 import com.pengsisi.newseventbackend.entity.SysRole;
 import com.pengsisi.newseventbackend.entity.SysUser;
 import com.pengsisi.newseventbackend.entity.UserFollow;
 import com.pengsisi.newseventbackend.entity.UserNotification;
 import com.pengsisi.newseventbackend.mapper.NewsTagMapper;
+import com.pengsisi.newseventbackend.mapper.NewsMapper;
+import com.pengsisi.newseventbackend.mapper.ReviewRecordMapper;
 import com.pengsisi.newseventbackend.mapper.SysRoleMapper;
 import com.pengsisi.newseventbackend.mapper.SysUserMapper;
 import com.pengsisi.newseventbackend.mapper.UserFollowMapper;
@@ -34,6 +37,8 @@ public class NotificationService {
     private final NewsTagMapper newsTagMapper;
     private final SysRoleMapper sysRoleMapper;
     private final SysUserMapper sysUserMapper;
+    private final NewsMapper newsMapper;
+    private final ReviewRecordMapper reviewRecordMapper;
 
     public NotificationListVO list(Long userId) {
         NotificationListVO vo = new NotificationListVO();
@@ -174,6 +179,46 @@ public class NotificationService {
         vo.setTargetId(notification.getTargetId());
         vo.setIsRead(notification.getIsRead());
         vo.setCreateTime(notification.getCreateTime());
+        if ("NEWS".equals(notification.getTargetType()) && notification.getTargetId() != null) {
+            News news = newsMapper.selectById(notification.getTargetId());
+            if (news != null) {
+                vo.setTargetTitle(news.getTitle());
+                if ("REVIEW_APPROVED".equals(notification.getType())) {
+                    vo.setPublishedTime(news.getPublishTime());
+                }
+            }
+            String action = switch (String.valueOf(notification.getType())) {
+                case "REVIEW_REJECTED" -> "reject";
+                case "REVIEW_APPROVED" -> "approve";
+                case "NEWS_OFFLINE" -> "offline";
+                default -> null;
+            };
+            if (action != null) {
+                ReviewRecord record = reviewRecordMapper.selectOne(
+                        new LambdaQueryWrapper<ReviewRecord>()
+                                .eq(ReviewRecord::getNewsId, notification.getTargetId())
+                                .eq(ReviewRecord::getAction, action)
+                                .orderByDesc(ReviewRecord::getCreateTime)
+                                .orderByDesc(ReviewRecord::getId)
+                                .last("LIMIT 1")
+                );
+                if (record != null) {
+                    SysUser reviewer = sysUserMapper.selectById(record.getReviewerId());
+                    vo.setReviewerName(reviewer != null
+                            ? (StringUtils.hasText(reviewer.getRealName()) ? reviewer.getRealName() : reviewer.getUsername())
+                            : "审核编辑");
+                    vo.setReviewComment(record.getComment());
+                    vo.setReviewTime(record.getCreateTime());
+                    String title = news != null ? news.getTitle() : "关联稿件";
+                    if ("REVIEW_REJECTED".equals(notification.getType())) {
+                        vo.setContent("《" + title + "》未通过审核。审核意见：" + record.getComment());
+                    } else if ("REVIEW_APPROVED".equals(notification.getType())) {
+                        vo.setContent("《" + title + "》已通过审核并发布。审核人：" + vo.getReviewerName()
+                                + "，通过时间：" + record.getCreateTime().toString().replace('T', ' ').substring(0, 16) + "。");
+                    }
+                }
+            }
+        }
         return vo;
     }
 }

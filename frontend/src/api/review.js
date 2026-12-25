@@ -20,8 +20,8 @@ export function getRecheckList() {
   return request.get('/review/recheck')
 }
 
-export function approveNews(newsId) {
-  return request.post(`/review/${newsId}/approve`)
+export function approveNews(newsId, data) {
+  return request.post(`/review/${newsId}/approve`, data || {})
 }
 
 export function rejectNews(newsId, data) {

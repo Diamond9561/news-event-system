@@ -18,8 +18,7 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 140px">
-            <el-option label="追踪中" value="tracking" />
-            <el-option label="已归档" value="archived" />
+            <el-option v-for="item in EVENT_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="事件类型">
@@ -75,8 +74,9 @@
         <div class="event-meta">
           <span>类型：{{ item.eventType || '-' }}</span>
           <span>地区：{{ item.region || '-' }}</span>
-          <span>状态：{{ item.status === 'archived' ? '已归档' : '追踪中' }}</span>
+          <el-tag :type="eventStatusMeta(item.status).tagType" size="small" effect="plain" class="event-status-tag">状态：{{ eventStatusMeta(item.status).label }}</el-tag>
           <span>开始：{{ formatTime(item.startTime) }}</span>
+          <span v-if="item.endTime">结束：{{ formatTime(item.endTime) }}</span>
         </div>
       </el-card>
     </div>
@@ -85,11 +85,13 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getEventList } from '@/api/event'
+import { EVENT_STATUS_OPTIONS, eventStatusMeta } from '@/utils/eventStatus'
 
 const router = useRouter()
+const route = useRoute()
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -97,7 +99,7 @@ const list = ref([])
 
 const query = reactive({
   region: '',
-  status: '',
+  status: typeof route.query.status === 'string' ? route.query.status : '',
   eventType: '',
   focusLevel: '',
 })
@@ -214,4 +216,5 @@ onMounted(fetchList)
   font-size: 13px;
   color: #606266;
 }
+.event-status-tag { align-self: flex-start; }
 </style>

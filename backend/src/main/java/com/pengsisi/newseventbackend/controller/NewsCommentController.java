@@ -22,7 +22,12 @@ public class NewsCommentController {
 
     @GetMapping("/news/{newsId}/comments")
     public Result<List<CommentVO>> list(@PathVariable Long newsId, HttpServletRequest request) {
-        return Result.success(commentService.listApproved(newsId, (Long) request.getAttribute("currentUserId")));
+        Long userId = (Long) request.getAttribute("currentUserId");
+        String role = (String) request.getAttribute("currentRoleCode");
+        if ("ADMIN".equals(role) || "REVIEWER".equals(role)) {
+            return Result.success(commentService.listForModeration(newsId, userId));
+        }
+        return Result.success(commentService.listApproved(newsId, userId));
     }
 
     @PostMapping("/news/{newsId}/comments")

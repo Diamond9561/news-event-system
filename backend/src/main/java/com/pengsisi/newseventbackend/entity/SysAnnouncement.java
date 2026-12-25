@@ -2,6 +2,7 @@ package com.pengsisi.newseventbackend.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -22,4 +23,10 @@ public class SysAnnouncement {
     private Long createBy;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+
+    @TableField(exist = false)
+    private String publisherName;
+
+    @TableField(exist = false)
+    private String publisherDepartment;
 }

@@ -26,7 +26,7 @@
         <div class="event-meta" @click="router.push(`/events/${item.id}`)">
           <span>类型：{{ item.eventType || '-' }}</span>
           <span>地区：{{ item.region || '-' }}</span>
-          <span>状态：{{ item.status === 'archived' ? '已归档' : '追踪中' }}</span>
+          <span>状态：{{ eventStatusText(item.status) }}</span>
           <span>开始：{{ formatTime(item.startTime) }}</span>
         </div>
 
@@ -45,6 +45,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getMyFavorites, removeFavorite } from '@/api/favorite'
+import { eventStatusText } from '@/utils/eventStatus'
 
 const router = useRouter()
 

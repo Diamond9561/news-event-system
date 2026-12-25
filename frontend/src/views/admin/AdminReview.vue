@@ -86,23 +86,22 @@
 
       <el-tab-pane label="我的审核记录" name="myRecords">
         <el-card shadow="never">
-          <el-table v-loading="myRecordsLoading" :data="myRecords" border stripe>
-            <el-table-column label="时间" width="170">
-              <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
-            </el-table-column>
-            <el-table-column prop="newsTitle" label="稿件" min-width="240" show-overflow-tooltip />
-            <el-table-column label="动作" width="100">
-              <template #default="{ row }">
-                <el-tag :type="actionTagType(row.action)" size="small" effect="plain">
-                  {{ actionText(row.action) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="comment" label="审核意见" min-width="220" show-overflow-tooltip />
-            <template #empty>
-              <el-empty :description="myRecordsLoading ? '正在加载...' : '暂无审核记录'" />
-            </template>
-          </el-table>
+          <div class="records-filter">
+            <el-radio-group v-model="myRecordFilter.action" size="small" @change="loadMyRecords(1)">
+              <el-radio-button value="">全部</el-radio-button>
+              <el-radio-button value="approve">审核通过</el-radio-button>
+              <el-radio-button value="reject">审核驳回</el-radio-button>
+              <el-radio-button value="offline">下线</el-radio-button>
+            </el-radio-group>
+            <span class="records-total">共 {{ myRecordPage.total }} 条 · 与顶部“我的通过/驳回/下线”统计一致</span>
+            <el-button size="small" @click="loadMyRecords(myRecordPage.pageNum)">刷新</el-button>
+          </div>
+          <div v-loading="myRecordsLoading" class="my-records-timeline">
+            <ReviewTimeline :records="myRecords" show-news-title />
+          </div>
+          <div class="records-pagination">
+            <el-pagination v-model:current-page="myRecordPage.pageNum" :page-size="myRecordPage.pageSize" :total="myRecordPage.total" layout="total, prev, pager, next" background @current-change="loadMyRecords" />
+          </div>
         </el-card>
       </el-tab-pane>
     </el-tabs>
@@ -126,40 +125,42 @@
       </template>
     </el-dialog>
 
-    <!-- 稿件详情核对 -->
-    <el-drawer v-model="detailVisible" title="稿件详情与原文核对" size="640px">
+    <!-- 稿件详情与原文对照核对 -->
+    <el-drawer v-model="detailVisible" title="稿件详情与原文对照核对" size="92%">
       <div v-if="detailRow" class="detail-body">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="标题">{{ detailRow.title }}</el-descriptions-item>
-          <el-descriptions-item label="分类">{{ detailRow.categoryName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="信源">{{ detailRow.sourceName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="原文链接">
-            <el-link
-              v-if="detailRow.sourceUrl"
-              :href="detailRow.sourceUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              type="primary"
-            >
-              {{ detailRow.sourceUrl }}
-            </el-link>
-            <span v-else>-</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="发布时间">{{ formatTime(detailRow.publishTime) }}</el-descriptions-item>
-          <el-descriptions-item label="地区">{{ detailRow.region || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="所属事件">{{ detailRow.eventName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="状态">{{ statusText(detailRow.status) }}</el-descriptions-item>
-        </el-descriptions>
+        <section class="comparison-checklist">
+          <div class="checklist-title"><strong>发布前核对清单</strong><span>请逐项确认后再通过或驳回</span></div>
+          <div v-for="check in comparisonChecks" :key="check.key" class="check-item" :class="{ passed: check.passed, warning: !check.passed }">
+            <span class="check-mark">{{ check.passed ? '✓' : '!' }}</span>
+            <div><strong>{{ check.label }}</strong><small>{{ check.detail }}</small></div>
+          </div>
+        </section>
 
-        <img
-          v-if="detailRow.coverImage"
-          class="detail-cover"
-          :src="detailRow.coverImage || FALLBACK_IMAGE"
-          :alt="detailRow.title"
-          @error="imageFallback"
-        />
+        <div class="compare-grid">
+          <section class="compare-column manuscript-column">
+            <div class="column-head"><span class="column-index">01</span><div><h3>稿件内容</h3><small>编辑提交的待审版本</small></div></div>
+            <h2>{{ detailRow.title }}</h2>
+            <div class="manuscript-meta"><el-tag size="small" effect="plain">{{ detailRow.categoryName || '-' }}</el-tag><span>{{ detailRow.sourceName || '-' }}</span><span>{{ formatTime(detailRow.publishTime || detailRow.submitTime) }}</span><span>{{ detailRow.region || '-' }}</span></div>
+            <img v-if="detailRow.coverImage" class="detail-cover" :src="detailRow.coverImage || FALLBACK_IMAGE" :alt="detailRow.title" @error="imageFallback" />
+            <div v-if="detailRow.imageCaption" class="image-caption">{{ detailRow.imageCaption }} · {{ detailRow.imageCredit || '资料图片' }}</div>
+            <div class="detail-block"><h4>摘要</h4><p>{{ detailRow.summary || '暂无摘要' }}</p></div>
+            <div class="detail-block"><h4>要点摘录</h4><p class="pre-line">{{ detailRow.keyPoints || '暂无要点摘录' }}</p></div>
+            <div class="detail-block"><h4>正文内容</h4><p v-for="(item, idx) in detailParagraphs" :key="idx">{{ item }}</p><p v-if="!detailParagraphs.length">暂无详细介绍</p></div>
+          </section>
 
-        <section class="ai-review-box">
+          <section class="compare-column original-column">
+            <div class="column-head"><span class="column-index">02</span><div><h3>原文信息</h3><small>用于与左侧稿件逐项比对</small></div></div>
+            <dl class="original-facts">
+              <div><dt>信源</dt><dd>{{ detailRow.sourceName || '-' }}</dd></div>
+              <div><dt>原文标题</dt><dd>{{ detailRow.title }}</dd></div>
+              <div><dt>发布时间</dt><dd>{{ formatTime(detailRow.publishTime) }}</dd></div>
+              <div><dt>所属事件</dt><dd>{{ detailRow.eventName || '未关联事件' }}</dd></div>
+            </dl>
+            <div class="original-link-box"><span>原文链接</span><el-link v-if="detailRow.sourceUrl" :href="detailRow.sourceUrl" target="_blank" rel="noopener noreferrer" type="primary">{{ detailRow.sourceUrl }}</el-link><em v-else>未提供</em><small v-if="String(detailRow.sourceUrl || '').includes('#demo-')">当前为演示定位链接，发布前请核对权威来源</small></div>
+            <div class="original-summary-box"><span>原文摘要/核对摘录</span><p>{{ detailRow.summary || '暂无摘要' }}</p></div>
+            <div class="original-tip"><strong>核对提示</strong><p>重点核对标题表述、数字口径、发布时间、配图内容和来源链接。带“!”的项目需要人工确认后再处理。</p></div>
+
+            <section class="ai-review-box">
           <div class="ai-review-head">
             <div><AiBadge label="AI 审核辅助" /><span>风险、一致性、敏感词与存疑点</span></div>
             <el-button type="primary" size="small" :loading="aiAssistLoading" @click="runAiReview">{{ aiAssist ? '重新分析' : 'AI 生成建议' }}</el-button>
@@ -180,46 +181,28 @@
             <div class="ai-adopt-row"><el-button type="primary" plain size="small" @click="adoptAiOpinion">一键采纳审核意见</el-button><span>AI 生成，请人工核实；AI 只辅助审核编辑决策</span></div>
           </template>
           <p v-else-if="!aiAssistLoading" class="ai-empty-note">点击“AI 生成建议”，可查看风险等级、敏感词命中、内容一致性、存疑点及通过/驳回建议。</p>
-        </section>
+            </section>
+          </section>
+        </div>
 
-        <div class="detail-block">
-          <h4>摘要</h4>
-          <p>{{ detailRow.summary || '暂无摘要' }}</p>
-        </div>
-        <div class="detail-block">
-          <h4>要点摘录</h4>
-          <p class="pre-line">{{ detailRow.keyPoints || '暂无要点摘录' }}</p>
-        </div>
-        <div class="detail-block">
-          <h4>详细介绍</h4>
-          <p v-for="(item, idx) in detailParagraphs" :key="idx">{{ item }}</p>
-          <p v-if="!detailParagraphs.length">暂无详细介绍</p>
-        </div>
+        <section class="review-history-section">
+          <div class="column-head"><span class="column-index">03</span><div><h3>此前审核历史</h3><small>提交、驳回、修改重提与通过记录</small></div></div>
+          <div v-loading="detailRecordsLoading"><ReviewTimeline :records="detailRecords" compact /></div>
+        </section>
       </div>
+      <template #footer>
+        <div v-if="detailRow" class="drawer-audit-footer">
+          <el-input v-model="approveComment" placeholder="通过意见（选填，默认记录为“审核通过”）" maxlength="300" class="approve-comment-input" />
+          <el-button type="danger" plain :loading="rejectLoading" @click="openReject(detailRow)">驳回并填写意见</el-button>
+          <el-button type="success" :loading="approveLoading" @click="approveFromDrawer">通过并发布</el-button>
+        </div>
+      </template>
     </el-drawer>
 
     <!-- 审核记录抽屉 -->
     <el-drawer v-model="recordsVisible" title="审核记录" size="420px">
       <div v-loading="recordsLoading">
-        <el-empty v-if="!recordsLoading && records.length === 0" description="暂无审核记录" />
-        <el-timeline v-else>
-          <el-timeline-item
-            v-for="item in records"
-            :key="item.id"
-            :timestamp="formatTime(item.createTime)"
-            placement="top"
-          >
-            <div class="record-item">
-              <div class="record-head">
-                <el-tag :type="actionTagType(item.action)" size="small" effect="plain">
-                  {{ actionText(item.action) }}
-                </el-tag>
-                <span class="reviewer">{{ item.reviewerName || '-' }}</span>
-              </div>
-              <p class="record-comment">{{ item.comment || '无意见' }}</p>
-            </div>
-          </el-timeline-item>
-        </el-timeline>
+        <ReviewTimeline :records="records" />
       </div>
     </el-drawer>
   </div>
@@ -233,7 +216,7 @@ import { getNewsDetail } from '@/api/news'
 import {
   getPendingList,
   getReviewStats,
-  getMyReviewRecords,
+  getMyReviewRecordsPage,
   approveNews,
   rejectNews,
   offlineNews,
@@ -242,6 +225,7 @@ import {
 import { getNewsPage } from '@/api/news'
 import { aiReviewAssist } from '@/api/ai'
 import AiBadge from '@/components/AiBadge.vue'
+import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
@@ -266,9 +250,15 @@ const publishedList = ref([])
 
 const myRecordsLoading = ref(false)
 const myRecords = ref([])
+const myRecordFilter = reactive({ action: '' })
+const myRecordPage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
 
 const detailVisible = ref(false)
 const detailRow = ref(null)
+const detailRecords = ref([])
+const detailRecordsLoading = ref(false)
+const approveComment = ref('')
+const approveLoading = ref(false)
 
 const rejectVisible = ref(false)
 const rejectLoading = ref(false)
@@ -293,6 +283,24 @@ const detailParagraphs = computed(() =>
     .map((item) => item.trim())
     .filter(Boolean)
 )
+
+const comparisonChecks = computed(() => {
+  const row = detailRow.value || {}
+  const content = `${row.title || ''} ${row.summary || ''} ${row.content || ''} ${row.keyPoints || ''}`
+  const titleTokens = String(row.title || '').replace(/[，。、“”：“”（）()：:\-—\d\s]/g, '').match(/[\u4e00-\u9fa5]{2,6}/g) || []
+  const titlePassed = Boolean(row.title && row.summary && (titleTokens.length === 0 || titleTokens.some((token) => content.includes(token))))
+  const numbers = String(row.title || '').match(/\d+(?:\.\d+)?%?/g) || []
+  const dataPassed = numbers.length === 0 || numbers.every((value) => content.includes(value))
+  const url = String(row.sourceUrl || '')
+  const linkPassed = /^https?:\/\//i.test(url) && !url.includes('#demo-')
+  const imagePassed = Boolean(row.coverImage && row.imageCaption)
+  return [
+    { key: 'title', label: '标题与摘要/正文主题一致', passed: titlePassed, detail: titlePassed ? '稿件标题核心词已出现在摘要或正文中' : '标题核心词与摘要/正文关联不足，请人工核对' },
+    { key: 'data', label: '关键数字与数据口径可对上', passed: dataPassed, detail: numbers.length ? (dataPassed ? `标题数字 ${numbers.join('、')} 已在正文中找到` : `标题数字 ${numbers.join('、')} 未能在正文中完整核对`) : '标题未包含明确数字，仍需人工核对正文数据' },
+    { key: 'link', label: '原文链接有效可核对', passed: linkPassed, detail: linkPassed ? '链接格式有效，可打开原文核对' : (url ? '当前为演示定位链接，发布前需核对权威来源' : '未填写原文链接') },
+    { key: 'image', label: '配图与图注信息完整', passed: imagePassed, detail: imagePassed ? `已配置配图，图注：${String(row.imageCaption).slice(0, 32)}` : '缺少封面图或图注，请核对配图是否相符' },
+  ]
+})
 
 const statusMap = {
   draft: '草稿',
@@ -360,12 +368,23 @@ async function fetchPublished() {
 }
 
 async function fetchMyRecords() {
+  return loadMyRecords(1)
+}
+
+async function loadMyRecords(page = 1) {
+  myRecordPage.pageNum = page
   myRecordsLoading.value = true
   try {
-    const res = await getMyReviewRecords()
-    myRecords.value = res.result || []
+    const res = await getMyReviewRecordsPage({
+      pageNum: myRecordPage.pageNum,
+      pageSize: myRecordPage.pageSize,
+      action: myRecordFilter.action || undefined,
+    })
+    myRecords.value = res.result?.records || []
+    myRecordPage.total = Number(res.result?.total || 0)
   } catch (e) {
     myRecords.value = []
+    myRecordPage.total = 0
     errorMessage.value = e.response?.data?.message || e.message || '请求失败'
   } finally {
     myRecordsLoading.value = false
@@ -376,7 +395,7 @@ function handleTabChange(name) {
   errorMessage.value = ''
   if (name === 'pending') fetchPending()
   if (name === 'published') fetchPublished()
-  if (name === 'myRecords') fetchMyRecords()
+  if (name === 'myRecords') loadMyRecords(1)
 }
 
 function refreshAll() {
@@ -384,15 +403,33 @@ function refreshAll() {
   fetchStats()
   if (activeTab.value === 'pending') fetchPending()
   if (activeTab.value === 'published') fetchPublished()
-  if (activeTab.value === 'myRecords') fetchMyRecords()
+  if (activeTab.value === 'myRecords') loadMyRecords(myRecordPage.pageNum)
 }
 
 async function handleApprove(row) {
   await ElMessageBox.confirm(`确认通过《${row.title}》？`, '审核通过', { type: 'success' })
-  await approveNews(row.id)
-  ElMessage.success('审核通过')
-  fetchPending()
-  fetchStats()
+  approveLoading.value = true
+  try {
+    await approveNews(row.id, { comment: '审核通过' })
+    ElMessage.success('审核通过')
+    fetchPending()
+    fetchPublished()
+    fetchStats()
+  } finally { approveLoading.value = false }
+}
+
+async function approveFromDrawer() {
+  if (!detailRow.value) return
+  const comment = approveComment.value.trim() || '审核通过'
+  await ElMessageBox.confirm(`确认通过《${detailRow.value.title}》并发布？`, '通过并发布', { type: 'success' })
+  approveLoading.value = true
+  try {
+    await approveNews(detailRow.value.id, { comment })
+    ElMessage.success('审核通过并发布')
+    detailVisible.value = false
+    approveComment.value = ''
+    fetchStats(); fetchPending(); fetchPublished()
+  } finally { approveLoading.value = false }
 }
 
 function openReject(row) {
@@ -408,6 +445,7 @@ async function handleReject() {
     await rejectNews(currentRow.value.id, { comment: rejectForm.comment.trim() })
     ElMessage.success('已驳回')
     rejectVisible.value = false
+    detailVisible.value = false
     fetchPending()
     fetchStats()
   } finally {
@@ -427,7 +465,17 @@ function openDetail(row) {
   detailRow.value = row
   aiAssist.value = null
   aiAssistError.value = ''
+  approveComment.value = ''
   detailVisible.value = true
+  loadDetailRecords(row.id)
+}
+
+async function loadDetailRecords(newsId) {
+  detailRecordsLoading.value = true
+  detailRecords.value = []
+  try { const res = await getReviewRecords(newsId); detailRecords.value = res.result || [] }
+  catch (e) { detailRecords.value = [] }
+  finally { detailRecordsLoading.value = false }
 }
 
 function riskText(level) { return { low:'低风险', medium:'中风险', high:'高风险' }[level] || level }
@@ -446,11 +494,12 @@ async function runAiReview() {
 
 function adoptAiOpinion() {
   if (!aiAssist.value) return
-  rejectForm.comment = aiAssist.value.suggestedComment || ''
   currentRow.value = detailRow.value
   if (aiAssist.value.suggestion === 'pass') {
-    ElMessage.success('审核意见已填入；该建议为通过，请人工核对后点击“通过”')
+    approveComment.value = aiAssist.value.suggestedComment || ''
+    ElMessage.success('审核意见已填入底部通过意见框，请人工核对后点击“通过并发布”')
   } else {
+    rejectForm.comment = aiAssist.value.suggestedComment || ''
     detailVisible.value = false
     rejectVisible.value = true
     ElMessage.success('AI 建议已填入驳回意见，可修改后确认')
@@ -611,6 +660,50 @@ onMounted(async () => {
   white-space: pre-line;
 }
 
+.comparison-checklist { display: grid; grid-template-columns: 145px repeat(4,minmax(0,1fr)); gap: 8px; margin-bottom: 14px; padding: 11px 12px; border-radius: 10px; background: linear-gradient(120deg,#eff6ff,#f5f3ff); border: 1px solid #d7e4fa; }
+.checklist-title { display: flex; flex-direction: column; justify-content: center; padding-right: 8px; border-right: 1px solid #d7e4fa; }
+.checklist-title strong { color: #1e3a5f; font-size: 12px; } .checklist-title span { margin-top: 3px; color: #7b8ca3; font-size: 9px; }
+.check-item { display: flex; gap: 7px; padding: 7px 8px; border-radius: 7px; background: #fff; border: 1px solid #dce7f3; }
+.check-item.passed { border-color: #bbf7d0; background: #f0fdf4; }
+.check-item.warning { border-color: #fecaca; background: #fff5f5; }
+.check-mark { flex-shrink: 0; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: #22c55e; color: #fff; font-size: 11px; font-weight: 900; }
+.check-item.warning .check-mark { background: #ef4444; }
+.check-item strong { display: block; color: #334155; font-size: 10px; line-height: 1.35; } .check-item small { display: block; margin-top: 2px; color: #7b8798; font-size: 8px; line-height: 1.4; }
+
+.compare-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 13px; align-items: start; }
+.compare-column { min-width: 0; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #dbe4ef; }
+.manuscript-column { border-top: 3px solid #2563eb; }
+.original-column { border-top: 3px solid #7c3aed; background: #fcfbff; }
+.column-head { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; }
+.column-index { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #e0ecff; color: #1d4ed8; font-size: 11px; font-weight: 900; }
+.original-column .column-index,.review-history-section .column-index { background: #ede9fe; color: #6d28d9; }
+.column-head h3 { margin: 0; color: #17324f; font-size: 14px; } .column-head small { color: #94a3b8; font-size: 9px; }
+.manuscript-column h2 { margin: 4px 0 9px; color: #14243b; font-size: 20px; line-height: 1.45; }
+.manuscript-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 11px; color: #7b8798; font-size: 10px; }
+.compare-column .detail-cover { width: 100%; max-height: 210px; margin: 0 0 4px; border-radius: 7px; object-fit: cover; }
+.image-caption { margin-bottom: 7px; color: #94a3b8; font-size: 9px; }
+.compare-column .detail-block { margin-top: 13px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
+.compare-column .detail-block h4 { margin-bottom: 5px; color: #1f4e79; font-size: 12px; }
+.compare-column .detail-block p { margin: 0 0 7px; color: #42526b; font-size: 12px; line-height: 1.75; }
+.original-facts { margin: 0; display: grid; gap: 6px; }
+.original-facts > div { display: grid; grid-template-columns: 76px 1fr; gap: 8px; padding: 7px 8px; border-radius: 6px; background: #fff; border: 1px solid #e8e5f5; }
+.original-facts dt { color: #8c86a8; font-size: 10px; } .original-facts dd { margin: 0; color: #334155; font-size: 11px; line-height: 1.5; word-break: break-word; }
+.original-link-box,.original-summary-box,.original-tip { margin-top: 9px; padding: 9px 10px; border-radius: 7px; background: #fff; border: 1px solid #e4dff5; }
+.original-link-box > span,.original-summary-box > span { display: block; margin-bottom: 4px; color: #7c3aed; font-size: 9px; font-weight: 800; letter-spacing: .4px; }
+.original-link-box .el-link { font-size: 11px; word-break: break-all; text-align: left; } .original-link-box em { color: #94a3b8; font-style: normal; font-size: 11px; }
+.original-link-box small { display: block; margin-top: 5px; color: #b45309; font-size: 9px; }
+.original-summary-box p { margin: 0; color: #475569; font-size: 11px; line-height: 1.7; }
+.original-tip { background: #fffbeb; border-color: #fde68a; } .original-tip strong { color: #92400e; font-size: 10px; } .original-tip p { margin: 4px 0 0; color: #785b23; font-size: 10px; line-height: 1.6; }
+.original-column .ai-review-box { margin-top: 11px; }
+.review-history-section { margin-top: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #dbe4ef; }
+.drawer-audit-footer { display: flex; align-items: center; gap: 9px; padding: 3px 1px; }
+.approve-comment-input { flex: 1; min-width: 220px; }
+
+.records-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.records-total { color: #7b8798; font-size: 11px; } .records-filter .el-button { margin-left: auto; }
+.my-records-timeline { min-height: 130px; padding: 4px 3px; }
+.records-pagination { margin-top: 12px; display: flex; justify-content: flex-end; }
+
 .ai-review-box {
   margin: 18px 0 4px;
   padding: 13px;
@@ -638,6 +731,9 @@ onMounted(async () => {
 .ai-empty-note { margin: 10px 0 0; color: #7c8798; font-size: 11px; line-height: 1.65; }
 
 @media (max-width: 1000px) {
+  .comparison-checklist { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .checklist-title { grid-column: 1 / -1; border-right: none; border-bottom: 1px solid #d7e4fa; padding: 0 0 7px; }
+  .compare-grid { grid-template-columns: 1fr; }
   .review-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

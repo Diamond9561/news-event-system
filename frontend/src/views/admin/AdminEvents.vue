@@ -22,8 +22,7 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 140px">
-            <el-option label="追踪中" value="tracking" />
-            <el-option label="已归档" value="archived" />
+            <el-option v-for="item in EVENT_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -60,13 +59,16 @@
         </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.status === 'archived' ? 'info' : 'success'" size="small" effect="plain">
-              {{ row.status === 'archived' ? '已归档' : '追踪中' }}
+            <el-tag :type="eventStatusMeta(row.status).tagType" size="small" effect="plain">
+              {{ eventStatusMeta(row.status).label }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="开始时间" width="160">
           <template #default="{ row }">{{ formatTime(row.startTime) }}</template>
+        </el-table-column>
+        <el-table-column label="结束时间" width="160">
+          <template #default="{ row }">{{ formatTime(row.endTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
@@ -148,7 +150,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="图片署名" prop="imageCredit">
-              <el-input v-model="form.imageCredit" placeholder="AI 生成示意图" />
+              <el-input v-model="form.imageCredit" placeholder="如：新华社发、资料图片" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -166,8 +168,7 @@
           <el-col :span="12">
             <el-form-item label="状态" prop="status">
               <el-select v-model="form.status" style="width: 100%">
-                <el-option label="追踪中" value="tracking" />
-                <el-option label="已归档" value="archived" />
+                <el-option v-for="item in EVENT_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -212,6 +213,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEventList, createEvent, updateEvent, deleteEvent } from '@/api/event'
 import { DEMO_IMAGES, imageFallback } from '@/utils/demoImages'
+import { EVENT_STATUS_OPTIONS, eventStatusMeta } from '@/utils/eventStatus'
 
 const demoImages = DEMO_IMAGES
 const loading = ref(false)
@@ -237,7 +239,7 @@ const form = reactive({
   latestProgress: '',
   coverImage: '',
   imageCaption: '',
-  imageCredit: 'AI 生成示意图',
+  imageCredit: '资料图片',
   focusLevel: 'normal',
   status: 'tracking',
   startTime: '',
@@ -304,7 +306,7 @@ function resetForm() {
   form.latestProgress = ''
   form.coverImage = ''
   form.imageCaption = ''
-  form.imageCredit = 'AI 生成示意图'
+  form.imageCredit = '资料图片'
   form.focusLevel = 'normal'
   form.status = 'tracking'
   form.startTime = ''
@@ -326,7 +328,7 @@ function openEdit(row) {
   form.latestProgress = row.latestProgress || ''
   form.coverImage = row.coverImage || ''
   form.imageCaption = row.imageCaption || ''
-  form.imageCredit = row.imageCredit || 'AI 生成示意图'
+  form.imageCredit = row.imageCredit || '资料图片'
   form.focusLevel = row.focusLevel || 'normal'
   form.status = row.status || 'tracking'
   form.startTime = row.startTime ? String(row.startTime).replace('T', ' ').slice(0, 19) : ''

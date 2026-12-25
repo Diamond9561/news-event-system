@@ -94,7 +94,7 @@ public class NewsImportService {
                 "/images/demo/news-001.webp",
                 "/images/demo/news-002.webp",
                 "新闻配图（示意图）",
-                "AI 生成示意图",
+                "资料图片",
                 "时政|中国"
         };
         StringBuilder sb = new StringBuilder();
@@ -363,7 +363,7 @@ public class NewsImportService {
             req.setCoverImage(row.get("封面图"));
             req.setContentImage(row.get("正文配图"));
             req.setImageCaption(StringUtils.hasText(row.get("图注")) ? row.get("图注") : "新闻配图（示意图）");
-            req.setImageCredit(StringUtils.hasText(row.get("图片署名")) ? row.get("图片署名") : "AI 生成示意图");
+            req.setImageCredit(StringUtils.hasText(row.get("图片署名")) ? row.get("图片署名") : "资料图片");
             req.setTagIds(tagIds);
 
             if (commit) {

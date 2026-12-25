@@ -7,15 +7,15 @@
       </div>
 
       <el-menu :default-active="activeMenu" class="sidebar-menu" :collapse="collapsed" background-color="transparent" text-color="rgba(255,255,255,.78)" active-text-color="#ffffff" router>
-        <template v-for="item in menuTree" :key="item.id || item.menuCode">
+        <template v-for="(item, dirIndex) in menuTree" :key="item.id || item.menuCode">
           <el-sub-menu v-if="item.children?.length" :index="`dir-${item.id || item.menuCode}`">
-            <template #title><span class="menu-mark">{{ item.menuName.slice(0, 1) }}</span><span>{{ item.menuName }}</span></template>
-            <el-menu-item v-for="child in visibleChildren(item)" :key="child.id || child.menuCode" :index="child.menuPath">
-              <span class="menu-mark small">{{ child.menuName.slice(0, 1) }}</span><span>{{ child.menuName }}</span>
+            <template #title><AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><span>{{ item.menuName }}</span></template>
+            <el-menu-item v-for="(child, childIndex) in visibleChildren(item)" :key="child.id || child.menuCode" :index="child.menuPath">
+              <AdminMenuIcon :name="child.menuIcon || fallbackIcon(child.menuName)" :index="dirIndex * 3 + childIndex" /><span>{{ child.menuName }}</span>
             </el-menu-item>
           </el-sub-menu>
           <el-menu-item v-else-if="item.menuPath" :index="item.menuPath">
-            <span class="menu-mark small">{{ item.menuName.slice(0, 1) }}</span><template #title>{{ item.menuName }}</template>
+            <AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><template #title>{{ item.menuName }}</template>
           </el-menu-item>
         </template>
       </el-menu>
@@ -52,6 +52,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getMyMenus } from '@/api/v14'
+import AdminMenuIcon from '@/components/AdminMenuIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,23 +80,23 @@ const pageSubtitle = computed(() => subtitleMap[route.path] || '国际新闻事�
 const fallbackMenus = computed(() => {
   const role = userStore.roleCode
   if (role === 'EDITOR') return [
-    { menuName:'内容采编', children:[
-      { menuName:'采编工作台', menuPath:'/admin/editor' }, { menuName:'新闻管理', menuPath:'/admin/news' }, { menuName:'事件管理', menuPath:'/admin/events' },
+    { menuName:'内容采编', menuIcon:'EditPen', children:[
+      { menuName:'采编工作台', menuPath:'/admin/editor', menuIcon:'HomeFilled' }, { menuName:'新闻管理', menuPath:'/admin/news', menuIcon:'Document' }, { menuName:'事件管理', menuPath:'/admin/events', menuIcon:'Collection' },
     ]},
   ]
   if (role === 'REVIEWER') return [
-    { menuName:'审核与运营', children:[
-      { menuName:'审核工作台', menuPath:'/admin/review' }, { menuName:'运营管理', menuPath:'/admin/operations' },
+    { menuName:'审核与运营', menuIcon:'CircleCheck', children:[
+      { menuName:'审核工作台', menuPath:'/admin/review', menuIcon:'CircleCheck' }, { menuName:'运营管理', menuPath:'/admin/operations', menuIcon:'Bell' },
     ]},
   ]
-  if (role === 'ANALYST') return [{ menuName:'研判分析', children:[{ menuName:'研判工作台', menuPath:'/admin/analytics' }] }]
+  if (role === 'ANALYST') return [{ menuName:'研判分析', menuIcon:'DataLine', children:[{ menuName:'研判工作台', menuPath:'/admin/analytics', menuIcon:'DataAnalysis' }] }]
   return [
-    { menuName:'审核与运营', children:[{ menuName:'运营管理', menuPath:'/admin/operations' }] },
-    { menuName:'系统管理', children:[
-      { menuName:'系统概览', menuPath:'/admin/dashboard' }, { menuName:'用户管理', menuPath:'/admin/users' },
-      { menuName:'信源管理', menuPath:'/admin/sources' }, { menuName:'标签管理', menuPath:'/admin/tags' },
-      { menuName:'分类管理', menuPath:'/admin/categories' }, { menuName:'操作日志', menuPath:'/admin/logs' },
-      { menuName:'菜单与权限', menuPath:'/admin/access' }, { menuName:'AI 调用统计', menuPath:'/admin/ai-stats' },
+    { menuName:'审核与运营', menuIcon:'CircleCheck', children:[{ menuName:'运营管理', menuPath:'/admin/operations', menuIcon:'Bell' }] },
+    { menuName:'系统管理', menuIcon:'Setting', children:[
+      { menuName:'系统概览', menuPath:'/admin/dashboard', menuIcon:'Odometer' }, { menuName:'用户管理', menuPath:'/admin/users', menuIcon:'User' },
+      { menuName:'信源管理', menuPath:'/admin/sources', menuIcon:'Connection' }, { menuName:'标签管理', menuPath:'/admin/tags', menuIcon:'PriceTag' },
+      { menuName:'分类管理', menuPath:'/admin/categories', menuIcon:'Grid' }, { menuName:'操作日志', menuPath:'/admin/logs', menuIcon:'Tickets' },
+      { menuName:'菜单与权限', menuPath:'/admin/access', menuIcon:'Lock' }, { menuName:'AI 调用统计', menuPath:'/admin/ai-stats', menuIcon:'MagicStick' },
     ]},
   ]
 })
@@ -104,6 +105,17 @@ const menuTree = computed(() => (serverMenus.value.length ? serverMenus.value : 
 
 function visibleChildren(item) {
   return (item.children || []).filter((child) => child.menuPath || child.children?.length)
+}
+function fallbackIcon(name) {
+  const text = String(name || '')
+  if (text.includes('审核')) return 'CircleCheck'
+  if (text.includes('事件')) return 'Collection'
+  if (text.includes('图') || text.includes('数据')) return 'DataLine'
+  if (text.includes('用户')) return 'User'
+  if (text.includes('权') || text.includes('角色')) return 'Lock'
+  if (text.includes('设置') || text.includes('系统')) return 'Setting'
+  if (text.includes('公告') || text.includes('运营')) return 'Bell'
+  return 'Document'
 }
 function roleName(code) { return { ADMIN:'系统管理员', EDITOR:'新闻编辑', REVIEWER:'审核编辑', ANALYST:'研判分析员' }[code] || code }
 function handleLogout() { userStore.logout(); ElMessage.success('已退出登录'); router.push('/login') }
@@ -128,11 +140,13 @@ onMounted(async () => {
 .sidebar-brand strong { display: block; font-size: 14px; }
 .sidebar-brand small { display: block; margin-top: 3px; color: rgba(255,255,255,.52); font-size: 9px; letter-spacing: 1px; }
 .sidebar-menu { flex: 1; border-right: none; overflow-y: auto; overflow-x: hidden; padding-top: 6px; }
-.sidebar-menu :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { height: 43px; line-height: 43px; font-size: 12px; }
+.sidebar-menu :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { height: 44px; line-height: 44px; font-size: 12px; display: flex; align-items: center; }
+.sidebar-menu :deep(.el-menu-item .el-menu-tooltip__trigger), .sidebar-menu :deep(.el-sub-menu__title .el-menu-tooltip__trigger) { display: flex; align-items: center; width: 100%; }
+.sidebar-menu :deep(.el-menu-item > span), .sidebar-menu :deep(.el-sub-menu__title > span) { display: inline-flex; align-items: center; gap: 9px; }
+.sidebar-menu :deep(.el-menu-item:hover), .sidebar-menu :deep(.el-sub-menu__title:hover) { background: rgba(96,165,250,.11) !important; color: #fff !important; }
 .sidebar-menu :deep(.el-menu-item.is-active) { margin: 2px 8px; border-radius: 7px; background: linear-gradient(90deg,#2563eb,#7c3aed) !important; font-weight: 700; }
 .sidebar-menu :deep(.el-sub-menu .el-menu) { background: rgba(0,0,0,.12) !important; }
-.menu-mark { width: 24px; height: 24px; margin-right: 7px; border-radius: 7px; display: inline-grid; place-items: center; background: rgba(255,255,255,.11); color: #dbeafe; font-size: 11px; font-weight: 800; }
-.menu-mark.small { width: 21px; height: 21px; font-size: 10px; }
+.menu-mark { display: none; }
 .sidebar-footer { padding: 11px; border-top: 1px solid rgba(255,255,255,.1); }
 .front-btn { width: 100%; height: 36px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .front-btn:hover { background: rgba(255,255,255,.14); color: #fff; }

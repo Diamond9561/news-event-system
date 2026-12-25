@@ -47,6 +47,16 @@ public class CommentService {
         return toTree(comments, currentUserId);
     }
 
+    public List<CommentVO> listForModeration(Long newsId, Long currentUserId) {
+        List<NewsComment> comments = commentMapper.selectList(
+                new LambdaQueryWrapper<NewsComment>()
+                        .eq(NewsComment::getNewsId, newsId)
+                        .orderByAsc(NewsComment::getCreateTime)
+                        .orderByAsc(NewsComment::getId)
+        );
+        return toTree(comments, currentUserId);
+    }
+
     public List<CommentVO> listMine(Long userId) {
         List<NewsComment> comments = commentMapper.selectList(
                 new LambdaQueryWrapper<NewsComment>()

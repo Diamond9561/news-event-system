@@ -129,7 +129,7 @@
                 <article v-for="item in overview.highFocusEvents" :key="item.id" class="focus-item" @click="goEvent(item.id)">
                   <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.eventName" @error="imageFallback" />
                   <div>
-                    <span class="event-level high">高度关注</span>
+                    <div class="event-badges"><span class="event-level high">高度关注</span><span class="event-state" :class="`state-${item.status}`">{{ eventStatusText(item.status) }}</span></div>
                     <h3>{{ item.eventName }}</h3>
                     <p>{{ item.latestProgress || '暂无最新进展' }}</p>
                     <small>{{ item.eventType || '-' }} · {{ item.region || '-' }}</small>
@@ -146,7 +146,7 @@
                   <div>
                     <h3>{{ item.eventName }}</h3>
                     <p>{{ item.latestProgress || '暂无最新进展' }}</p>
-                    <small>{{ item.region || '-' }} · {{ focusText(item.focusLevel) }}</small>
+                    <small>{{ item.region || '-' }} · {{ focusText(item.focusLevel) }} · {{ eventStatusText(item.status) }}</small>
                   </div>
                   <span class="tracking-arrow">→</span>
                 </article>
@@ -217,9 +217,11 @@
         <div class="announcement-dialog">
           <div class="dialog-meta">
             <el-tag size="small" effect="plain">{{ announcementTypeText(activeAnnouncement?.announcementType) }}</el-tag>
+            <span>发布人：{{ activeAnnouncement?.publisherName || '系统管理员' }}</span>
+            <span>{{ activeAnnouncement?.publisherDepartment || '系统管理部' }}</span>
             <span>{{ formatTime(activeAnnouncement?.publishTime) }}</span>
           </div>
-          <p>{{ activeAnnouncement?.content }}</p>
+          <div class="dialog-content"><p v-for="(paragraph, index) in announcementParagraphs(activeAnnouncement)" :key="index">{{ paragraph }}</p></div>
         </div>
       </el-dialog>
     </div>
@@ -234,6 +236,7 @@ import AiBadge from '@/components/AiBadge.vue'
 import { getHomeOverview } from '@/api/home'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
+import { eventStatusText } from '@/utils/eventStatus'
 
 const router = useRouter()
 const loading = ref(false)
@@ -342,6 +345,10 @@ function focusText(level) {
 
 function announcementTypeText(type) {
   return announcementTypes[type] || type || '公告'
+}
+
+function announcementParagraphs(item) {
+  return String(item?.content || '').split(/\r?\n+/).map((line) => line.trim()).filter(Boolean)
 }
 
 function shortTitle(value) {
@@ -563,6 +570,11 @@ onBeforeUnmount(stopCarousel)
 .focus-item img { width: 112px; height: 74px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
 .focus-item > div { min-width: 0; }
 .event-level { display: inline-block; padding: 2px 5px; border-radius: 4px; color: #b91c1c; background: #fee2e2; font-size: 9px; font-weight: 700; }
+.event-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.event-state { display: inline-block; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; background: #dcfce7; color: #166534; }
+.event-state.state-phase_completed { background: #dbeafe; color: #1d4ed8; }
+.event-state.state-ended { background: #e2e8f0; color: #475569; }
+.event-state.state-paused { background: #ffedd5; color: #c2410c; }
 .focus-item h3, .tracking-item h3 { margin: 4px 0; color: #1e293b; font-size: 13px; line-height: 1.4; }
 .focus-item p, .tracking-item p { margin: 0 0 4px; color: #64748b; font-size: 11px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .focus-item small, .tracking-item small { color: #94a3b8; font-size: 10px; }
@@ -626,6 +638,7 @@ onBeforeUnmount(stopCarousel)
 
 .announcement-dialog .dialog-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: #94a3b8; font-size: 12px; }
 .announcement-dialog p { margin: 0; color: #334155; font-size: 14px; line-height: 1.9; white-space: pre-wrap; }
+.announcement-dialog .dialog-content p { margin: 0 0 12px; text-indent: 2em; }
 
 @media (max-width: 1320px) {
   .hero-layout { grid-template-columns: minmax(0,1fr) 350px; }

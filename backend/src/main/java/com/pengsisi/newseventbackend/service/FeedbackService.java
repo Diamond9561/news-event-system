@@ -5,6 +5,8 @@ import com.pengsisi.newseventbackend.common.BizException;
 import com.pengsisi.newseventbackend.dto.FeedbackReplyRequest;
 import com.pengsisi.newseventbackend.dto.FeedbackRequest;
 import com.pengsisi.newseventbackend.entity.UserFeedback;
+import com.pengsisi.newseventbackend.entity.SysUser;
+import com.pengsisi.newseventbackend.mapper.SysUserMapper;
 import com.pengsisi.newseventbackend.mapper.UserFeedbackMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.List;
 public class FeedbackService {
     private final UserFeedbackMapper feedbackMapper;
     private final NotificationService notificationService;
+    private final SysUserMapper sysUserMapper;
 
     public UserFeedback create(Long userId, FeedbackRequest req) {
         UserFeedback feedback = new UserFeedback();
@@ -37,13 +40,13 @@ public class FeedbackService {
                 new LambdaQueryWrapper<UserFeedback>()
                         .eq(UserFeedback::getUserId, userId)
                         .orderByDesc(UserFeedback::getCreateTime)
-        );
+        ).stream().map(this::enrich).toList();
     }
 
     public List<UserFeedback> listAll() {
         return feedbackMapper.selectList(
                 new LambdaQueryWrapper<UserFeedback>().orderByDesc(UserFeedback::getCreateTime)
-        );
+        ).stream().map(this::enrich).toList();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +60,16 @@ public class FeedbackService {
         feedbackMapper.updateById(feedback);
         notificationService.create(feedback.getUserId(), "FEEDBACK_REPLIED", "您的反馈已回复",
                 "《" + feedback.getTitle() + "》处理结果：" + feedback.getReplyContent(), "FEEDBACK", feedback.getId());
+        return enrich(feedback);
+    }
+
+    private UserFeedback enrich(UserFeedback feedback) {
+        if (feedback.getUserId() != null) {
+            SysUser user = sysUserMapper.selectById(feedback.getUserId());
+            if (user != null) {
+                feedback.setUserName(StringUtils.hasText(user.getRealName()) ? user.getRealName() : user.getUsername());
+            }
+        }
         return feedback;
     }
 }
