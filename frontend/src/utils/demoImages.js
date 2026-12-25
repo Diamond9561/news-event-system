@@ -1,18 +1,18 @@
 export const FALLBACK_IMAGE = '/images/demo/fallback.svg'
 
 export const DEMO_IMAGES = [
-  { label: '海岸发射场火箭升空（示意图）', value: '/images/demo/hero-aerospace.webp' },
-  { label: '高速列车驶过跨江大桥（示意图）', value: '/images/demo/hero-high-speed-rail.webp' },
-  { label: '山地风电、光伏与绿色山谷（示意图）', value: '/images/demo/hero-green-ecology.webp' },
-  { label: '科研人员、机器人与芯片实验室（示意图）', value: '/images/demo/hero-tech-innovation.webp' },
-  { label: '北京城市街道与政府建筑（示意图）', value: '/images/demo/category-politics.webp' },
-  { label: '港口集装箱与金融区夜景（示意图）', value: '/images/demo/category-economy.webp' },
-  { label: '分类配图-文化（示意图）', value: '/images/demo/category-culture.webp' },
-  { label: '梯田环绕的乡村与白墙民居（示意图）', value: '/images/demo/category-rural.webp' },
-  { label: '分类配图-体育（示意图）', value: '/images/demo/category-sports.webp' },
-  { label: '社区居民公共活动场景（示意图）', value: '/images/demo/category-livelihood.webp' },
-  { label: '暴雨中的城市内涝与应急排险（示意图）', value: '/images/demo/category-climate.webp' },
-  { label: '夕阳下远洋集装箱货轮（示意图）', value: '/images/demo/category-international-shipping.webp' },
+  { label: '300毫米集成电路晶圆（示意图）', value: '/images/demo/news-165.webp' },
+  { label: '天然气处理与储运设施（示意图）', value: '/images/demo/news-166.webp' },
+  { label: '高压输电铁塔与线路（示意图）', value: '/images/demo/news-167.webp' },
+  { label: '农田水系与生态沟渠（示意图）', value: '/images/demo/news-168.webp' },
+  { label: '智能制造实验室（示意图）', value: '/images/demo/news-169.webp' },
+  { label: '洁净室晶圆生产设备（示意图）', value: '/images/demo/news-172.webp' },
+  { label: '山地风电与光伏电站（示意图）', value: '/images/demo/news-174.webp' },
+  { label: '中国空间站在轨飞行（示意图）', value: '/images/demo/news-176.webp' },
+  { label: '粮食与农产品展示（示意图）', value: '/images/demo/news-181.webp' },
+  { label: '风电场与光伏电站（示意图）', value: '/images/demo/news-190.webp' },
+  { label: '乡村屋顶与庭院光伏（示意图）', value: '/images/demo/news-191.webp' },
+  { label: '农田灌溉渠系（示意图）', value: '/images/demo/news-195.webp' },
 ]
 
 export function imageFallback(event) {

@@ -6,7 +6,6 @@
       </el-result>
 
       <template v-else-if="theme">
-        <PageBackButton class="detail-back-button" fallback="/" />
         <section class="theme-hero">
           <div class="hero-copy">
             <span class="theme-code">{{ theme.category.categoryCode.toUpperCase() }} CHANNEL</span>
@@ -111,7 +110,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
-import PageBackButton from '@/components/PageBackButton.vue'
 import { getCategoryTheme } from '@/api/category'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'

@@ -124,12 +124,6 @@
       width="760px"
       destroy-on-close
     >
-      <template #header>
-        <div class="news-edit-dialog-head">
-          <div><strong>{{ editingId ? '编辑新闻' : '新增新闻' }}</strong><small>保存后可继续维护版本、附件并提交审核</small></div>
-          <PageBackButton compact fallback="/profile?section=works" />
-        </div>
-      </template>
       <el-form
         ref="formRef"
         :model="form"
@@ -330,13 +324,13 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="recordsVisible" title="审核记录" size="420px">
+    <el-drawer v-model="recordsVisible" title="审核记录" size="420px" class="admin-drawer-below-topbar">
       <div v-loading="recordsLoading">
         <ReviewTimeline :records="records" />
       </div>
     </el-drawer>
 
-    <el-drawer v-model="detailVisible" :title="`新闻详情 · ${detailNews?.status ? statusText(detailNews.status) : ''}`" size="78%">
+    <el-drawer v-model="detailVisible" :title="`新闻详情 · ${detailNews?.status ? statusText(detailNews.status) : ''}`" size="78%" class="admin-drawer-below-topbar">
       <div v-if="detailNews" v-loading="detailLoading" class="news-detail-drawer">
         <div class="news-detail-top">
           <div class="news-detail-tags"><el-tag effect="plain">{{ detailNews.categoryName || '未分类' }}</el-tag><el-tag :type="statusTagType(detailNews.status)">{{ statusText(detailNews.status) }}</el-tag></div>
@@ -368,7 +362,7 @@
       </template>
     </el-drawer>
 
-    <el-drawer v-model="versionsVisible" :title="`版本与附件 · ${versionNewsTitle}`" size="760px">
+    <el-drawer v-model="versionsVisible" :title="`版本与附件 · ${versionNewsTitle}`" size="760px" class="admin-drawer-below-topbar">
       <el-tabs v-model="versionTab" class="version-tabs">
         <el-tab-pane :label="`版本历史 (${versions.length})`" name="versions">
           <div v-loading="versionsLoading">
@@ -438,7 +432,6 @@ import { deleteNewsAttachment, getDicts, getNewsAttachments, getNewsVersions, ro
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
-import PageBackButton from '@/components/PageBackButton.vue'
 import { getSourceList } from '@/api/source'
 import { getEventList } from '@/api/event'
 import { getTagList } from '@/api/tag'
@@ -1047,11 +1040,9 @@ onMounted(async () => {
 .version-head strong { color: #334155; font-size: 13px; }
 .version-card p { margin: 6px 0 4px; color: #64748b; font-size: 12px; line-height: 1.55; }
 .version-card small { display: block; margin-bottom: 7px; color: #94a3b8; font-size: 10px; }
-.news-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; }
-.news-title-link:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
-.news-edit-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-right: 30px; }
-.news-edit-dialog-head strong { display: block; color: #1e3a5f; font-size: 16px; }
-.news-edit-dialog-head small { display: block; margin-top: 2px; color: #94a3b8; font-size: 10px; }
+.news-title-link { max-width: 100%; padding: 0 0 2px; border: 0; background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; transition: color .18s, background-size .18s; }
+.news-title-link:hover { color: #475569; background-size: 100% 1px; }
+:global(.admin-drawer-below-topbar) { top: 64px !important; height: calc(100% - 64px) !important; }
 .news-detail-drawer { min-height: 260px; padding: 0 4px 8px; }
 .news-detail-top { display: flex; align-items: center; justify-content: space-between; color: #94a3b8; font-size: 11px; }
 .news-detail-tags { display: flex; gap: 6px; }

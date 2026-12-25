@@ -29,7 +29,6 @@
       <header class="admin-topbar">
         <div class="topbar-left">
           <button class="collapse-btn" @click="collapsed = !collapsed">☰</button>
-          <PageBackButton compact fallback="/" />
           <div><h1>{{ pageTitle }}</h1><small>{{ pageSubtitle }}</small></div>
         </div>
         <div class="topbar-right">
@@ -37,6 +36,7 @@
             <span class="identity-avatar">{{ (userStore.userInfo?.realName || userStore.userInfo?.username || '管').slice(0, 1) }}</span>
             <div><strong>{{ userStore.userInfo?.realName || userStore.userInfo?.username }}</strong><small>{{ roleName(userStore.roleCode) }}</small></div>
           </div>
+          <PageBackButton compact fallback="/" />
           <el-button size="small" plain @click="router.push('/')">回到首页</el-button>
           <el-button size="small" type="primary" plain @click="router.push('/profile')">个人中心</el-button>
           <el-button size="small" @click="handleLogout">退出</el-button>
@@ -45,6 +45,7 @@
 
       <main class="admin-content"><router-view /></main>
     </div>
+    <BackToTopButton />
   </div>
 </template>
 
@@ -56,6 +57,7 @@ import { useUserStore } from '@/stores/user'
 import { getMyMenus } from '@/api/v14'
 import AdminMenuIcon from '@/components/AdminMenuIcon.vue'
 import PageBackButton from '@/components/PageBackButton.vue'
+import BackToTopButton from '@/components/BackToTopButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -160,7 +162,7 @@ onMounted(async () => {
 .front-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
 .front-btn em { font-style: normal; font-size: 11px; }
 .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.admin-topbar { height: 64px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid #dbe4ef; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+.admin-topbar { position: sticky; top: 0; z-index: 3000; height: 64px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid #dbe4ef; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
 .topbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .collapse-btn { width: 32px; height: 32px; border: 1px solid #dbe4ef; border-radius: 8px; background: #f8fafc; color: #475569; cursor: pointer; }
 .topbar-left h1 { margin: 0; color: #16365b; font-size: 16px; }

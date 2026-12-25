@@ -206,7 +206,7 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" :title="detailEvent?.eventName || '事件详情'" size="78%" @closed="handleDetailClosed">
+    <el-drawer v-model="detailVisible" :title="detailEvent?.eventName || '事件详情'" size="78%" class="admin-drawer-below-topbar" @closed="handleDetailClosed">
       <div v-if="detailEvent" v-loading="detailLoading" class="event-detail-drawer">
         <div class="detail-hero">
           <img :src="detailEvent.coverImage || FALLBACK_IMAGE" :alt="detailEvent.imageCaption || detailEvent.eventName" @error="imageFallback" />
@@ -571,8 +571,9 @@ onMounted(async () => {
 .action-buttons :deep(.el-button) {
   margin-left: 0;
 }
-.plain-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; }
-.plain-title-link:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
+.plain-title-link { max-width: 100%; padding: 0 0 2px; border: 0; background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; transition: color .18s, background-size .18s; }
+.plain-title-link:hover { color: #475569; background-size: 100% 1px; }
+:global(.admin-drawer-below-topbar) { top: 64px !important; height: calc(100% - 64px) !important; }
 .event-detail-drawer { min-height: 300px; padding: 0 4px 10px; color: #334155; }
 .detail-hero { display: grid; grid-template-columns: minmax(260px, 38%) minmax(0, 1fr); gap: 18px; padding: 14px; border: 1px solid #dbe4ef; border-radius: 12px; background: #f8fafc; }
 .detail-hero img { width: 100%; height: 220px; border-radius: 9px; object-fit: cover; background: #e2e8f0; }

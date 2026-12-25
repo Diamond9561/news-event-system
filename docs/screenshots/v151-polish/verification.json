@@ -1,0 +1,87 @@
+{
+  "titleStyle": {
+    "color": "rgb(96, 98, 102)",
+    "tdColor": "rgb(96, 98, 102)",
+    "weight": "400",
+    "tdWeight": "400",
+    "backgroundSize": "0px 1px",
+    "text": "加沙人道募捐资金到位偏慢，食品与医疗项目可能调整排期",
+    "hover": {
+      "color": "rgb(71, 85, 105)",
+      "backgroundSize": "100% 1px"
+    }
+  },
+  "adminNewsTitleStyle": {
+    "color": "rgb(96, 98, 102)",
+    "tdColor": "rgb(96, 98, 102)",
+    "weight": "400",
+    "tdWeight": "400",
+    "backgroundSize": "0px 1px"
+  },
+  "sourceBefore": {
+    "scrollY": 240,
+    "active": "评论审核",
+    "status": "已通过"
+  },
+  "stickyBack": {
+    "scrollY": 2906,
+    "top": 0,
+    "button": {
+      "left": 1056,
+      "top": 17,
+      "bottom": 47,
+      "text": "返回上一页"
+    },
+    "visible": true,
+    "inTopRight": true
+  },
+  "sourceAfter": {
+    "path": "/admin/operations?tab=comments&status=approved",
+    "scrollY": 240,
+    "active": "评论审核",
+    "status": "已通过"
+  },
+  "backTopBefore": false,
+  "backTop": {
+    "scrollY": 2912,
+    "topButton": {
+      "left": 1376,
+      "top": 592,
+      "bottom": 634
+    },
+    "aiButton": {
+      "left": 1316,
+      "top": 652,
+      "bottom": 706
+    },
+    "overlap": false,
+    "title": "回到顶部"
+  },
+  "backTopAfter": {
+    "scrollY": 0,
+    "hidden": true
+  },
+  "analyticsBefore": {
+    "cards": 11,
+    "chartButtons": 7
+  },
+  "eventFromAnalytics": {
+    "path": "/events/11",
+    "title": "中国元首外交与全球治理",
+    "background": 4,
+    "news": 2,
+    "backText": "返回上一页",
+    "backInTop": true
+  },
+  "chartDetail": "按地区统计 · 明细\n中国\n98\n\n该数值来自研判工作台统计接口。点击图表中的柱形、折线节点或扇区可查看对应统计项；详细口径可在相关分析卡片和后台数据中继续核对。\n\n关闭",
+  "adminBackTop": {
+    "text": "回到顶部",
+    "right": 1418,
+    "bottom": 634,
+    "fixed": "fixed"
+  },
+  "newImageSizes": {
+    "total": 245,
+    "bad": []
+  }
+}

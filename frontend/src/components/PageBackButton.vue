@@ -30,16 +30,14 @@ function goBack() {
 <style scoped>
 .page-back-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  margin-bottom: 12px;
-  min-height: 34px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+  min-height: 32px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 9px;
   background: #fff; color: #334155; font: inherit; font-size: 12px; font-weight: 600;
   line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .18s, color .18s, background .18s;
 }
 .page-back-button:hover { border-color: #94a3b8; background: #f8fafc; color: #0f172a; }
 .page-back-button svg { width: 16px; height: 16px; }
-.page-back-button.compact { min-height: 30px; padding: 0 9px; margin-bottom: 0; }
+.page-back-button.compact { min-height: 30px; padding: 0 10px; }
 @media (max-width: 720px) {
-  .page-back-button:not(.compact) span { display: none; }
-  .page-back-button:not(.compact) { width: 34px; padding: 0; }
+  .page-back-button { min-height: 30px; padding: 0 8px; font-size: 11px; }
 }
 </style>

@@ -277,8 +277,8 @@ onMounted(async () => { try { const res = await getDicts('announcement_type'); t
 .announcement-body p { margin: 0 0 11px; color: #334155; font-size: 13px; line-height: 1.9; text-indent: 2em; }
 .banner-preview img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 8px; } .banner-preview h3 { margin: 12px 0 5px; color: #172b45; } .banner-preview p { margin: 0 0 11px; color: #64748b; font-size: 12px; line-height: 1.65; }
 .path-text { word-break: break-all; font-family: Consolas, monospace; }
-.ops-news-link, .plain-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; }
-.ops-news-link:hover, .plain-title-link:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
+.ops-news-link, .plain-title-link { max-width: 100%; padding: 0 0 2px; border: 0; background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; transition: color .18s, background-size .18s; }
+.ops-news-link:hover, .plain-title-link:hover { color: #475569; background-size: 100% 1px; }
 .banner-news-entry { margin-top: 10px; padding: 9px 11px; border-radius: 8px; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #64748b; font-size: 11px; }
 .dict-color-dot { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 4px; vertical-align: -2px; }
 .comment-expand-cell { cursor: pointer; }

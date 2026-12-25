@@ -1,7 +1,6 @@
 <template>
   <FrontLayout>
     <div class="profile-page">
-      <PageBackButton class="detail-back-button" fallback="/" />
       <div class="page-header">
         <div>
           <h2 class="page-title">个人中心</h2>
@@ -1100,7 +1099,6 @@ import MiniTrendChart from '@/components/MiniTrendChart.vue'
 import MiniBarChart from '@/components/MiniBarChart.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
-import PageBackButton from '@/components/PageBackButton.vue'
 import { useUserStore } from '@/stores/user'
 import {
   getProfile,
@@ -2927,8 +2925,8 @@ onMounted(async () => {
 .feedback-detail-reply small { display: block; margin-top: 7px; color: #6b9d8d; font-size: 10px; }
 .feedback-no-reply { margin-top: 9px; padding: 11px 13px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12px; }
 .work-table :deep(.el-table__row) { cursor: pointer; }
-.work-title-link { padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.work-title-link:hover { text-decoration: underline; }
+.work-title-link { padding: 0 0 2px; border: 0; background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; transition: color .18s, background-size .18s; }
+.work-title-link:hover { color: #475569; background-size: 100% 1px; }
 .work-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #94a3b8; font-size: 11px; }
 :global(.work-preview-dialog) { margin-top: 6vh !important; }
 :global(.work-preview-dialog .el-dialog__body) { max-height: 68vh; overflow-y: auto; padding-top: 8px; }

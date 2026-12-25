@@ -23,6 +23,7 @@
         </nav>
 
         <div class="user-area">
+          <PageBackButton v-if="route.path !== '/'" compact :fallback="route.path.startsWith('/events') ? '/events' : '/'" />
           <template v-if="userStore.isLoggedIn">
             <button
               v-if="['EDITOR', 'REVIEWER', 'ADMIN', 'ANALYST'].includes(userStore.roleCode)"
@@ -73,6 +74,7 @@
       </div>
     </footer>
 
+    <BackToTopButton />
     <AiChatWidget />
   </div>
 </template>
@@ -82,6 +84,8 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import AiChatWidget from '@/components/AiChatWidget.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
+import BackToTopButton from '@/components/BackToTopButton.vue'
 import { useUserStore } from '@/stores/user'
 import { useCategoryStore } from '@/stores/category'
 

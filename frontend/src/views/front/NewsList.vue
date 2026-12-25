@@ -1,6 +1,5 @@
 <template>
   <FrontLayout>
-    <PageBackButton class="detail-back-button" fallback="/" />
     <section class="search-hero">
       <div>
         <span class="hero-kicker">NEWS ARCHIVE</span>
@@ -96,7 +95,6 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
-import PageBackButton from '@/components/PageBackButton.vue'
 import { getNewsPage } from '@/api/news'
 import { getTagList } from '@/api/tag'
 import { getSourceList } from '@/api/source'

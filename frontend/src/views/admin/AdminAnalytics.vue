@@ -88,6 +88,10 @@
           v-for="item in highFocusEvents"
           :key="item.id"
           class="high-focus-item"
+          role="button"
+          tabindex="0"
+          @click="openHighFocusEvent(item)"
+          @keydown.enter="openHighFocusEvent(item)"
         >
           <img
             :src="item.coverImage || FALLBACK_IMAGE"
@@ -112,61 +116,74 @@
     <el-row :gutter="16">
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="chart-card">
-          <template #header><span class="card-title">按地区统计</span></template>
+          <template #header><div class="chart-card-head"><span class="card-title">按地区统计</span><button type="button" @click="openChartSummary('按地区统计', stats.regionStats)">查看明细</button></div></template>
           <div ref="regionChartRef" class="chart"></div>
         </el-card>
       </el-col>
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="chart-card">
-          <template #header><span class="card-title">事件类型占比</span></template>
+          <template #header><div class="chart-card-head"><span class="card-title">事件类型占比</span><button type="button" @click="openChartSummary('事件类型占比', stats.eventTypeStats)">查看明细</button></div></template>
           <div ref="typeChartRef" class="chart"></div>
         </el-card>
       </el-col>
     </el-row>
 
     <el-card shadow="never" class="chart-card">
-      <template #header><span class="card-title">按新闻分类统计</span></template>
+      <template #header><div class="chart-card-head"><span class="card-title">按新闻分类统计</span><button type="button" @click="openChartSummary('按新闻分类统计', stats.categoryStats)">查看明细</button></div></template>
       <div ref="categoryChartRef" class="chart"></div>
     </el-card>
 
     <el-card shadow="never" class="chart-card">
-      <template #header><span class="card-title">最近 7 天新闻发布趋势</span></template>
+      <template #header><div class="chart-card-head"><span class="card-title">最近 7 天新闻发布趋势</span><button type="button" @click="openChartSummary('最近 7 天新闻发布趋势', stats.publishTrend, 'date')">查看明细</button></div></template>
       <div ref="trendChartRef" class="chart chart-trend"></div>
     </el-card>
 
     <el-row :gutter="16">
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="chart-card">
-          <template #header><span class="card-title">信源可信度分布</span></template>
+          <template #header><div class="chart-card-head"><span class="card-title">信源可信度分布</span><button type="button" @click="openChartSummary('信源可信度分布', stats.sourceTrustStats, 'trust')">查看明细</button></div></template>
           <div ref="trustChartRef" class="chart"></div>
         </el-card>
       </el-col>
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="chart-card">
-          <template #header><span class="card-title">事件关注级别分布</span></template>
+          <template #header><div class="chart-card-head"><span class="card-title">事件关注级别分布</span><button type="button" @click="openChartSummary('事件关注级别分布', stats.eventFocusStats, 'focus')">查看明细</button></div></template>
           <div ref="focusChartRef" class="chart"></div>
         </el-card>
       </el-col>
     </el-row>
 
     <el-card shadow="never" class="chart-card">
-      <template #header><span class="card-title">标签热度 Top 10</span></template>
+      <template #header><div class="chart-card-head"><span class="card-title">标签热度 Top 10</span><button type="button" @click="openChartSummary('标签热度 Top 10', stats.tagHeatTop, 'tag')">查看明细</button></div></template>
       <div ref="tagChartRef" class="chart chart-tag"></div>
     </el-card>
+
+    <el-dialog v-model="chartDetailVisible" :title="chartDetail.title || '图表明细'" width="520px">
+      <div class="chart-detail-box">
+        <span>{{ chartDetail.label }}</span>
+        <strong>{{ chartDetail.value }}</strong>
+        <p>{{ chartDetail.description }}</p>
+      </div>
+      <template #footer><el-button type="primary" @click="chartDetailVisible=false">关闭</el-button></template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { getAnalyticsOverview, recordAnalyticsExport } from '@/api/analytics'
 import { getEventList } from '@/api/event'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const loading = ref(false)
+const router = useRouter()
 const highFocusLoading = ref(false)
 const errorMessage = ref('')
 const highFocusEvents = ref([])
+const chartDetailVisible = ref(false)
+const chartDetail = reactive({ title: '', label: '', value: '', description: '' })
 
 const stats = reactive({
   newsTotal: null,
@@ -255,6 +272,28 @@ function createChart(container, option) {
   const chart = echarts.init(container)
   chart.setOption({ color: palette, ...option })
   return chart
+}
+
+function openHighFocusEvent(item) {
+  if (item?.id) router.push(`/events/${item.id}`)
+}
+
+function openChartDetail(title, params) {
+  const rawValue = Array.isArray(params.value) ? params.value.join(' / ') : params.value
+  chartDetail.title = title + ' · 明细'
+  chartDetail.label = params.name || params.seriesName || '统计项'
+  chartDetail.value = rawValue == null ? '-' : String(rawValue)
+  chartDetail.description = '该数值来自研判工作台统计接口。点击图表中的柱形、折线节点或扇区可查看对应统计项；详细口径可在相关分析卡片和后台数据中继续核对。'
+  chartDetailVisible.value = true
+}
+
+function openChartSummary(title, items, mode = '') {
+  const list = items || []
+  const first = list[0] || {}
+  const labelKey = mode === 'date' ? 'date' : mode === 'tag' ? 'tagName' : 'name'
+  const rawLabel = first[labelKey] || first.name || '暂无数据'
+  const label = mode === 'trust' ? labelOf(trustLabels, rawLabel) : mode === 'focus' ? labelOf(focusLabels, rawLabel) : String(rawLabel)
+  openChartDetail(title, { name: label, value: first.count ?? first.value ?? 0 })
 }
 
 function renderCharts() {
@@ -386,7 +425,13 @@ function renderCharts() {
     }],
   })
 
-  chartInstances = [regionChart, categoryChart, typeChart, trendChart, trustChart, focusChart, tagChart].filter(Boolean)
+  const chartEntries = [
+    [regionChart, '按地区统计'], [categoryChart, '按新闻分类统计'], [typeChart, '事件类型占比'],
+    [trendChart, '最近 7 天新闻发布趋势'], [trustChart, '信源可信度分布'],
+    [focusChart, '事件关注级别分布'], [tagChart, '标签热度 Top 10'],
+  ]
+  chartEntries.forEach(([chart, title]) => chart?.on('click', (params) => openChartDetail(title, params)))
+  chartInstances = chartEntries.map(([chart]) => chart).filter(Boolean)
 }
 
 function handleResize() {
@@ -598,7 +643,16 @@ onBeforeUnmount(() => {
   padding: 10px;
   border: 1px solid #e4e7ed;
   border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
 }
+.high-focus-item:hover, .high-focus-item:focus-visible { border-color: #94a3b8; box-shadow: 0 8px 18px rgba(15,23,42,.1); transform: translateY(-1px); outline: none; }
+.high-focus-head h4 { transition: color .18s, text-decoration-color .18s; }
+.high-focus-item:hover h4 { color: #475569; text-decoration: underline; text-underline-offset: 3px; }
+.chart-detail-box { padding: 18px; border-radius: 10px; background: #f8fafc; text-align: center; }
+.chart-detail-box span { display: block; color: #64748b; font-size: 13px; }
+.chart-detail-box strong { display: block; margin: 8px 0; color: #1e3a5f; font-size: 34px; }
+.chart-detail-box p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.7; }
 
 .high-focus-item img {
   width: 112px;
@@ -652,6 +706,9 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: #1f4e79;
 }
+.chart-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chart-card-head button { padding: 0; border: 0; background: transparent; color: #64748b; font-size: 11px; cursor: pointer; }
+.chart-card-head button:hover { color: #334155; text-decoration: underline; text-underline-offset: 2px; }
 
 .chart {
   width: 100%;
