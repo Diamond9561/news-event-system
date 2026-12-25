@@ -1,5 +1,6 @@
 <template>
   <FrontLayout>
+    <PageBackButton class="detail-back-button" fallback="/" />
     <section class="search-hero">
       <div>
         <span class="hero-kicker">NEWS ARCHIVE</span>
@@ -85,7 +86,7 @@
     </div>
 
     <div class="pagination-wrap">
-      <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize" :total="total" :page-sizes="[12, 24, 36]" layout="total, sizes, prev, pager, next" background @size-change="fetchList" @current-change="fetchList" />
+      <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize" :total="total" :page-sizes="[12, 24, 36]" layout="total, sizes, prev, pager, next" background @size-change="handlePageSizeChange" @current-change="handlePageChange" />
     </div>
   </FrontLayout>
 </template>
@@ -95,6 +96,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { getNewsPage } from '@/api/news'
 import { getTagList } from '@/api/tag'
 import { getSourceList } from '@/api/source'
@@ -164,12 +166,26 @@ async function fetchList() {
   } finally { loading.value = false }
 }
 
-function handleSearch() { query.pageNum = 1; fetchList() }
+function syncListQuery() {
+  const params = {}
+  if (query.keyword.trim()) params.keyword = query.keyword.trim()
+  if (query.region.trim()) params.region = query.region.trim()
+  if (query.tagId !== '') params.tagId = query.tagId
+  if (query.sourceId !== '') params.sourceId = query.sourceId
+  if (query.dateRange?.length === 2) { params.startDate = query.dateRange[0]; params.endDate = query.dateRange[1] }
+  if (query.sort && query.sort !== 'china') params.sort = query.sort
+  if (query.pageNum > 1) params.pageNum = query.pageNum
+  router.replace({ path: '/news', query: params })
+}
+function handleSearch() { query.pageNum = 1; syncListQuery(); fetchList() }
 function handleReset() {
   Object.assign(query, { pageNum: 1, keyword: '', region: '', tagId: '', sourceId: '', dateRange: [], sort: 'china' })
+  syncListQuery()
   fetchList()
 }
-function searchKeyword(keyword) { query.keyword = keyword; query.pageNum = 1; fetchList() }
+function searchKeyword(keyword) { query.keyword = keyword; query.pageNum = 1; syncListQuery(); fetchList() }
+function handlePageChange() { syncListQuery(); fetchList() }
+function handlePageSizeChange() { query.pageNum = 1; syncListQuery(); fetchList() }
 async function clearHistory() {
   try { await clearSearchHistory(); history.value = []; ElMessage.success('搜索历史已清空') }
   catch (e) { ElMessage.error('清空失败') }
@@ -187,6 +203,12 @@ function applyRouteQuery() {
     const parsed = Number(rawTagId)
     if (Number.isFinite(parsed)) query.tagId = parsed
   }
+  query.keyword = String(route.query.keyword || '')
+  query.region = String(route.query.region || '')
+  if (route.query.sourceId) query.sourceId = Number(route.query.sourceId) || ''
+  if (route.query.startDate && route.query.endDate) query.dateRange = [String(route.query.startDate), String(route.query.endDate)]
+  if (['china', 'latest', 'oldest'].includes(String(route.query.sort || ''))) query.sort = String(route.query.sort)
+  query.pageNum = Math.max(1, Number(route.query.pageNum || 1) || 1)
   return true
 }
 

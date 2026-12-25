@@ -128,6 +128,7 @@
     <!-- 稿件详情与原文对照核对 -->
     <el-drawer v-model="detailVisible" title="稿件详情与原文对照核对" size="92%">
       <div v-if="detailRow" v-loading="detailLoading" class="detail-body">
+        <PageBackButton compact fallback="/profile?section=notifications" class="drawer-page-back" />
         <section class="comparison-checklist">
           <div class="checklist-title"><strong>发布前核对清单</strong><span>请逐项确认后再通过或驳回</span></div>
           <div v-for="check in comparisonChecks" :key="check.key" class="check-item" :class="{ passed: check.passed, warning: !check.passed }">
@@ -233,6 +234,7 @@ import { aiReviewAssist } from '@/api/ai'
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
@@ -733,8 +735,9 @@ onMounted(async () => {
 .original-column .ai-review-box { margin-top: 11px; }
 .review-history-section { margin-top: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #dbe4ef; }
 .drawer-audit-footer { display: flex; align-items: center; gap: 9px; padding: 3px 1px; }
-.review-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; line-height: 1.5; text-align: left; cursor: pointer; }
-.review-title-link:hover { color: #1e40af; text-decoration: underline; }
+.review-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; line-height: 1.5; text-align: left; cursor: pointer; }
+.review-title-link:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
+.drawer-page-back { margin: 0 0 10px; }
 .drawer-readonly-footer { justify-content: flex-end; }
 .drawer-readonly-footer span { margin-right: auto; color: #64748b; font-size: 12px; }
 .drawer-readonly-note { padding: 8px 10px; border-radius: 7px; background: #f1f5f9; color: #64748b; font-size: 12px; text-align: center; }

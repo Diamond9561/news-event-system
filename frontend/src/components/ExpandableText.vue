@@ -1,7 +1,7 @@
 <template>
   <div
     class="expandable-text"
-    :class="{ expanded, clickable: canExpand }"
+    :class="{ expanded, clickable: canExpand, 'single-line': lines === 1 }"
     :title="canExpand ? (expanded ? '点击收起' : '点击展开全文') : ''"
     @click.stop="toggle"
   >
@@ -36,6 +36,9 @@ function toggle() {
 .expandable-text { min-width: 0; color: inherit; line-height: 1.55; }
 .expandable-text.clickable { cursor: pointer; }
 .expandable-text-body { display: block; white-space: pre-wrap; word-break: break-word; }
+.expandable-text.single-line { display: flex; align-items: flex-start; gap: 6px; }
+.expandable-text.single-line .expandable-text-body { flex: 1; min-width: 0; }
+.expandable-text.single-line .expandable-toggle { flex-shrink: 0; margin-top: 0; }
 .expandable-text-body.clamped { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .expandable-toggle { margin-top: 3px; padding: 0; border: 0; background: transparent; color: #2563eb; font-size: 11px; font-weight: 600; cursor: pointer; }
 .expandable-text:hover .expandable-toggle { color: #1d4ed8; text-decoration: underline; }

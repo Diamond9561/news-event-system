@@ -124,6 +124,12 @@
       width="760px"
       destroy-on-close
     >
+      <template #header>
+        <div class="news-edit-dialog-head">
+          <div><strong>{{ editingId ? '编辑新闻' : '新增新闻' }}</strong><small>保存后可继续维护版本、附件并提交审核</small></div>
+          <PageBackButton compact fallback="/profile?section=works" />
+        </div>
+      </template>
       <el-form
         ref="formRef"
         :model="form"
@@ -432,6 +438,7 @@ import { deleteNewsAttachment, getDicts, getNewsAttachments, getNewsVersions, ro
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { getSourceList } from '@/api/source'
 import { getEventList } from '@/api/event'
 import { getTagList } from '@/api/tag'
@@ -1040,8 +1047,11 @@ onMounted(async () => {
 .version-head strong { color: #334155; font-size: 13px; }
 .version-card p { margin: 6px 0 4px; color: #64748b; font-size: 12px; line-height: 1.55; }
 .version-card small { display: block; margin-bottom: 7px; color: #94a3b8; font-size: 10px; }
-.news-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; line-height: 1.55; text-align: left; cursor: pointer; }
-.news-title-link:hover { color: #1e40af; text-decoration: underline; }
+.news-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; line-height: 1.55; text-align: left; cursor: pointer; }
+.news-title-link:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
+.news-edit-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-right: 30px; }
+.news-edit-dialog-head strong { display: block; color: #1e3a5f; font-size: 16px; }
+.news-edit-dialog-head small { display: block; margin-top: 2px; color: #94a3b8; font-size: 10px; }
 .news-detail-drawer { min-height: 260px; padding: 0 4px 8px; }
 .news-detail-top { display: flex; align-items: center; justify-content: space-between; color: #94a3b8; font-size: 11px; }
 .news-detail-tags { display: flex; gap: 6px; }

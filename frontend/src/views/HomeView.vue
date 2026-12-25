@@ -192,12 +192,12 @@
           <section class="comment-panel">
             <div class="side-title"><span class="comment-icon">评</span><h2>最新评论</h2><small>已审核通过</small></div>
             <div class="comment-list">
-              <div v-for="comment in overview.latestComments" :key="comment.id" class="comment-item">
+              <div v-for="comment in overview.latestComments" :key="comment.id" class="comment-item clickable" @click="openCommentDetail(comment)">
                 <div class="comment-avatar">{{ (comment.userName || '读').slice(0, 1) }}</div>
                 <div>
                   <div class="comment-top"><strong>{{ comment.userName || '读者' }}</strong><span>{{ formatTime(comment.createTime) }}</span></div>
                   <p>{{ comment.content }}</p>
-                  <button @click="goNews(comment.newsId)">《{{ shortTitle(comment.newsTitle) }}》</button>
+                  <button @click.stop="goNews(comment.newsId)">《{{ shortTitle(comment.newsTitle) }}》</button>
                 </div>
               </div>
               <el-empty v-if="!loading && overview.latestComments.length === 0" description="暂无评论" :image-size="50" />
@@ -224,6 +224,15 @@
           <div class="dialog-content"><p v-for="(paragraph, index) in announcementParagraphs(activeAnnouncement)" :key="index">{{ paragraph }}</p></div>
         </div>
       </el-dialog>
+
+      <el-dialog v-model="commentDetailVisible" title="评论详情" width="600px">
+        <div v-if="activeComment" class="comment-detail-dialog">
+          <div class="comment-detail-meta"><span class="comment-detail-avatar">{{ (activeComment.userName || '读').slice(0, 1) }}</span><div><strong>{{ activeComment.userName || '读者' }}</strong><small>{{ formatTime(activeComment.createTime) }}</small></div></div>
+          <p class="comment-detail-content">{{ activeComment.content }}</p>
+          <div class="comment-detail-news"><span>所属新闻</span><button type="button" @click="openCommentNews">《{{ activeComment.newsTitle || '查看新闻' }}》 →</button></div>
+        </div>
+        <template #footer><el-button @click="commentDetailVisible=false">关闭</el-button><el-button type="primary" @click="openCommentNews">查看新闻详情</el-button></template>
+      </el-dialog>
     </div>
   </FrontLayout>
 </template>
@@ -244,6 +253,8 @@ const errorMessage = ref('')
 const activeIndex = ref(0)
 const announcementVisible = ref(false)
 const activeAnnouncement = ref(null)
+const commentDetailVisible = ref(false)
+const activeComment = ref(null)
 let carouselTimer = null
 
 const overview = reactive({
@@ -373,6 +384,17 @@ function goNews(id) {
 
 function goEvent(id) {
   if (id) router.push(`/events/${id}`)
+}
+
+function openCommentDetail(comment) {
+  activeComment.value = comment
+  commentDetailVisible.value = true
+}
+
+function openCommentNews() {
+  if (!activeComment.value?.newsId) return
+  commentDetailVisible.value = false
+  goNews(activeComment.value.newsId)
 }
 
 function selectCarousel(index) {
@@ -622,6 +644,8 @@ onBeforeUnmount(stopCarousel)
 .comment-panel { padding: 13px 14px; background: #f5fbfa; border: 1px solid #cce8e3; }
 .comment-list { display: flex; flex-direction: column; gap: 10px; }
 .comment-item { display: flex; gap: 8px; }
+.comment-item.clickable { padding: 5px; margin: -5px; border-radius: 8px; cursor: pointer; transition: background .18s; }
+.comment-item.clickable:hover { background: #e8f5f2; }
 .comment-avatar { flex-shrink: 0; width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg,#0f766e,#0891b2); color: #fff; font-size: 11px; font-weight: 800; }
 .comment-item > div:last-child { min-width: 0; }
 .comment-top { display: flex; align-items: center; gap: 7px; }
@@ -639,6 +663,16 @@ onBeforeUnmount(stopCarousel)
 .announcement-dialog .dialog-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: #94a3b8; font-size: 12px; }
 .announcement-dialog p { margin: 0; color: #334155; font-size: 14px; line-height: 1.9; white-space: pre-wrap; }
 .announcement-dialog .dialog-content p { margin: 0 0 12px; text-indent: 2em; }
+.comment-detail-dialog { padding: 2px 0; }
+.comment-detail-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; }
+.comment-detail-avatar { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg,#0f766e,#0891b2); font-weight: 800; }
+.comment-detail-meta strong { display: block; color: #1e3a3a; font-size: 14px; }
+.comment-detail-meta small { display: block; margin-top: 2px; color: #94a3b8; font-size: 11px; }
+.comment-detail-content { margin: 0; padding: 14px; border-radius: 9px; background: #f5fbfa; border: 1px solid #cce8e3; color: #334155; font-size: 15px; line-height: 1.85; white-space: pre-wrap; }
+.comment-detail-news { margin-top: 13px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; }
+.comment-detail-news span { display: block; color: #94a3b8; font-size: 10px; }
+.comment-detail-news button { margin-top: 3px; padding: 0; border: 0; background: transparent; color: #334155; font-size: 13px; line-height: 1.6; text-align: left; cursor: pointer; }
+.comment-detail-news button:hover { color: #475569; text-decoration: underline; }
 
 @media (max-width: 1320px) {
   .hero-layout { grid-template-columns: minmax(0,1fr) 350px; }

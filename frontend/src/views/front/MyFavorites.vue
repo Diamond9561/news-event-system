@@ -1,5 +1,6 @@
 <template>
   <FrontLayout>
+    <PageBackButton class="detail-back-button" fallback="/profile" />
     <div class="page-header">
       <h2 class="page-title">我的收藏</h2>
       <p class="page-desc">你收藏和持续关注的事件</p>
@@ -44,6 +45,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { getMyFavorites, removeFavorite } from '@/api/favorite'
 import { eventStatusText } from '@/utils/eventStatus'
 

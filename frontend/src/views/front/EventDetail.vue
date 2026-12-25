@@ -7,6 +7,7 @@
       <el-empty v-else-if="notFound && !loading" description="事件不存在"><el-button type="primary" @click="router.push('/events')">返回事件列表</el-button></el-empty>
 
       <template v-else-if="event">
+        <PageBackButton class="detail-back-button" fallback="/events" />
         <div class="breadcrumb"><button @click="router.push('/')">首页</button><span>/</span><button @click="router.push('/events')">事件追踪</button><span>/</span><em>{{ event.eventName }}</em></div>
 
         <section class="event-hero" :class="`focus-${event.focusLevel}`">
@@ -131,6 +132,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import AiBadge from '@/components/AiBadge.vue'
 import { getEventDetail } from '@/api/event'
 import { addFavorite, checkFavorite, removeFavorite } from '@/api/favorite'

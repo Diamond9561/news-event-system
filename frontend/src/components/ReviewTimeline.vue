@@ -81,8 +81,8 @@ function formatTime(value) { return value ? String(value).replace('T', ' ').slic
 .action-label { font-size: 12px; font-weight: 800; }
 .submit .action-label { color: #1d4ed8; } .resubmit .action-label { color: #c2410c; } .approve .action-label { color: #15803d; } .reject .action-label { color: #b91c1c; } .reviewing .action-label { color: #0369a1; } .offline .action-label { color: #64748b; }
 .timeline-news-title { max-width: 100%; padding: 0; border: 0; background: transparent; color: #334155; font-size: 12px; font-weight: 700; line-height: 1.5; text-align: left; }
-.timeline-news-title.clickable { color: #1d4ed8; cursor: pointer; }
-.timeline-news-title.clickable:hover { text-decoration: underline; }
+.timeline-news-title.clickable { color: inherit; cursor: pointer; }
+.timeline-news-title.clickable:hover { color: #475569; text-decoration: underline; text-underline-offset: 2px; }
 .timeline-head time { flex-shrink: 0; color: #94a3b8; font-size: 10px; white-space: nowrap; }
 .timeline-content p { margin: 5px 0 3px; color: #475569; font-size: 12px; line-height: 1.65; word-break: break-word; }
 .timeline-content small { color: #94a3b8; font-size: 10px; }

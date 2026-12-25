@@ -4,7 +4,7 @@
 
 > 说明：仓库中的 `国际新闻事件管理系统-项目完成情况汇总.docx` 是阶段性汇总记录，不是当前完整功能说明。当前功能、数据规模、升级方式和测试结果以本 README、SQL 脚本和测试集为准。
 >
-> **v1.4 当前版本**：导航全宽、首页与详情页丰富化、数据库扩展到 40 张表、23 张新表配套功能、82 条已发布新闻封面去重、5 项 AI 功能与本地降级、后台 AI 调用统计。升级步骤见 [v1.4 部署升级步骤](#v14-部署升级步骤)，AI 配置与演示见 [AI 功能](#ai-功能)。
+> **v1.5 当前版本**：在 v1.4 的 40 张表、全宽页面与 5 项 AI 功能基础上，补齐事件后台详情、统一页面内“返回上一页”、后台“回到首页”、全量非已发布新闻配图核对、运营各标签详情与长反馈展开、首页长评论查看弹窗。升级步骤见 [v1.4 部署升级步骤](#v14-部署升级步骤)，AI 配置与演示见 [AI 功能](#ai-功能)。
 > **v1.4 补充完善**：账号安全概览与弹框改密、数据库驱动后台图标菜单、完整审核链与左右原文对照、事件多状态、完整公告、真实导入报告、通知详情、运营八标签页详情操作、可拖动 AI 悬浮按钮。补充验证脚本为 `sql/upgrade-v14-enhance.sql`。
 
 ## 项目定位
@@ -1054,6 +1054,7 @@ AI_MODEL=qwen-plus
 - **运营与导入**：评论为 10 待审、10 通过、6 驳回；举报 8 条并支持删除内容/警告用户/驳回举报；敏感词 16 条支持启停与维护；反馈 10 条支持详情与回复；三批导入记录使用不同文件名、真实标题、中文状态和具体失败原因。
 - **AI 拖动**：悬浮按钮支持指针/触摸拖动、边缘吸附、位置写入 `localStorage`、双击和面板内按钮恢复右下角；聊天面板根据按钮位置自动避让屏幕边界。
 - **v1.4.5 细节修复**：AI 问答面板标题栏可拖动并记忆位置，移动端全屏不拖动；个人中心意见反馈改为概览、记录列表、提交弹框和详情弹框；四个后台角色菜单统一 12px 图标文字间距；新闻管理可查看完整内容、2-5 个历史版本快照与差异及附件；事件背景/进展均为 4/3 段专属内容；我的稿件四个状态均先预览再操作；导入报告、评论和后台表格长文本改为点击展开或详情弹框。
+- **v1.5 细节修复**：后台事件名称可打开完整详情抽屉，关联新闻跳转后返回可恢复事件详情；所有后台角色顶部增加“回到首页”，后台与主要前台目的地统一提供“返回上一页”；个人中心菜单/稿件标签、运营标签与评论筛选、新闻检索和事件筛选写入查询参数，返回时恢复来源标签、筛选和滚动位置；48 条草稿/待审/驳回/下线新闻封面逐张核对并同步图注署名；运营管理举报、公告、轮播、反馈、敏感词、字典和备份均支持标题查看详情，反馈长内容可单行截断并展开；首页最新评论可点击查看 200 字以上长评论全文并跳转所属新闻。
 
 ### 1. 确认当前数据库连接
 
@@ -1083,6 +1084,7 @@ docker cp sql\upgrade-v14-data.sql news-event-mysql:/tmp/upgrade-v14-data.sql
 docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
 docker cp sql\upgrade-v14-enhance.sql news-event-mysql:/tmp/upgrade-v14-enhance.sql
 docker cp sql\upgrade-v14-polish.sql news-event-mysql:/tmp/upgrade-v14-polish.sql
+docker cp sql\upgrade-v15-polish.sql news-event-mysql:/tmp/upgrade-v15-polish.sql
 
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1.sql;"
@@ -1092,6 +1094,7 @@ docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot 
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-enhance.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-polish.sql;"
+docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v15-polish.sql;"
 ```
 
 本机使用 PowerShell 时，可从 `deploy/.env` 读取 `MYSQL_APP_PASSWORD`、`MYSQL_ROOT_PASSWORD`，不要把真实密码写入脚本或提交仓库。全新环境直接执行 `schema.sql` + `seed.sql` 即可得到 v1.4 的 40 张表与演示数据。

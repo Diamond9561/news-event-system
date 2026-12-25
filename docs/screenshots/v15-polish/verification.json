@@ -1,0 +1,269 @@
+{
+  "checks": {
+    "eventDetail": {
+      "title": "红海航运安全局势",
+      "facts": 4,
+      "background": 4,
+      "progress": 3,
+      "news": 3,
+      "timeline": 3,
+      "participants": 3,
+      "editButton": true
+    },
+    "eventNewsJump": {
+      "path": "/news/3",
+      "backText": "返回上一页"
+    },
+    "eventNewsBack": {
+      "path": "/admin/events?detail=1",
+      "title": "红海航运安全局势"
+    },
+    "adminTopbars": {
+      "editor": {
+        "right": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ],
+        "hasBack": true,
+        "order": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ]
+      },
+      "reviewer": {
+        "right": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ],
+        "hasBack": true,
+        "order": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ]
+      },
+      "admin": {
+        "right": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ],
+        "hasBack": true,
+        "order": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ]
+      },
+      "analyst": {
+        "right": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ],
+        "hasBack": true,
+        "order": [
+          "回到首页",
+          "个人中心",
+          "退出"
+        ]
+      },
+      "homeClick": "/"
+    },
+    "editReturn": {
+      "sourceScroll": 188,
+      "adminBackText": "返回上一页",
+      "after": {
+        "path": "/profile?section=works&workTab=rejected",
+        "activeTab": "被驳回 (4)",
+        "heading": "我的稿件",
+        "scrollY": 188,
+        "pageBack": true
+      }
+    },
+    "notificationReturn": {
+      "path": "/profile?section=notifications",
+      "heading": "消息通知",
+      "noticeCount": 15
+    },
+    "imageChecks": [
+      {
+        "id": 9,
+        "status": "draft",
+        "expected": "news-070.webp",
+        "actual": {
+          "src": "/images/demo/news-070.webp",
+          "caption": "芯片与电路板特写（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 10,
+        "status": "draft",
+        "expected": "news-140.webp",
+        "actual": {
+          "src": "/images/demo/news-140.webp",
+          "caption": "夜色中的炼化工厂与管道（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 19,
+        "status": "draft",
+        "expected": "hero-green-ecology.webp",
+        "actual": {
+          "src": "/images/demo/hero-green-ecology.webp",
+          "caption": "山地风电、光伏板与绿色山谷（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 7,
+        "status": "pending",
+        "expected": "news-126.webp",
+        "actual": {
+          "src": "/images/demo/news-126.webp",
+          "caption": "高压输电网、变电站与风光电源（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 16,
+        "status": "pending",
+        "expected": "news-035.webp",
+        "actual": {
+          "src": "/images/demo/news-035.webp",
+          "caption": "现代DUV光刻机与硅晶圆（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 47,
+        "status": "pending",
+        "expected": "news-012.webp",
+        "actual": {
+          "src": "/images/demo/news-012.webp",
+          "caption": "港口集装箱码头与城市天际线（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 11,
+        "status": "rejected",
+        "expected": "category-international-shipping.webp",
+        "actual": {
+          "src": "/images/demo/category-international-shipping.webp",
+          "caption": "夕阳下远洋集装箱货轮航行山海之间（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 40,
+        "status": "rejected",
+        "expected": "category-rural.webp",
+        "actual": {
+          "src": "/images/demo/category-rural.webp",
+          "caption": "梯田环绕的乡村与白墙民居（示意图） · 演示配图"
+        },
+        "matched": true
+      },
+      {
+        "id": 61,
+        "status": "rejected",
+        "expected": "category-livelihood.webp",
+        "actual": {
+          "src": "/images/demo/category-livelihood.webp",
+          "caption": "社区居民公共活动场景（示意图） · 演示配图"
+        },
+        "matched": true
+      }
+    ],
+    "plainTitleStyle": {
+      "color": "rgb(96, 98, 102)",
+      "tdColor": "rgb(96, 98, 102)",
+      "weight": "400",
+      "tdWeight": "400",
+      "cursor": "pointer",
+      "text": "240小时过境免签实施首年：全国入境外国人4060万人次"
+    },
+    "reportDetail": "举报详情与处理\n新闻\n不受理\n举报人\n新闻编辑\n举报类型\n侵权抄袭\n举报时间\n2026-12-24 10:55\n被举报对象\n240小时过境免签实施首年：全国入境外国人4060万人次\n\n240小时过境免签政策自2024年12月17日起实施，目前适用55个国家、覆盖24个省级行政区的65个开放口岸；实施首年，全国口岸入境外国人4060万人次，同比增长27.2%。\n\n内容作者：新闻编辑\n举报说明\n\n疑与另一篇稿件摘要相似，请核对引用和来源。\n\n处理方式\n删除内容\n警告用户\n驳回举报\n处理意见\n取消\n确认处理",
+    "announcementPreview": "通知\n草稿\n发布人：系统管理员\n系统管理部 / 系统运维\n2026-12-25 11:30\n元旦值班与应急响应安排（草稿）\n\n元旦假期期间，系统运维、内容审核和读者服务岗位将按轮值表保持在线，重点保障登录、新闻发布、评论审核和备份任务正常运行。\n\n值班人员需在每日上午和晚间各检查一次服务状态，发现接口异常、任务堆积或内容风险时，按应急预案记录并上报。涉及账号禁用和新闻下线的操作，须保留原因说明。\n\n各岗位交班时应核对未处理举报、待审评论和数据备份结果，避免遗漏跨日事项。\n\n本公告为待发布草稿，具体值班姓名和联系方式将在确认后补充。\n\n落款：综合协调组\n\n2026 年 12 月 25 日",
+    "bannerPreview": {
+      "text": "中国“非洲光带”向圣多美和普林西比提供3100套户用光伏\n\n清洁能源合作改善社区用电，带动当地运维能力建设。\n\n来源\n央视网\n关联新闻\n#82\n排序\n1\n状态\n上线\n开始时间\n2026-12-20 00:00\n结束时间\n2027-03-31 23:59\n关联新闻标题、摘要和正文可在新闻详情中查看\n打开关联新闻",
+      "hasImage": true,
+      "hasLinkButton": true
+    },
+    "bannerBack": {
+      "path": "/admin/operations?tab=banners",
+      "activeTab": "首页轮播"
+    },
+    "feedbackExpand": {
+      "before": 60.6875,
+      "after": 234,
+      "expanded": true,
+      "button": "收起 ▴",
+      "clamped": false
+    },
+    "commentTitleStyle": {
+      "color": "rgb(96, 98, 102)",
+      "tdColor": "rgb(96, 98, 102)",
+      "weight": "400",
+      "tdWeight": "400"
+    },
+    "homeComment": {
+      "contentLength": 221,
+      "content": "“非洲光带”最值得持续观察的不是一次交付多少套设备，而是并网之后谁来巡检、坏了谁来修、备件多久能到，以及电费怎么收。项目公开材料提到户用光伏与社区配套结合，建议后续报道继续跟踪当地培训人数、设备可用率和居民实际用电支出，尤其要区分偏远村落与海岛运输成本。只有把运维数据讲清楚，才能判断清洁能源是否真正形成长期稳定的社区服务能力，这比单看装机规模更有说服力。同时，社区配套、电费收取与设备维护如果缺少长期记录，后续评估就容易只停留在交付仪式上。",
+      "meta": "普\n普通用户\n2026-12-25 10:26",
+      "news": "《中国“非洲光带”向圣多美和普林西比提供3100套户用光伏》 →",
+      "return": {
+        "scrollY": 1370,
+        "commentVisible": true
+      }
+    },
+    "commentNewsDetail": {
+      "path": "/news/82",
+      "backText": "返回上一页",
+      "title": "中国“非洲光带”向圣多美和普林西比提供3100套户用光伏"
+    },
+    "backButtons": {
+      "newsList": {
+        "path": "/news",
+        "text": "返回上一页"
+      },
+      "category": {
+        "path": "/category/1",
+        "text": "返回上一页"
+      },
+      "newsDetail": {
+        "path": "/news/82",
+        "text": "返回上一页"
+      },
+      "eventList": {
+        "path": "/events",
+        "text": "返回上一页"
+      },
+      "eventDetail": {
+        "path": "/events/1",
+        "text": "返回上一页"
+      },
+      "favorites": {
+        "path": "/favorites",
+        "text": "返回上一页"
+      },
+      "profile": {
+        "path": "/profile",
+        "text": "返回上一页"
+      }
+    }
+  },
+  "homeBefore": {
+    "scrollY": 1370,
+    "clientHeight": 34,
+    "scrollHeight": 153,
+    "textLength": 221,
+    "clamped": true
+  }
+}

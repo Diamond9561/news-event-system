@@ -7,6 +7,7 @@
       <el-empty v-else-if="notFound && !loading" description="新闻不存在或尚未发布"><el-button type="primary" @click="router.push('/news')">返回新闻列表</el-button></el-empty>
 
       <template v-else-if="news">
+        <PageBackButton class="detail-back-button" fallback="/" />
         <div class="breadcrumb">
           <button @click="router.push('/')">首页</button><span>/</span>
           <button @click="router.push('/news')">新闻资讯</button><span>/</span>
@@ -189,6 +190,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { getNewsDetail } from '@/api/news'
 import { addFollow, checkFollow, removeFollow } from '@/api/follow'
 import { createComment, deleteComment, getComments, getLikeState, submitReport, toggleLike } from '@/api/v14'

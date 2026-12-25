@@ -1,5 +1,6 @@
 <template>
   <FrontLayout>
+    <PageBackButton class="detail-back-button" fallback="/" />
     <div class="page-header">
       <h2 class="page-title">国际事件追踪</h2>
       <p class="page-desc">按事件聚合相关新闻与时间线</p>
@@ -87,6 +88,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { getEventList } from '@/api/event'
 import { EVENT_STATUS_OPTIONS, eventStatusMeta } from '@/utils/eventStatus'
 
@@ -98,10 +100,10 @@ const errorMessage = ref('')
 const list = ref([])
 
 const query = reactive({
-  region: '',
+  region: typeof route.query.region === 'string' ? route.query.region : '',
   status: typeof route.query.status === 'string' ? route.query.status : '',
-  eventType: '',
-  focusLevel: '',
+  eventType: typeof route.query.eventType === 'string' ? route.query.eventType : '',
+  focusLevel: typeof route.query.focusLevel === 'string' ? route.query.focusLevel : '',
 })
 
 const focusMap = {
@@ -143,7 +145,17 @@ async function fetchList() {
 }
 
 function handleSearch() {
+  syncQuery()
   fetchList()
+}
+
+function syncQuery() {
+  const params = {}
+  if (query.region.trim()) params.region = query.region.trim()
+  if (query.status) params.status = query.status
+  if (query.eventType) params.eventType = query.eventType
+  if (query.focusLevel) params.focusLevel = query.focusLevel
+  router.replace({ path: '/events', query: params })
 }
 
 function handleReset() {
@@ -151,6 +163,7 @@ function handleReset() {
   query.status = ''
   query.eventType = ''
   query.focusLevel = ''
+  syncQuery()
   fetchList()
 }
 

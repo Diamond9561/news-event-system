@@ -1,6 +1,7 @@
 <template>
   <FrontLayout>
     <div class="profile-page">
+      <PageBackButton class="detail-back-button" fallback="/" />
       <div class="page-header">
         <div>
           <h2 class="page-title">个人中心</h2>
@@ -1091,14 +1092,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
 import MiniTrendChart from '@/components/MiniTrendChart.vue'
 import MiniBarChart from '@/components/MiniBarChart.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 import { useUserStore } from '@/stores/user'
 import {
   getProfile,
@@ -1138,6 +1140,7 @@ import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 import { eventStatusText } from '@/utils/eventStatus'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 const profile = ref(null)
@@ -1145,7 +1148,9 @@ const profileLoading = ref(false)
 const sectionLoading = ref(false)
 const errorMessage = ref('')
 const sectionError = ref('')
-const activeMenu = ref('info')
+const profileSections = ['info', 'points', 'feedback', 'announcements', 'history', 'follows', 'favorites', 'recommend', 'notifications', 'security', 'works', 'imports', 'editorStats', 'todo', 'reviewRecords', 'reviewStats', 'adminOverview', 'operations', 'analystStats']
+const initialSection = profileSections.includes(String(route.query.section || '')) ? String(route.query.section) : 'info'
+const activeMenu = ref(initialSection)
 const profileSaving = ref(false)
 const passwordSaving = ref(false)
 const passwordDialogVisible = ref(false)
@@ -1162,7 +1167,7 @@ const loginRecords = ref([])
 const editorWorks = ref({ draft: [], pending: [], rejected: [], published: [] })
 const editorImports = ref([])
 const editorStats = ref({ trend: [], trend30: [], categoryDistribution: [] })
-const workTab = ref('draft')
+const workTab = ref(['draft', 'pending', 'rejected', 'published'].includes(String(route.query.workTab || '')) ? String(route.query.workTab) : 'draft')
 const workPreviewVisible = ref(false)
 const workPreviewRow = ref(null)
 const workPreviewLoading = ref(false)
@@ -2070,13 +2075,27 @@ async function loadSection(key) {
   }
 }
 
+function syncProfileQuery() {
+  const query = { ...route.query, section: activeMenu.value }
+  if (activeMenu.value === 'works') query.workTab = workTab.value
+  else delete query.workTab
+  const scrollY = window.scrollY
+  router.replace({ path: '/profile', query }).then(() => nextTick(() => window.scrollTo({ top: scrollY })))
+}
+
 function handleMenuSelect(key) {
   activeMenu.value = key
+  syncProfileQuery()
   loadSection(key)
 }
 
-onMounted(() => {
-  loadProfile()
+watch(workTab, () => {
+  if (activeMenu.value === 'works') syncProfileQuery()
+})
+
+onMounted(async () => {
+  await loadProfile()
+  if (activeMenu.value !== 'info') await loadSection(activeMenu.value)
 })
 </script>
 

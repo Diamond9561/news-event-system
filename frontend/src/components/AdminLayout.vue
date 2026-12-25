@@ -29,6 +29,7 @@
       <header class="admin-topbar">
         <div class="topbar-left">
           <button class="collapse-btn" @click="collapsed = !collapsed">☰</button>
+          <PageBackButton compact fallback="/" />
           <div><h1>{{ pageTitle }}</h1><small>{{ pageSubtitle }}</small></div>
         </div>
         <div class="topbar-right">
@@ -36,6 +37,7 @@
             <span class="identity-avatar">{{ (userStore.userInfo?.realName || userStore.userInfo?.username || '管').slice(0, 1) }}</span>
             <div><strong>{{ userStore.userInfo?.realName || userStore.userInfo?.username }}</strong><small>{{ roleName(userStore.roleCode) }}</small></div>
           </div>
+          <el-button size="small" plain @click="router.push('/')">回到首页</el-button>
           <el-button size="small" type="primary" plain @click="router.push('/profile')">个人中心</el-button>
           <el-button size="small" @click="handleLogout">退出</el-button>
         </div>
@@ -53,6 +55,7 @@ import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getMyMenus } from '@/api/v14'
 import AdminMenuIcon from '@/components/AdminMenuIcon.vue'
+import PageBackButton from '@/components/PageBackButton.vue'
 
 const route = useRoute()
 const router = useRouter()
