@@ -15,6 +15,9 @@ public class NewsBriefVO {
     private String coverImage;
     private String sourceName;
     private String sourceUrl;
+    private Integer viewCount;
+    private Long likeCount;
+    private Long commentCount;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime publishTime;

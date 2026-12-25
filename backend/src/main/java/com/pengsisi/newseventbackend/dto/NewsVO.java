@@ -2,6 +2,7 @@ package com.pengsisi.newseventbackend.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.pengsisi.newseventbackend.entity.Tag;
+import com.pengsisi.newseventbackend.entity.NewsAttachment;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -30,6 +31,10 @@ public class NewsVO {
     private String status;
     private Long reviewerId;
     private Long createBy;
+    private Integer viewCount;
+    private Long likeCount;
+    private Long commentCount;
+    private Boolean liked;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime submitTime;
@@ -49,4 +54,5 @@ public class NewsVO {
 
     private List<Tag> tags;
     private List<NewsBriefVO> relatedNews;
+    private List<NewsAttachment> attachments;
 }

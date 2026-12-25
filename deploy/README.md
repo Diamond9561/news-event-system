@@ -170,3 +170,67 @@ curl.exe http://localhost:18080/api/hello
 - 公网部署时只开放 SSH、80、443，不开放 MySQL 3306。
 - 配置 HTTPS 时，可在 Nginx 前增加证书配置，或使用云服务器/网关的 HTTPS 终止。
 - 后端应用本身未实现短信、验证码、Redis、消息队列等课程手册之外的技术。
+
+## 七、v1.4 升级与部署
+
+v1.4 在 v1.3.1 基础上新增 23 张表、页面全宽改造、图片去重与 5 项 AI 功能。已有 Docker 数据卷不要删除，按以下顺序升级。
+
+### 1. 备份当前库
+
+```powershell
+New-Item -ItemType Directory -Force backups | Out-Null
+docker exec news-event-mysql mysqldump -uroot -p<root密码> --default-character-set=utf8mb4 --single-transaction news_event > backups\news_event_pre_v14.sql
+```
+
+### 2. 执行升级脚本
+
+```powershell
+$files = @('upgrade-v13.sql','upgrade-v13-1.sql','upgrade-v13-1-data.sql','upgrade-v14.sql','upgrade-v14-data.sql','seed.sql')
+foreach ($file in $files) {
+  docker cp "sql\$file" "news-event-mysql:/tmp/$file"
+  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/$file;"
+}
+```
+
+`upgrade-v14.sql` 创建 18-40 号新表并补充 `news.view_count`；`upgrade-v14-data.sql` 写入新表演示数据并校验积分余额；`seed.sql` 已同步 v1.4 数据，可重复执行。
+
+### 3. AI 环境变量
+
+在 `deploy/.env` 中配置（不填 Key 或 `AI_ENABLED=false` 时自动本地模拟）：
+
+```text
+AI_ENABLED=false
+AI_PROVIDER=deepseek
+AI_BASE_URL=https://api.deepseek.com/v1
+AI_MODEL=deepseek-chat
+AI_API_KEY=
+```
+
+通义千问兼容接口可改为：
+
+```text
+AI_PROVIDER=qwen
+AI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+AI_MODEL=qwen-plus
+```
+
+### 4. 重建镜像
+
+```powershell
+cd backend
+mvn clean package -DskipTests
+cd ..\frontend
+npm run build
+cd ..
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+v1.4 Compose 自动创建 `backend_uploads`、`backend_backups` 持久卷；Nginx 对 `/api/` 关闭缓冲，用于 AI SSE 流式回答。
+
+### 5. 升级验收
+
+```powershell
+docker exec news-event-mysql mysql -uroot -p<root密码> -N news_event -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='news_event'; SELECT status,COUNT(*) FROM news GROUP BY status; SELECT COUNT(DISTINCT cover_image),COUNT(*) FROM news WHERE status='published';"
+```
+
+预期：表数量 40；新闻状态 `published 82 / offline 30 / pending 7 / draft 7 / rejected 4`；已发布新闻 82 条、唯一封面 82 张。访问 `http://localhost:18080`，页脚与个人中心版本号为 `v1.4`，后台可见“运营管理”“菜单与权限”“AI 调用统计”。

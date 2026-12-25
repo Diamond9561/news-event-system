@@ -5,6 +5,7 @@ import com.pengsisi.newseventbackend.common.Result;
 import com.pengsisi.newseventbackend.dto.NewsSaveRequest;
 import com.pengsisi.newseventbackend.dto.NewsVO;
 import com.pengsisi.newseventbackend.service.NewsService;
+import com.pengsisi.newseventbackend.service.SearchHistoryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 public class NewsController {
 
     private final NewsService newsService;
+    private final SearchHistoryService searchHistoryService;
 
     @GetMapping
     public Result<PageResult<NewsVO>> list(
@@ -34,13 +36,19 @@ public class NewsController {
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
             @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "false") boolean frontOnly,
             HttpServletRequest request
     ) {
         String roleCode = (String) request.getAttribute("currentRoleCode");
-        return Result.success(newsService.pageList(
+        Long userId = (Long) request.getAttribute("currentUserId");
+        PageResult<NewsVO> result = newsService.pageList(
                 pageNum, pageSize, keyword, status, eventId, region, categoryId,
-                tagId, sourceId, startDate, endDate, sort, roleCode
-        ));
+                tagId, sourceId, startDate, endDate, sort, frontOnly, roleCode
+        );
+        if (userId != null && keyword != null && !keyword.isBlank()) {
+            searchHistoryService.record(userId, keyword, result.getTotal() == null ? 0 : result.getTotal());
+        }
+        return Result.success(result);
     }
 
     @GetMapping("/{id}")
@@ -57,8 +65,14 @@ public class NewsController {
     }
 
     @PutMapping("/{id}")
-    public Result<Void> update(@PathVariable Long id, @Valid @RequestBody NewsSaveRequest req) {
-        newsService.update(id, req);
+    public Result<Void> update(@PathVariable Long id, @Valid @RequestBody NewsSaveRequest req, HttpServletRequest request) {
+        newsService.update(id, req, (Long) request.getAttribute("currentUserId"));
+        return Result.success();
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id, HttpServletRequest request) {
+        newsService.delete(id, (Long) request.getAttribute("currentUserId"));
         return Result.success();
     }
 

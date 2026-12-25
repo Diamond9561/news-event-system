@@ -159,6 +159,29 @@
           @error="imageFallback"
         />
 
+        <section class="ai-review-box">
+          <div class="ai-review-head">
+            <div><AiBadge label="AI 审核辅助" /><span>风险、一致性、敏感词与存疑点</span></div>
+            <el-button type="primary" size="small" :loading="aiAssistLoading" @click="runAiReview">{{ aiAssist ? '重新分析' : 'AI 生成建议' }}</el-button>
+          </div>
+          <div v-if="aiAssistError" class="ai-review-error"><span>{{ aiAssistError }}</span><button @click="runAiReview">重试</button></div>
+          <template v-if="aiAssist">
+            <div class="ai-review-meta">
+              <span class="ai-mode" :class="aiAssist.mode === 'MODEL' ? 'model' : 'local'">{{ aiAssist.mode === 'MODEL' ? 'AI 模型' : '本地模拟' }} · {{ aiAssist.model }}</span>
+              <el-tag size="small" :type="riskTag(aiAssist.riskLevel)">风险等级：{{ riskText(aiAssist.riskLevel) }}</el-tag>
+              <el-tag size="small" type="info" effect="plain">建议：{{ suggestionText(aiAssist.suggestion) }}</el-tag>
+            </div>
+            <div class="ai-info-grid">
+              <div><label>敏感词</label><p>{{ aiAssist.sensitiveWords?.length ? aiAssist.sensitiveWords.join('、') : '未命中词库' }}</p></div>
+              <div><label>一致性判断</label><p>{{ aiAssist.consistency }}</p></div>
+            </div>
+            <div class="ai-doubts"><label>存疑点</label><ul><li v-for="(item, index) in aiAssist.doubts" :key="index">{{ item }}</li></ul></div>
+            <div class="ai-suggestion"><label>建议审核意见</label><p>{{ aiAssist.suggestedComment }}</p></div>
+            <div class="ai-adopt-row"><el-button type="primary" plain size="small" @click="adoptAiOpinion">一键采纳审核意见</el-button><span>AI 生成，请人工核实；AI 只辅助审核编辑决策</span></div>
+          </template>
+          <p v-else-if="!aiAssistLoading" class="ai-empty-note">点击“AI 生成建议”，可查看风险等级、敏感词命中、内容一致性、存疑点及通过/驳回建议。</p>
+        </section>
+
         <div class="detail-block">
           <h4>摘要</h4>
           <p>{{ detailRow.summary || '暂无摘要' }}</p>
@@ -217,6 +240,8 @@ import {
   getReviewRecords,
 } from '@/api/review'
 import { getNewsPage } from '@/api/news'
+import { aiReviewAssist } from '@/api/ai'
+import AiBadge from '@/components/AiBadge.vue'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
@@ -258,6 +283,9 @@ const rejectRules = {
 const recordsVisible = ref(false)
 const recordsLoading = ref(false)
 const records = ref([])
+const aiAssistLoading = ref(false)
+const aiAssist = ref(null)
+const aiAssistError = ref('')
 
 const detailParagraphs = computed(() =>
   String(detailRow.value?.content || '')
@@ -397,7 +425,36 @@ async function handleOffline(row) {
 
 function openDetail(row) {
   detailRow.value = row
+  aiAssist.value = null
+  aiAssistError.value = ''
   detailVisible.value = true
+}
+
+function riskText(level) { return { low:'低风险', medium:'中风险', high:'高风险' }[level] || level }
+function riskTag(level) { return { low:'success', medium:'warning', high:'danger' }[level] || 'info' }
+function suggestionText(value) { return { pass:'建议通过', reject:'建议驳回', manual_review:'建议人工复核' }[value] || value }
+
+async function runAiReview() {
+  if (!detailRow.value?.id) return
+  aiAssistLoading.value = true; aiAssistError.value = ''
+  try {
+    const res = await aiReviewAssist(detailRow.value.id)
+    aiAssist.value = res.result || null
+  } catch (e) { aiAssistError.value = e.response?.data?.message || 'AI 审核辅助生成失败'; ElMessage.error(aiAssistError.value) }
+  finally { aiAssistLoading.value = false }
+}
+
+function adoptAiOpinion() {
+  if (!aiAssist.value) return
+  rejectForm.comment = aiAssist.value.suggestedComment || ''
+  currentRow.value = detailRow.value
+  if (aiAssist.value.suggestion === 'pass') {
+    ElMessage.success('审核意见已填入；该建议为通过，请人工核对后点击“通过”')
+  } else {
+    detailVisible.value = false
+    rejectVisible.value = true
+    ElMessage.success('AI 建议已填入驳回意见，可修改后确认')
+  }
 }
 
 async function openRecords(newsId) {
@@ -553,6 +610,32 @@ onMounted(async () => {
 .pre-line {
   white-space: pre-line;
 }
+
+.ai-review-box {
+  margin: 18px 0 4px;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #d6d5fa;
+  background: linear-gradient(135deg,#f4f3ff,#eef6ff 58%,#fff7fb);
+}
+.ai-review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-review-head > div { display: flex; align-items: center; gap: 8px; }
+.ai-review-head > div > span { color: #64748b; font-size: 11px; }
+.ai-review-error { margin-top: 9px; padding: 7px 9px; border-radius: 6px; display: flex; justify-content: space-between; background: #fef2f2; color: #b91c1c; font-size: 11px; }
+.ai-review-error button { border: none; background: transparent; color: #b91c1c; font-weight: 700; cursor: pointer; }
+.ai-review-meta { margin-top: 11px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.ai-mode { padding: 3px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; }
+.ai-mode.model { color: #166534; background: #dcfce7; } .ai-mode.local { color: #92400e; background: #fef3c7; }
+.ai-info-grid { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-info-grid > div, .ai-doubts, .ai-suggestion { padding: 9px; border-radius: 7px; background: rgba(255,255,255,.8); border: 1px solid #e5e0fb; }
+.ai-info-grid label, .ai-doubts label, .ai-suggestion label { display: block; margin-bottom: 4px; color: #6d28d9; font-size: 10px; font-weight: 800; }
+.ai-info-grid p, .ai-suggestion p { margin: 0; color: #42526b; font-size: 12px; line-height: 1.65; }
+.ai-doubts { margin-top: 8px; }
+.ai-doubts ul { margin: 0; padding-left: 17px; color: #42526b; font-size: 12px; line-height: 1.7; }
+.ai-suggestion { margin-top: 8px; }
+.ai-adopt-row { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-adopt-row span { color: #b45309; font-size: 10px; text-align: right; }
+.ai-empty-note { margin: 10px 0 0; color: #7c8798; font-size: 11px; line-height: 1.65; }
 
 @media (max-width: 1000px) {
   .review-stats {

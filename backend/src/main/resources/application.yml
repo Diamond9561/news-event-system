@@ -6,6 +6,10 @@ server:
 spring:
   application:
     name: news-event-backend
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: "${DB_URL:jdbc:mysql://localhost:3306/news_event?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
@@ -23,6 +27,19 @@ mybatis-plus:
 jwt:
   secret: "${JWT_SECRET:change-me-to-a-32-characters-or-longer-secret-key}"
   expire-hours: ${JWT_EXPIRE_HOURS:24}
+
+# AI 统一调用配置。密钥仅通过环境变量或本地配置注入，不得提交到仓库。
+# ai.enabled=false 或 ai.api-key 为空时，AiService 自动使用本地规则模拟。
+ai:
+  provider: "${AI_PROVIDER:deepseek}"
+  base-url: "${AI_BASE_URL:https://api.deepseek.com/v1}"
+  api-key: "${AI_API_KEY:}"
+  model: "${AI_MODEL:deepseek-chat}"
+  enabled: ${AI_ENABLED:false}
+
+app:
+  upload-dir: "${UPLOAD_DIR:./uploads}"
+  backup-dir: "${BACKUP_DIR:./backups}"
 
 logging:
   level:

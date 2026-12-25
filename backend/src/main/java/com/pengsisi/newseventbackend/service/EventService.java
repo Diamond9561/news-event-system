@@ -37,6 +37,8 @@ public class EventService {
     private final NewsSourceMapper newsSourceMapper;
     private final NewsService newsService;
     private final ViewHistoryService viewHistoryService;
+    private final EventTimelineService eventTimelineService;
+    private final EventParticipantService eventParticipantService;
 
     public List<Event> list(String keyword, String region, String status, String eventType, String focusLevel) {
         LambdaQueryWrapper<Event> wrapper = new LambdaQueryWrapper<>();
@@ -134,6 +136,8 @@ public class EventService {
         }
 
         vo.setRelatedEvents(buildRelatedEvents(event));
+        vo.setTimeline(eventTimelineService.listByEvent(id));
+        vo.setParticipants(eventParticipantService.listByEvent(id));
         return vo;
     }
 

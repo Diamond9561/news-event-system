@@ -26,8 +26,12 @@ public class OperationLogService {
     private final SysUserMapper sysUserMapper;
 
     public void log(Long operatorId, String action, String targetType, Long targetId, String targetName, String detail) {
+        logAndReturnId(operatorId, action, targetType, targetId, targetName, detail);
+    }
+
+    public Long logAndReturnId(Long operatorId, String action, String targetType, Long targetId, String targetName, String detail) {
         if (operatorId == null) {
-            return;
+            return null;
         }
         SysUser operator = sysUserMapper.selectById(operatorId);
         String operatorName = operator != null && StringUtils.hasText(operator.getUsername())
@@ -45,6 +49,7 @@ public class OperationLogService {
         log.setResult("成功");
         log.setIp(currentIp());
         operationLogMapper.insert(log);
+        return log.getId();
     }
 
     public PageResult<OperationLogVO> pageList(long pageNum, long pageSize, String action, String keyword) {

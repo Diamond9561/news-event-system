@@ -50,6 +50,8 @@ public class News {
 
     private Long createBy;
 
+    private Integer viewCount;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

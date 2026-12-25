@@ -27,6 +27,7 @@ public class AuthService {
     private final JwtUtils jwtUtils;
     private final OperationLogService operationLogService;
     private final LoginRecordService loginRecordService;
+    private final PointsService pointsService;
 
     public void register(RegisterRequest request) {
         String username = request.getUsername().trim();
@@ -85,6 +86,7 @@ public class AuthService {
         String token = jwtUtils.generateToken(user.getUsername());
         operationLogService.log(user.getId(), "LOGIN", "USER", user.getId(), user.getUsername(), "用户登录系统");
         loginRecordService.record(user.getId(), user.getUsername(), ip, userAgent);
+        pointsService.awardDailyLogin(user.getId());
 
         return new LoginResponse(
                 token,

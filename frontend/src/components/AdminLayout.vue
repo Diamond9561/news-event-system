@@ -1,223 +1,153 @@
 <template>
   <div class="admin-layout">
-    <aside class="sidebar">
+    <aside class="sidebar" :class="{ collapsed: collapsed }" :style="{ width: collapsed ? '68px' : '232px' }">
       <div class="sidebar-brand" @click="router.push('/')">
-        <div class="brand-title">国际新闻事件管理系统</div>
-        <div class="brand-sub">后台管理</div>
+        <span class="brand-badge">N</span>
+        <div v-if="!collapsed"><strong>新闻事件管理系统</strong><small>后台管理 · v1.4</small></div>
       </div>
 
-      <el-menu
-        :default-active="activeMenu"
-        class="sidebar-menu"
-        background-color="#1f4e79"
-        text-color="rgba(255,255,255,0.85)"
-        active-text-color="#ffffff"
-        router
-      >
-        <el-menu-item v-if="hasRole(['EDITOR'])" index="/admin/editor">
-          采编工作台
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['EDITOR'])" index="/admin/news">
-          新闻管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['EDITOR'])" index="/admin/events">
-          事件管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['REVIEWER'])" index="/admin/review">
-          审核工作台
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/dashboard">
-          系统概览
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/users">
-          用户管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/sources">
-          信源管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/tags">
-          标签管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/categories">
-          分类管理
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ADMIN'])" index="/admin/logs">
-          操作日志
-        </el-menu-item>
-
-        <el-menu-item v-if="hasRole(['ANALYST'])" index="/admin/analytics">
-          研判工作台
-        </el-menu-item>
+      <el-menu :default-active="activeMenu" class="sidebar-menu" :collapse="collapsed" background-color="transparent" text-color="rgba(255,255,255,.78)" active-text-color="#ffffff" router>
+        <template v-for="item in menuTree" :key="item.id || item.menuCode">
+          <el-sub-menu v-if="item.children?.length" :index="`dir-${item.id || item.menuCode}`">
+            <template #title><span class="menu-mark">{{ item.menuName.slice(0, 1) }}</span><span>{{ item.menuName }}</span></template>
+            <el-menu-item v-for="child in visibleChildren(item)" :key="child.id || child.menuCode" :index="child.menuPath">
+              <span class="menu-mark small">{{ child.menuName.slice(0, 1) }}</span><span>{{ child.menuName }}</span>
+            </el-menu-item>
+          </el-sub-menu>
+          <el-menu-item v-else-if="item.menuPath" :index="item.menuPath">
+            <span class="menu-mark small">{{ item.menuName.slice(0, 1) }}</span><template #title>{{ item.menuName }}</template>
+          </el-menu-item>
+        </template>
       </el-menu>
 
       <div class="sidebar-footer">
-        <el-button size="small" class="back-front-btn" @click="router.push('/')">
-          返回前台
-        </el-button>
+        <button class="front-btn" @click="router.push('/')"><span>←</span><em v-if="!collapsed">返回前台</em></button>
       </div>
     </aside>
 
     <div class="admin-main">
       <header class="admin-topbar">
-        <div class="page-title">{{ pageTitle }}</div>
-
+        <div class="topbar-left">
+          <button class="collapse-btn" @click="collapsed = !collapsed">☰</button>
+          <div><h1>{{ pageTitle }}</h1><small>{{ pageSubtitle }}</small></div>
+        </div>
         <div class="topbar-right">
-          <el-tag type="success" effect="plain">
-            {{ userStore.userInfo?.realName || userStore.userInfo?.username }}
-          </el-tag>
-          <el-tag type="info" effect="plain">{{ userStore.roleCode }}</el-tag>
-          <el-button size="small" type="primary" plain @click="router.push('/profile')">
-            个人中心
-          </el-button>
-          <el-button size="small" @click="handleLogout">退出登录</el-button>
+          <div class="admin-identity">
+            <span class="identity-avatar">{{ (userStore.userInfo?.realName || userStore.userInfo?.username || '管').slice(0, 1) }}</span>
+            <div><strong>{{ userStore.userInfo?.realName || userStore.userInfo?.username }}</strong><small>{{ roleName(userStore.roleCode) }}</small></div>
+          </div>
+          <el-button size="small" type="primary" plain @click="router.push('/profile')">个人中心</el-button>
+          <el-button size="small" @click="handleLogout">退出</el-button>
         </div>
       </header>
 
-      <main class="admin-content">
-        <router-view />
-      </main>
+      <main class="admin-content"><router-view /></main>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { getMyMenus } from '@/api/v14'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const collapsed = ref(false)
+const serverMenus = ref([])
 
 const activeMenu = computed(() => route.path)
-
 const titleMap = {
-  '/admin/editor': '采编工作台',
-  '/admin/news': '新闻管理',
-  '/admin/review': '审核工作台',
-  '/admin/events': '事件管理',
-  '/admin/dashboard': '系统概览',
-  '/admin/sources': '信源管理',
-  '/admin/tags': '标签管理',
-  '/admin/categories': '分类管理',
-  '/admin/users': '用户管理',
-  '/admin/logs': '操作日志',
-  '/admin/analytics': '研判工作台',
+  '/admin/editor': '采编工作台', '/admin/news': '新闻管理', '/admin/review': '审核工作台',
+  '/admin/events': '事件管理', '/admin/dashboard': '系统概览', '/admin/sources': '信源管理',
+  '/admin/tags': '标签管理', '/admin/categories': '分类管理', '/admin/users': '用户管理',
+  '/admin/logs': '操作日志', '/admin/analytics': '研判工作台', '/admin/operations': '运营管理',
+  '/admin/access': '菜单与权限', '/admin/ai-stats': 'AI 调用统计',
 }
-
+const subtitleMap = {
+  '/admin/editor': '稿件、导入与待修改内容', '/admin/news': '新闻编辑、附件与历史版本',
+  '/admin/review': '稿件审核与 AI 辅助建议', '/admin/events': '事件、时间线与关联主体',
+  '/admin/dashboard': '平台运行状态与核心指标', '/admin/operations': '公告、轮播、评论、举报与备份',
+  '/admin/access': '数据库驱动的菜单与细粒度权限', '/admin/ai-stats': 'AI 调用次数、占比、成功率与耗时',
+}
 const pageTitle = computed(() => titleMap[route.path] || '后台管理')
+const pageSubtitle = computed(() => subtitleMap[route.path] || '国际新闻事件管理系统')
 
-function hasRole(roles) {
-  return roles.includes(userStore.roleCode)
-}
+const fallbackMenus = computed(() => {
+  const role = userStore.roleCode
+  if (role === 'EDITOR') return [
+    { menuName:'内容采编', children:[
+      { menuName:'采编工作台', menuPath:'/admin/editor' }, { menuName:'新闻管理', menuPath:'/admin/news' }, { menuName:'事件管理', menuPath:'/admin/events' },
+    ]},
+  ]
+  if (role === 'REVIEWER') return [
+    { menuName:'审核与运营', children:[
+      { menuName:'审核工作台', menuPath:'/admin/review' }, { menuName:'运营管理', menuPath:'/admin/operations' },
+    ]},
+  ]
+  if (role === 'ANALYST') return [{ menuName:'研判分析', children:[{ menuName:'研判工作台', menuPath:'/admin/analytics' }] }]
+  return [
+    { menuName:'审核与运营', children:[{ menuName:'运营管理', menuPath:'/admin/operations' }] },
+    { menuName:'系统管理', children:[
+      { menuName:'系统概览', menuPath:'/admin/dashboard' }, { menuName:'用户管理', menuPath:'/admin/users' },
+      { menuName:'信源管理', menuPath:'/admin/sources' }, { menuName:'标签管理', menuPath:'/admin/tags' },
+      { menuName:'分类管理', menuPath:'/admin/categories' }, { menuName:'操作日志', menuPath:'/admin/logs' },
+      { menuName:'菜单与权限', menuPath:'/admin/access' }, { menuName:'AI 调用统计', menuPath:'/admin/ai-stats' },
+    ]},
+  ]
+})
 
-function handleLogout() {
-  userStore.logout()
-  ElMessage.success('已退出登录')
-  router.push('/login')
+const menuTree = computed(() => (serverMenus.value.length ? serverMenus.value : fallbackMenus.value))
+
+function visibleChildren(item) {
+  return (item.children || []).filter((child) => child.menuPath || child.children?.length)
 }
+function roleName(code) { return { ADMIN:'系统管理员', EDITOR:'新闻编辑', REVIEWER:'审核编辑', ANALYST:'研判分析员' }[code] || code }
+function handleLogout() { userStore.logout(); ElMessage.success('已退出登录'); router.push('/login') }
+
+onMounted(async () => {
+  try {
+    const res = await getMyMenus()
+    serverMenus.value = res.result || []
+  } catch (e) { serverMenus.value = [] }
+})
 </script>
 
 <style scoped>
-.admin-layout {
-  min-height: 100vh;
-  display: flex;
-  background: #f5f7fa;
-}
-
+.admin-layout { min-height: 100vh; display: flex; background: #eef2f7; }
 .sidebar {
-  width: 220px;
-  flex-shrink: 0;
-  background: #1f4e79;
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
+  position: sticky; top: 0; height: 100vh; flex-shrink: 0; display: flex; flex-direction: column;
+  color: #fff; background: linear-gradient(180deg,#0a294d 0%,#0d365f 58%,#0a2848 100%);
+  box-shadow: 4px 0 18px rgba(8,31,60,.16); transition: width .2s ease; overflow: hidden; z-index: 20;
 }
-
-.sidebar-brand {
-  padding: 18px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-}
-
-.brand-title {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.brand-sub {
-  margin-top: 4px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.sidebar-menu {
-  border-right: none;
-  flex: 1;
-}
-
-.sidebar-menu :deep(.el-menu-item) {
-  height: 46px;
-  line-height: 46px;
-}
-
-.sidebar-menu :deep(.el-menu-item.is-active) {
-  background: #2e75b6 !important;
-  font-weight: 600;
-}
-
-.sidebar-footer {
-  padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.back-front-btn {
-  width: 100%;
-}
-
-.admin-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-topbar {
-  height: 56px;
-  background: #ffffff;
-  border-bottom: 1px solid #e4e7ed;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.page-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f4e79;
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.admin-content {
-  flex: 1;
-  padding: 20px 24px;
-  overflow-x: auto;
-}
+.sidebar-brand { height: 64px; padding: 0 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,.1); cursor: pointer; white-space: nowrap; }
+.brand-badge { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #0a294d; background: #fff; font-size: 19px; font-weight: 900; }
+.sidebar-brand strong { display: block; font-size: 14px; }
+.sidebar-brand small { display: block; margin-top: 3px; color: rgba(255,255,255,.52); font-size: 9px; letter-spacing: 1px; }
+.sidebar-menu { flex: 1; border-right: none; overflow-y: auto; overflow-x: hidden; padding-top: 6px; }
+.sidebar-menu :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { height: 43px; line-height: 43px; font-size: 12px; }
+.sidebar-menu :deep(.el-menu-item.is-active) { margin: 2px 8px; border-radius: 7px; background: linear-gradient(90deg,#2563eb,#7c3aed) !important; font-weight: 700; }
+.sidebar-menu :deep(.el-sub-menu .el-menu) { background: rgba(0,0,0,.12) !important; }
+.menu-mark { width: 24px; height: 24px; margin-right: 7px; border-radius: 7px; display: inline-grid; place-items: center; background: rgba(255,255,255,.11); color: #dbeafe; font-size: 11px; font-weight: 800; }
+.menu-mark.small { width: 21px; height: 21px; font-size: 10px; }
+.sidebar-footer { padding: 11px; border-top: 1px solid rgba(255,255,255,.1); }
+.front-btn { width: 100%; height: 36px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.front-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
+.front-btn em { font-style: normal; font-size: 11px; }
+.admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-topbar { height: 64px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid #dbe4ef; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+.topbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.collapse-btn { width: 32px; height: 32px; border: 1px solid #dbe4ef; border-radius: 8px; background: #f8fafc; color: #475569; cursor: pointer; }
+.topbar-left h1 { margin: 0; color: #16365b; font-size: 16px; }
+.topbar-left small { display: block; margin-top: 2px; color: #94a3b8; font-size: 9px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.admin-identity { display: flex; align-items: center; gap: 8px; padding-right: 9px; margin-right: 3px; border-right: 1px solid #e2e8f0; }
+.identity-avatar { width: 31px; height: 31px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg,#2563eb,#7c3aed); font-size: 12px; font-weight: 800; }
+.admin-identity strong { display: block; color: #334155; font-size: 11px; }
+.admin-identity small { display: block; color: #94a3b8; font-size: 9px; }
+.admin-content { flex: 1; padding: 18px 20px 26px; overflow-x: auto; }
+@media (max-width: 760px) { .admin-identity { display: none; } .admin-topbar { padding: 0 12px; } .admin-content { padding: 12px; } }
 </style>

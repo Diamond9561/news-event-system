@@ -123,6 +123,24 @@ const router = createRouter({
           component: () => import('@/views/admin/AdminAnalytics.vue'),
           meta: { requiresAuth: true, roles: ['ANALYST'] },
         },
+        {
+          path: 'operations',
+          name: 'admin-operations',
+          component: () => import('@/views/admin/AdminOperations.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN', 'REVIEWER'] },
+        },
+        {
+          path: 'access',
+          name: 'admin-access',
+          component: () => import('@/views/admin/AdminAccess.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
+        {
+          path: 'ai-stats',
+          name: 'admin-ai-stats',
+          component: () => import('@/views/admin/AdminAiStats.vue'),
+          meta: { requiresAuth: true, roles: ['ADMIN'] },
+        },
       ],
     },
     {

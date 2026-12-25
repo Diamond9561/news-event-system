@@ -45,6 +45,36 @@
       </el-col>
     </el-row>
 
+    <section class="geo-board">
+      <div class="geo-head">
+        <div><span class="geo-kicker">GEO INTELLIGENCE</span><h2>全球新闻地理态势</h2></div>
+        <span class="geo-total">覆盖 {{ stats.regionStats?.length || 0 }} 个地区</span>
+      </div>
+      <div class="geo-body">
+        <div class="world-map">
+          <svg viewBox="0 0 800 360" class="world-svg" aria-hidden="true">
+            <path d="M90 78l82-32 95 14 34 39-23 38-62 4-14 43-52-7-32-40-46-18z" />
+            <path d="M254 188l34 15 27 58-19 73-30-22-18-57-21-31z" />
+            <path d="M360 67l85-24 127 9 67 39 75 5 34 38-57 28-74-15-48 35-74-18-29-49-66-11z" />
+            <path d="M392 190l58-13 47 30-8 54-54 43-38-30-22-47z" />
+            <path d="M622 240l63-20 48 28-18 49-69 17-49-27z" />
+            <path d="M60 300l74-27 66 23 29 37-89 17-75-17z" />
+          </svg>
+          <div class="map-grid"></div>
+          <button v-for="point in regionPoints" :key="point.name" class="map-point" :style="point.style" :title="`${point.name}：${point.count} 条`">
+            <i></i><span>{{ point.name }}</span><b>{{ point.count }}</b>
+          </button>
+        </div>
+        <div class="region-bars">
+          <div v-for="item in stats.regionStats || []" :key="item.name" class="region-row">
+            <div><span>{{ item.name }}</span><b>{{ item.count }} 条</b></div>
+            <div class="region-track"><i :style="{ width: regionWidth(item.count) }"></i></div>
+          </div>
+          <el-empty v-if="!(stats.regionStats || []).length" description="暂无地区数据" :image-size="50" />
+        </div>
+      </div>
+    </section>
+
     <el-card shadow="never" class="chart-card">
       <template #header>
         <div class="card-head">
@@ -183,6 +213,29 @@ const approvalRateText = computed(() => {
   if (stats.reviewApprovalRate == null) return '-'
   return `${stats.reviewApprovalRate}%`
 })
+
+const regionPositions = {
+  中国: [70, 43], 亚太: [75, 58], 中东: [58, 54], 欧洲: [50, 35], 全球: [46, 48],
+  美洲: [21, 43], 非洲: [51, 65], 北美: [20, 34], 南美: [28, 69], 东亚: [77, 43], 东南亚: [74, 58],
+}
+const regionPoints = computed(() => {
+  const list = stats.regionStats || []
+  const max = Math.max(1, ...list.map((item) => Number(item.count) || 0))
+  return list.map((item, index) => {
+    const position = regionPositions[item.name] || [18 + (index * 11) % 68, 24 + (index * 17) % 52]
+    const ratio = (Number(item.count) || 0) / max
+    const size = Math.round(24 + ratio * 22)
+    return {
+      ...item,
+      style: { left: `${position[0]}%`, top: `${position[1]}%`, width: `${size}px`, height: `${size}px` },
+    }
+  })
+})
+
+function regionWidth(count) {
+  const max = Math.max(1, ...(stats.regionStats || []).map((item) => Number(item.count) || 0))
+  return `${Math.max(8, Math.round((Number(count) || 0) * 100 / max))}%`
+}
 
 function statValue(value) {
   return value == null ? '-' : value
@@ -611,5 +664,75 @@ onBeforeUnmount(() => {
 
 .chart-tag {
   height: 330px;
+}
+
+/* v1.4 数据大屏视觉层 */
+.analytics-page {
+  padding: 16px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(37,99,235,.32), transparent 26%),
+    radial-gradient(circle at 8% 45%, rgba(124,58,237,.22), transparent 25%),
+    linear-gradient(155deg, #07172d 0%, #0b2647 55%, #071a33 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+.analytics-page .page-toolbar { color: #dbeafe; }
+.analytics-page .toolbar-note { color: rgba(219,234,254,.72); }
+.analytics-page .error-alert { border-radius: 9px; }
+.analytics-page .stat-card {
+  color: #fff;
+  border: 1px solid rgba(125,211,252,.18) !important;
+  background: linear-gradient(145deg, rgba(30,64,175,.46), rgba(15,23,42,.76)) !important;
+  box-shadow: 0 7px 20px rgba(2,10,25,.24);
+}
+.analytics-page .stat-card:nth-child(2) { border-color: rgba(167,139,250,.25) !important; }
+.analytics-page .stat-label { color: rgba(219,234,254,.62) !important; }
+.analytics-page .stat-value { color: #fff !important; text-shadow: 0 0 18px rgba(96,165,250,.36); }
+.analytics-page .stat-sub { color: rgba(219,234,254,.56) !important; }
+.analytics-page .chart-card {
+  border: 1px solid rgba(125,211,252,.15) !important;
+  background: rgba(248,251,255,.97) !important;
+  box-shadow: 0 8px 24px rgba(2,10,25,.2);
+}
+
+.geo-board {
+  position: relative;
+  margin: 16px 0;
+  padding: 15px 17px 17px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: #e2e8f0;
+  background: linear-gradient(145deg, rgba(8,30,58,.94), rgba(9,35,64,.78));
+  border: 1px solid rgba(96,165,250,.22);
+  box-shadow: 0 10px 26px rgba(2,10,25,.23);
+}
+.geo-board::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(96,165,250,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(96,165,250,.04) 1px, transparent 1px);
+  background-size: 28px 28px; pointer-events: none;
+}
+.geo-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.geo-kicker { color: #60a5fa; font-size: 9px; font-weight: 800; letter-spacing: 2px; }
+.geo-head h2 { margin: 3px 0 0; font-size: 17px; }
+.geo-total { padding: 4px 9px; border-radius: 999px; background: rgba(59,130,246,.14); color: #93c5fd; font-size: 10px; }
+.geo-body { position: relative; z-index: 1; display: grid; grid-template-columns: 1.45fr .8fr; gap: 16px; align-items: center; }
+.world-map { position: relative; height: 310px; overflow: hidden; border-radius: 9px; background: radial-gradient(circle at 50% 48%, rgba(30,64,175,.26), rgba(4,17,35,.42) 68%); border: 1px solid rgba(96,165,250,.14); }
+.world-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-svg path { fill: rgba(59,130,246,.18); stroke: rgba(96,165,250,.42); stroke-width: 1.2; }
+.map-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(96,165,250,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.05) 1px,transparent 1px); background-size: 44px 44px; }
+.map-point { position: absolute; transform: translate(-50%,-50%); border: none; border-radius: 50%; color: #fff; background: radial-gradient(circle, rgba(59,130,246,.88), rgba(37,99,235,.3) 58%, transparent 72%); display: grid; place-items: center; cursor: default; box-shadow: 0 0 18px rgba(59,130,246,.45); }
+.map-point i { position: absolute; inset: -5px; border: 1px solid rgba(125,211,252,.55); border-radius: 50%; animation: geo-pulse 2.5s infinite; }
+.map-point span { position: absolute; top: calc(100% + 4px); white-space: nowrap; color: #dbeafe; font-size: 9px; text-shadow: 0 1px 4px #000; }
+.map-point b { font-size: 9px; }
+@keyframes geo-pulse { 0% { transform: scale(.9); opacity: .85; } 80%,100% { transform: scale(1.35); opacity: 0; } }
+.region-bars { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; padding-right: 3px; }
+.region-row > div:first-child { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 10px; }
+.region-row span { color: rgba(226,232,240,.78); } .region-row b { color: #93c5fd; }
+.region-track { height: 7px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; }
+.region-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8,#a78bfa); box-shadow: 0 0 9px rgba(56,189,248,.4); }
+
+@media (max-width: 950px) {
+  .geo-body { grid-template-columns: 1fr; }
+  .world-map { height: 260px; }
 }
 </style>

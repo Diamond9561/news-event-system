@@ -2,6 +2,9 @@ package com.pengsisi.newseventbackend.dto;
 
 import lombok.Data;
 
+import com.pengsisi.newseventbackend.entity.CarouselBanner;
+import com.pengsisi.newseventbackend.entity.SysAnnouncement;
+
 import java.util.List;
 
 @Data
@@ -18,4 +21,8 @@ public class HomeOverviewVO {
     private List<EventBriefVO> highFocusEvents;
     private List<EventBriefVO> trackingEvents;
     private List<TagHeatVO> hotTags;
+    private List<NewsBriefVO> hotNews;
+    private List<CommentVO> latestComments;
+    private List<SysAnnouncement> announcements;
+    private List<CarouselBanner> carouselBanners;
 }

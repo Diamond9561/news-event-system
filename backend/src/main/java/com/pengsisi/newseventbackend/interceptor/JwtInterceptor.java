@@ -136,13 +136,26 @@ public class JwtInterceptor implements HandlerInterceptor {
                 && (uri.equals("/api/auth/login") || uri.equals("/api/auth/register"))) {
             return true;
         }
+        if ("POST".equalsIgnoreCase(method)
+                && (uri.equals("/api/ai/chat") || uri.equals("/api/ai/chat/stream"))) {
+            return true;
+        }
         if ("GET".equalsIgnoreCase(method)) {
             if (uri.equals("/api/home/overview")
                     || uri.equals("/api/news") || uri.startsWith("/api/news/")
                     || uri.equals("/api/events") || uri.startsWith("/api/events/")
                     || uri.equals("/api/sources") || uri.startsWith("/api/sources/")
                     || uri.equals("/api/tags") || uri.startsWith("/api/tags/")
-                    || uri.equals("/api/categories") || uri.startsWith("/api/categories/")) {
+                    || uri.equals("/api/categories") || uri.startsWith("/api/categories/")
+                    || uri.startsWith("/api/v14/news/")
+                    || uri.matches("^/api/v14/events/\\d+/(timeline|participants)$")
+                    || uri.matches("^/api/v14/attachments/\\d+/download$")
+                    || uri.equals("/api/v14/announcements")
+                    || uri.equals("/api/v14/banners")
+                    || uri.equals("/api/v14/dicts")
+                    || uri.equals("/api/v14/likes")
+                    || uri.equals("/api/v14/search-history/hot")
+                    || uri.equals("/api/ai/recent-citations")) {
                 return true;
             }
         }

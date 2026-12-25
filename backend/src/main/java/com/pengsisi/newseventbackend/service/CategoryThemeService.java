@@ -50,7 +50,10 @@ public class CategoryThemeService {
         boolean aggregate = "news".equals(category.getCategoryCode());
         boolean international = "international".equals(category.getCategoryCode());
         LambdaQueryWrapper<News> base = new LambdaQueryWrapper<News>()
-                .eq(News::getStatus, "published");
+                .eq(News::getStatus, "published")
+                .isNotNull(News::getCoverImage)
+                .ne(News::getCoverImage, "")
+                .notLike(News::getCoverImage, "/images/demo/category-%");
         if (!aggregate) {
             base.eq(News::getCategoryId, categoryId);
             if (!international) {
@@ -58,7 +61,11 @@ public class CategoryThemeService {
             }
         }
         base.orderByDesc(News::getPublishTime).orderByDesc(News::getId);
-        List<News> allNews = newsMapper.selectList(base);
+        List<News> queriedNews = newsMapper.selectList(base);
+        Set<String> uniqueCovers = new HashSet<>();
+        List<News> allNews = queriedNews.stream()
+                .filter(item -> uniqueCovers.add(item.getCoverImage()))
+                .toList();
 
         CategoryThemeVO vo = new CategoryThemeVO();
         vo.setCategory(category);

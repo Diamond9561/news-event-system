@@ -7,7 +7,7 @@
           <p class="page-desc">{{ roleDescription }}</p>
         </div>
         <div class="header-tags">
-          <el-tag type="info" effect="plain">v1.3.1</el-tag>
+          <el-tag type="info" effect="plain">v1.4</el-tag>
           <el-tag type="primary" effect="plain">{{ roleName }}</el-tag>
         </div>
       </div>
@@ -811,6 +811,75 @@
             </el-card>
           </section>
 
+          <!-- 积分与等级 -->
+          <section v-if="activeMenu === 'points'" class="section-block">
+            <div class="section-head"><h3>积分与等级</h3><span class="section-count">登录、评论、点赞、收藏均可获得积分</span></div>
+            <div class="points-hero">
+              <div>
+                <span class="points-eyebrow">MY POINTS</span>
+                <div class="points-total">{{ pointsSummary.totalPoints ?? 0 }} <small>积分</small></div>
+                <el-tag effect="dark" round>{{ pointsSummary.level || '新锐读者' }}</el-tag>
+              </div>
+              <div class="points-level-box">
+                <div><span>当前等级</span><strong>{{ pointsSummary.level || '新锐读者' }}</strong></div>
+                <div v-if="pointsSummary.nextLevelPoints" class="level-next">距离下一等级还需 {{ Math.max(0, pointsSummary.nextLevelPoints - (pointsSummary.totalPoints || 0)) }} 积分</div>
+                <div v-else class="level-next">已达到当前最高等级</div>
+                <div class="points-progress"><i :style="{ width: pointsProgress + '%' }"></i></div>
+              </div>
+            </div>
+            <el-card shadow="never" class="profile-card points-record-card">
+              <template #header><span class="card-title">积分明细</span></template>
+              <el-empty v-if="!pointsSummary.records?.length" description="暂无积分记录" />
+              <div v-else class="points-timeline">
+                <div v-for="item in pointsSummary.records" :key="item.id" class="points-row">
+                  <span class="points-dot" :class="{ minus: item.changePoints < 0 }"></span>
+                  <div class="points-row-main"><strong>{{ item.reasonDesc || item.reasonType }}</strong><small>{{ item.reasonType }} · {{ formatTime(item.createTime) }}</small></div>
+                  <b :class="{ minus: item.changePoints < 0 }">{{ item.changePoints > 0 ? '+' : '' }}{{ item.changePoints }}</b>
+                  <em>余额 {{ item.balanceAfter }}</em>
+                </div>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- 意见反馈 -->
+          <section v-if="activeMenu === 'feedback'" class="section-block">
+            <div class="section-head"><h3>意见反馈</h3><span class="section-count">共 {{ feedbackList.length }} 条反馈</span></div>
+            <el-card shadow="never" class="profile-card feedback-form-card">
+              <template #header><span class="card-title">提交新反馈</span></template>
+              <el-form :model="feedbackForm" label-width="88px">
+                <el-form-item label="反馈类型"><el-select v-model="feedbackForm.feedbackType" style="width:220px"><el-option label="功能建议" value="SUGGESTION" /><el-option label="故障反馈" value="BUG" /><el-option label="内容问题" value="CONTENT" /><el-option label="其他" value="OTHER" /></el-select></el-form-item>
+                <el-form-item label="标题"><el-input v-model="feedbackForm.title" maxlength="120" placeholder="用一句话说明问题或建议" /></el-form-item>
+                <el-form-item label="详细说明"><el-input v-model="feedbackForm.content" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="请描述具体场景与期望效果" /></el-form-item>
+                <el-form-item label="联系方式"><el-input v-model="feedbackForm.contact" maxlength="100" placeholder="邮箱或电话（选填）" /></el-form-item>
+                <el-form-item><el-button type="primary" :loading="feedbackSubmitting" @click="submitFeedbackForm">提交反馈</el-button></el-form-item>
+              </el-form>
+            </el-card>
+            <el-card shadow="never" class="profile-card">
+              <template #header><span class="card-title">我的反馈记录</span></template>
+              <el-empty v-if="!feedbackList.length" description="暂无反馈记录" />
+              <div v-else class="feedback-list">
+                <article v-for="item in feedbackList" :key="item.id" class="feedback-item">
+                  <div class="feedback-head"><div><el-tag size="small" effect="plain">{{ feedbackTypeText(item.feedbackType) }}</el-tag><strong>{{ item.title }}</strong></div><el-tag size="small" :type="feedbackStatusType(item.status)">{{ feedbackStatusText(item.status) }}</el-tag></div>
+                  <p>{{ item.content }}</p>
+                  <div v-if="item.replyContent" class="feedback-reply"><b>管理员回复</b><span>{{ item.replyContent }}</span><small>{{ formatTime(item.replyTime) }}</small></div>
+                  <small class="feedback-time">提交于 {{ formatTime(item.createTime) }}</small>
+                </article>
+              </div>
+            </el-card>
+          </section>
+
+          <!-- 系统公告 -->
+          <section v-if="activeMenu === 'announcements'" class="section-block">
+            <div class="section-head"><h3>系统公告</h3><span class="section-count">共 {{ announcementList.length }} 条</span></div>
+            <div class="announcement-list">
+              <el-empty v-if="!announcementList.length" description="暂无系统公告" />
+              <article v-for="item in announcementList" :key="item.id" class="announcement-card">
+                <div class="announcement-date"><strong>{{ String(item.publishTime || '').slice(8, 10) }}</strong><span>{{ String(item.publishTime || '').slice(5, 7) }}月</span></div>
+                <div class="announcement-main"><div><span class="announcement-tag">{{ announcementTypeText(item.announcementType) }}</span><h4>{{ item.title }}</h4></div><p>{{ item.content }}</p><small>发布时间：{{ formatTime(item.publishTime) }}</small></div>
+              </article>
+            </div>
+          </section>
+
           <!-- 账号安全 -->
           <section v-if="activeMenu === 'security'" class="section-block">
             <div class="section-head">
@@ -917,6 +986,7 @@ import {
 } from '@/api/review'
 import { getLogs } from '@/api/logs'
 import { removeFavorite } from '@/api/favorite'
+import { getMyPoints, getMyFeedback, submitFeedback, getAnnouncements } from '@/api/v14'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const router = useRouter()
@@ -961,6 +1031,11 @@ const analystStats = ref({
 })
 const importReportVisible = ref(false)
 const importReport = ref({})
+const pointsSummary = ref({ totalPoints: 0, level: '新锐读者', nextLevelPoints: 30, records: [] })
+const feedbackList = ref([])
+const feedbackSubmitting = ref(false)
+const feedbackForm = reactive({ feedbackType: 'SUGGESTION', title: '', content: '', contact: '' })
+const announcementList = ref([])
 
 const roleMap = {
   ADMIN: '系统管理员',
@@ -985,6 +1060,13 @@ const avatarUrl = computed(() => profile.value?.avatar || '/images/avatar-defaul
 const formAvatarUrl = computed(() => profileForm.avatar || '/images/avatar-default.svg')
 const accountStatusText = computed(() => Number(profile.value?.accountStatus) === 1 ? '启用' : '禁用')
 const unreadCount = computed(() => Number(notifications.value.unreadCount || 0))
+const pointsProgress = computed(() => {
+  const total = Number(pointsSummary.value.totalPoints || 0)
+  const next = Number(pointsSummary.value.nextLevelPoints || 0)
+  if (!next) return 100
+  const floor = total >= 100 ? 100 : total >= 60 ? 60 : total >= 30 ? 30 : 0
+  return Math.min(100, Math.max(4, Math.round((total - floor) * 100 / Math.max(1, next - floor))))
+})
 const reviewApprovalRate = computed(() => {
   const approve = Number(reviewStats.value?.myApproveCount || 0)
   const reject = Number(reviewStats.value?.myRejectCount || 0)
@@ -998,6 +1080,9 @@ const menus = computed(() => {
     case 'USER':
       return [
         commonInfo,
+        { key: 'points', label: '积分与等级' },
+        { key: 'feedback', label: '意见反馈' },
+        { key: 'announcements', label: '系统公告' },
         { key: 'history', label: '观看历史' },
         { key: 'follows', label: '我的关注新闻' },
         { key: 'favorites', label: '我的收藏事件' },
@@ -1007,6 +1092,9 @@ const menus = computed(() => {
     case 'REVIEWER':
       return [
         commonInfo,
+        { key: 'points', label: '积分与等级' },
+        { key: 'feedback', label: '意见反馈' },
+        { key: 'announcements', label: '系统公告' },
         { key: 'todo', label: '我的待办' },
         { key: 'reviewRecords', label: '我的审核记录' },
         { key: 'reviewStats', label: '审核统计' },
@@ -1017,6 +1105,9 @@ const menus = computed(() => {
     case 'ADMIN':
       return [
         commonInfo,
+        { key: 'points', label: '积分与等级' },
+        { key: 'feedback', label: '意见反馈' },
+        { key: 'announcements', label: '系统公告' },
         { key: 'security', label: '账号安全' },
         { key: 'operations', label: '我的操作记录' },
         { key: 'notifications', label: '消息通知' },
@@ -1025,6 +1116,9 @@ const menus = computed(() => {
     case 'EDITOR':
       return [
         commonInfo,
+        { key: 'points', label: '积分与等级' },
+        { key: 'feedback', label: '意见反馈' },
+        { key: 'announcements', label: '系统公告' },
         { key: 'works', label: '我的稿件' },
         { key: 'imports', label: '我的导入记录' },
         { key: 'notifications', label: '消息通知' },
@@ -1035,6 +1129,9 @@ const menus = computed(() => {
     case 'ANALYST':
       return [
         commonInfo,
+        { key: 'points', label: '积分与等级' },
+        { key: 'feedback', label: '意见反馈' },
+        { key: 'announcements', label: '系统公告' },
         { key: 'follows', label: '我的关注' },
         { key: 'notifications', label: '消息通知' },
         { key: 'analystStats', label: '个人研判统计' },
@@ -1511,6 +1608,44 @@ async function loadAnalystStats() {
   }
 }
 
+async function loadPoints() {
+  const res = await getMyPoints()
+  pointsSummary.value = res.result || { totalPoints: 0, level: '新锐读者', nextLevelPoints: 30, records: [] }
+}
+
+async function loadFeedback() {
+  const res = await getMyFeedback()
+  feedbackList.value = res.result || []
+}
+
+async function loadAnnouncements() {
+  const res = await getAnnouncements(20)
+  announcementList.value = res.result || []
+}
+
+async function submitFeedbackForm() {
+  if (!feedbackForm.title.trim() || !feedbackForm.content.trim()) {
+    ElMessage.warning('请填写反馈标题和详细说明')
+    return
+  }
+  feedbackSubmitting.value = true
+  try {
+    await submitFeedback({ ...feedbackForm, title: feedbackForm.title.trim(), content: feedbackForm.content.trim(), contact: feedbackForm.contact.trim() })
+    ElMessage.success('反馈已提交，管理员回复后会收到通知')
+    Object.assign(feedbackForm, { feedbackType: 'SUGGESTION', title: '', content: '', contact: '' })
+    await loadFeedback()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '反馈提交失败')
+  } finally {
+    feedbackSubmitting.value = false
+  }
+}
+
+function feedbackTypeText(type) { return { SUGGESTION: '功能建议', BUG: '故障反馈', CONTENT: '内容问题', OTHER: '其他' }[type] || type }
+function feedbackStatusText(status) { return { pending: '待处理', processing: '处理中', replied: '已回复', closed: '已关闭' }[status] || status }
+function feedbackStatusType(status) { return { pending: 'warning', processing: 'primary', replied: 'success', closed: 'info' }[status] || 'info' }
+function announcementTypeText(type) { return { NOTICE: '通知', MAINTENANCE: '维护', ACTIVITY: '活动', POLICY: '制度' }[type] || type }
+
 async function loadSection(key) {
   if (!key || key === 'info' || key === 'recommend') return
   sectionLoading.value = true
@@ -1558,6 +1693,15 @@ async function loadSection(key) {
         break
       case 'security':
         await loadLogins()
+        break
+      case 'points':
+        await loadPoints()
+        break
+      case 'feedback':
+        await loadFeedback()
+        break
+      case 'announcements':
+        await loadAnnouncements()
         break
       default:
         break
@@ -2304,6 +2448,58 @@ onMounted(() => {
   color: #909399;
   font-size: 12px;
 }
+
+.profile-shell { width: 100%; }
+.points-hero {
+  margin-bottom: 16px; padding: 22px 24px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  color: #fff; background: linear-gradient(120deg,#0d2d55,#1d4ed8 58%,#6d28d9);
+  box-shadow: 0 8px 24px rgba(29,78,216,.18);
+}
+.points-eyebrow { color: #93c5fd; font-size: 10px; font-weight: 800; letter-spacing: 2px; }
+.points-total { margin: 4px 0 8px; font-size: 38px; font-weight: 900; line-height: 1.1; }
+.points-total small { font-size: 13px; font-weight: 500; opacity: .72; }
+.points-level-box { width: min(330px, 45%); padding: 13px 15px; border-radius: 10px; background: rgba(255,255,255,.11); }
+.points-level-box > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+.points-level-box span { color: rgba(255,255,255,.66); font-size: 11px; }
+.points-level-box strong { font-size: 15px; }
+.level-next { margin: 8px 0 6px; color: rgba(255,255,255,.68); font-size: 10px; }
+.points-progress { height: 7px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
+.points-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#fde68a,#fff); }
+.points-record-card { border-top: 3px solid #6d28d9; }
+.points-timeline { display: flex; flex-direction: column; }
+.points-row { position: relative; display: grid; grid-template-columns: 18px 1fr 55px 75px; align-items: center; gap: 9px; padding: 11px 4px; border-bottom: 1px solid #edf1f6; }
+.points-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #dcfce7; }
+.points-dot.minus { background: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
+.points-row-main { min-width: 0; }
+.points-row-main strong { display: block; color: #334155; font-size: 13px; }
+.points-row-main small { color: #94a3b8; font-size: 10px; }
+.points-row > b { color: #15803d; text-align: right; font-size: 14px; }
+.points-row > b.minus { color: #dc2626; }
+.points-row em { color: #94a3b8; font-style: normal; font-size: 10px; text-align: right; }
+.feedback-form-card { border-top: 3px solid #0f766e; }
+.feedback-list { display: flex; flex-direction: column; gap: 11px; }
+.feedback-item { padding: 13px; border: 1px solid #dbe4ef; border-radius: 9px; background: #fbfdff; }
+.feedback-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.feedback-head > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.feedback-head strong { color: #27384f; font-size: 14px; }
+.feedback-item > p { margin: 9px 0; color: #516075; font-size: 12px; line-height: 1.7; }
+.feedback-reply { padding: 10px 11px; border-radius: 7px; background: #ecfdf5; border-left: 3px solid #10b981; }
+.feedback-reply b { display: block; margin-bottom: 3px; color: #047857; font-size: 11px; }
+.feedback-reply span { color: #365b50; font-size: 12px; line-height: 1.65; }
+.feedback-reply small { display: block; margin-top: 4px; color: #7ca99b; font-size: 9px; }
+.feedback-time { display: block; margin-top: 6px; color: #94a3b8; font-size: 10px; }
+.announcement-list { display: flex; flex-direction: column; gap: 11px; }
+.announcement-card { display: flex; gap: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #fde3af; border-left: 4px solid #d97706; }
+.announcement-date { flex-shrink: 0; width: 55px; height: 55px; border-radius: 10px; display: grid; place-items: center; align-content: center; background: #fff7ed; color: #b45309; }
+.announcement-date strong { font-size: 21px; line-height: 1; }
+.announcement-date span { font-size: 10px; }
+.announcement-main { min-width: 0; flex: 1; }
+.announcement-main > div { display: flex; align-items: center; gap: 8px; }
+.announcement-tag { padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 700; }
+.announcement-main h4 { margin: 0; color: #334155; font-size: 14px; }
+.announcement-main p { margin: 7px 0; color: #64748b; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+.announcement-main small { color: #94a3b8; font-size: 10px; }
 
 @media (max-width: 900px) {
   .chart-grid {

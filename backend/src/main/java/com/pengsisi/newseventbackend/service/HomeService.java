@@ -5,6 +5,7 @@ import com.pengsisi.newseventbackend.dto.CategorySectionVO;
 import com.pengsisi.newseventbackend.dto.EventBriefVO;
 import com.pengsisi.newseventbackend.dto.HomeOverviewVO;
 import com.pengsisi.newseventbackend.dto.NewsBriefVO;
+import com.pengsisi.newseventbackend.entity.CarouselBanner;
 import com.pengsisi.newseventbackend.entity.Event;
 import com.pengsisi.newseventbackend.entity.News;
 import com.pengsisi.newseventbackend.entity.NewsCategory;
@@ -39,6 +40,9 @@ public class HomeService {
     private final EventService eventService;
     private final NewsService newsService;
     private final TagService tagService;
+    private final CarouselBannerService carouselBannerService;
+    private final CommentService commentService;
+    private final AnnouncementService announcementService;
 
     public HomeOverviewVO overview() {
         HomeOverviewVO vo = new HomeOverviewVO();
@@ -59,6 +63,20 @@ public class HomeService {
                         .ge(News::getPublishTime, start)
                         .lt(News::getPublishTime, endExclusive)
         ));
+
+        List<CarouselBanner> banners = carouselBannerService.listActive(8);
+        vo.setCarouselBanners(banners);
+        List<NewsBriefVO> bannerBriefs = new ArrayList<>();
+        for (CarouselBanner banner : banners) {
+            News linked = banner.getNewsId() == null ? null : newsMapper.selectById(banner.getNewsId());
+            if (linked == null || !"published".equals(linked.getStatus())) continue;
+            NewsBriefVO brief = newsService.toBrief(linked);
+            brief.setTitle(banner.getTitle());
+            brief.setSummary(banner.getSubtitle());
+            brief.setCoverImage(banner.getImageUrl());
+            brief.setSourceName(banner.getSourceName());
+            bannerBriefs.add(brief);
+        }
 
         List<News> allLatestChina = newsMapper.selectList(
                 new LambdaQueryWrapper<News>()
@@ -97,6 +115,10 @@ public class HomeService {
         int latestEnd = Math.min(featured.size(), 9);
         vo.setLatestChinaNews(featured.subList(Math.min(5, featured.size()), latestEnd)
                 .stream().map(newsService::toBrief).toList());
+        if (!bannerBriefs.isEmpty()) {
+            vo.setHeadline(bannerBriefs.get(0));
+            vo.setHeroSlides(bannerBriefs.subList(1, bannerBriefs.size()));
+        }
         Set<Long> featuredIds = featured.stream().map(News::getId).collect(Collectors.toSet());
 
         List<NewsCategory> categories = newsCategoryMapper.selectList(
@@ -136,7 +158,29 @@ public class HomeService {
         List<EventBriefVO> trackingEvents = pickUniqueCoverEvents(allTrackingEvents, usedEventIds, usedCovers, 3);
         vo.setTrackingEvents(trackingEvents);
         vo.setHotTags(tagService.hotTags(12));
+        vo.setHotNews(buildHotNews());
+        vo.setLatestComments(commentService.latestApproved(6));
+        vo.setAnnouncements(announcementService.listActive(5));
         return vo;
+    }
+
+    private List<NewsBriefVO> buildHotNews() {
+        List<News> candidates = newsMapper.selectList(
+                new LambdaQueryWrapper<News>()
+                        .eq(News::getStatus, "published")
+                        .isNotNull(News::getCoverImage)
+                        .ne(News::getCoverImage, "")
+                        .notLike(News::getCoverImage, "/images/demo/category-%")
+                        .orderByDesc(News::getViewCount)
+                        .orderByDesc(News::getPublishTime)
+                        .last("LIMIT 30")
+        );
+        Set<String> usedCovers = new HashSet<>();
+        return candidates.stream()
+                .filter(item -> usedCovers.add(item.getCoverImage()))
+                .limit(10)
+                .map(newsService::toBrief)
+                .toList();
     }
 
     private List<EventBriefVO> pickUniqueCoverEvents(
@@ -170,14 +214,21 @@ public class HomeService {
         LambdaQueryWrapper<News> wrapper = new LambdaQueryWrapper<News>()
                 .eq(News::getStatus, "published")
                 .eq(News::getCategoryId, category.getId())
+                .isNotNull(News::getCoverImage)
+                .ne(News::getCoverImage, "")
+                .notLike(News::getCoverImage, "/images/demo/category-%")
                 .orderByDesc(News::getPublishTime)
                 .orderByDesc(News::getId)
-                .last("LIMIT " + limit);
+                .last("LIMIT 30");
         if (!featuredIds.isEmpty()) {
             wrapper.notIn(News::getId, featuredIds);
         }
         List<News> news = newsMapper.selectList(wrapper);
-        section.setNews(news.stream().map(newsService::toBrief).toList());
+        Set<String> usedCovers = new HashSet<>();
+        section.setNews(news.stream()
+                .filter(item -> usedCovers.add(item.getCoverImage()))
+                .limit(limit)
+                .map(newsService::toBrief).toList());
         return section;
     }
 }

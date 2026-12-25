@@ -19,3 +19,7 @@ export function updateNews(id, data) {
 export function submitNews(id) {
   return request.post(`/news/${id}/submit`)
 }
+
+export function deleteNews(id) {
+  return request.delete(`/news/${id}`)
+}

@@ -1,284 +1,247 @@
 <template>
   <FrontLayout>
     <div v-loading="loading" class="home-page">
-      <el-alert
-        v-if="errorMessage"
-        :title="`首页数据加载失败：${errorMessage}`"
-        type="error"
-        show-icon
-        :closable="false"
-        class="error-alert"
-      >
-        <template #default>
-          <el-button link type="primary" @click="fetchOverview">重新加载</el-button>
-        </template>
+      <el-alert v-if="errorMessage" :title="`首页数据加载失败：${errorMessage}`" type="error" show-icon :closable="false" class="error-alert">
+        <template #default><el-button link type="primary" @click="fetchOverview">重新加载</el-button></template>
       </el-alert>
 
-      <section v-if="overview.headline" class="headline-section">
-        <div class="headline-label">中国主题头条</div>
-        <el-tag v-if="overview.headline.categoryName" size="small" effect="plain">
-          {{ overview.headline.categoryName }}
-        </el-tag>
-        <h1 class="headline-title" @click="goNews(overview.headline.id)">
-          {{ overview.headline.title }}
-        </h1>
-        <p class="headline-subtitle">{{ overview.headline.summary || '暂无摘要' }}</p>
-        <div class="headline-meta">
-          <span>{{ overview.headline.sourceName || '-' }}</span>
-          <span>{{ formatTime(overview.headline.publishTime) }}</span>
-          <el-button type="primary" link @click="goNews(overview.headline.id)">阅读全文</el-button>
+      <div v-if="overview.announcements.length" class="ticker-bar">
+        <span class="ticker-label">系统公告</span>
+        <div class="ticker-track">
+          <button v-for="item in overview.announcements.slice(0, 3)" :key="item.id" @click="activeAnnouncement = item">
+            <i></i>{{ item.title }}
+          </button>
         </div>
-      </section>
+        <span class="ticker-date">{{ todayText }}</span>
+      </div>
 
-      <section class="hero-section">
-        <el-carousel
-          v-if="overview.heroSlides.length"
-          height="320px"
-          :interval="5000"
-          :autoplay="true"
-          :pause-on-hover="true"
-          arrow="always"
-          class="hero-carousel"
-        >
-          <el-carousel-item v-for="slide in overview.heroSlides" :key="slide.id">
-            <div class="hero-slide" @click="goNews(slide.id)">
-              <img
-                class="hero-image"
-                :src="slide.coverImage || FALLBACK_IMAGE"
-                :alt="slide.title"
-                @error="imageFallback"
-              />
-              <div class="hero-overlay"></div>
-              <div class="hero-text">
-                <el-tag size="small" effect="dark" type="warning">{{ slide.categoryName || '要闻' }}</el-tag>
-                <h2>{{ slide.title }}</h2>
-                <p>{{ slide.summary || '暂无摘要' }}</p>
-                <span>{{ slide.sourceName || '-' }} · {{ formatTime(slide.publishTime) }}</span>
-              </div>
+      <section v-if="carouselItems.length" class="hero-layout">
+        <div class="hero-stage">
+          <div class="hero-image-wrap" @click="goNews(activeCarousel?.id)">
+            <img :src="activeCarousel?.coverImage || FALLBACK_IMAGE" :alt="activeCarousel?.title" @error="imageFallback" />
+            <div class="hero-shade"></div>
+            <span class="hero-kicker">头条聚焦 · {{ activeCarousel?.categoryName || '要闻' }}</span>
+            <button class="hero-arrow prev" @click.stop="step(-1)">‹</button>
+            <button class="hero-arrow next" @click.stop="step(1)">›</button>
+            <div class="hero-counter">{{ String(activeIndex + 1).padStart(2, '0') }} / {{ String(carouselItems.length).padStart(2, '0') }}</div>
+          </div>
+          <div class="hero-caption">
+            <div class="caption-main">
+              <h1 @click="goNews(activeCarousel?.id)">{{ activeCarousel?.title }}</h1>
+              <p>{{ activeCarousel?.summary || '聚焦重要新闻与事件进展，点击进入详情阅读完整报道。' }}</p>
             </div>
-          </el-carousel-item>
-        </el-carousel>
-        <el-empty v-else-if="!loading" description="暂无首页轮播内容" />
+            <div class="caption-meta">
+              <span>{{ activeCarousel?.sourceName || '站内信源' }}</span>
+              <span>{{ formatTime(activeCarousel?.publishTime) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="headline-panel">
+          <div class="headline-head">
+            <div><span class="live-dot"></span>头条要闻</div>
+            <small>悬停切换 · 点击阅读</small>
+          </div>
+          <div class="headline-list">
+            <button
+              v-for="(item, index) in carouselItems"
+              :key="`${item.id}-${index}`"
+              class="headline-item"
+              :class="{ active: index === activeIndex }"
+              @mouseenter="selectCarousel(index)"
+              @click="goNews(item.id)"
+            >
+              <span class="headline-no">{{ String(index + 1).padStart(2, '0') }}</span>
+              <span class="headline-title">{{ item.title }}</span>
+            </button>
+          </div>
+          <div class="headline-foot">
+            <span v-for="(item, index) in carouselItems" :key="index" class="slide-dot" :class="{ active: index === activeIndex }" @click="selectCarousel(index)"></span>
+          </div>
+        </aside>
       </section>
 
-      <el-row :gutter="20" class="news-focus-row">
-        <el-col :xs="24" :lg="14">
-          <el-card shadow="never" class="important-card">
-            <template #header>
-              <div class="section-head">
-                <h2>要闻列表</h2>
-                <el-button link type="primary" @click="router.push('/news')">更多新闻</el-button>
-              </div>
-            </template>
-            <el-empty v-if="!loading && overview.latestChinaNews.length === 0" description="暂无要闻" />
-            <div v-else class="important-list">
-              <div
-                v-for="item in overview.latestChinaNews"
-                :key="item.id"
-                class="important-item"
-                @click="goNews(item.id)"
-              >
-                <img
-                  :src="item.coverImage || FALLBACK_IMAGE"
-                  :alt="item.title"
-                  @error="imageFallback"
-                />
+      <div class="content-shell">
+        <div class="main-column">
+          <section class="important-section">
+            <div class="block-head red-head">
+              <div><span class="head-bar"></span><h2>要闻列表</h2><small>中国主题优先 · 最新发布</small></div>
+              <button @click="router.push('/news')">更多新闻 →</button>
+            </div>
+            <el-empty v-if="!loading && overview.latestChinaNews.length === 0" description="暂无要闻" :image-size="60" />
+            <div v-else class="important-grid">
+              <article v-for="(item, index) in overview.latestChinaNews" :key="item.id" class="important-item" :class="{ lead: index === 0 }" @click="goNews(item.id)">
+                <div class="important-img">
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <span>{{ item.categoryName || '要闻' }}</span>
+                </div>
                 <div class="important-body">
                   <h3>{{ item.title }}</h3>
                   <p>{{ item.summary || '暂无摘要' }}</p>
-                  <span>{{ item.categoryName || '-' }} · {{ item.sourceName || '-' }} · {{ formatTime(item.publishTime) }}</span>
+                  <div class="mini-meta"><span>{{ item.sourceName || '-' }}</span><span>{{ formatTime(item.publishTime) }}</span><span>{{ formatCompact(item.viewCount) }} 阅读</span></div>
                 </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="overview-band">
+            <div class="overview-title"><span>平台数据概览</span><small>公开数据实时统计</small></div>
+            <div class="overview-grid">
+              <div class="overview-item blue"><strong>{{ statValue(overview.publishedNewsTotal) }}</strong><span>公开新闻</span><i></i></div>
+              <div class="overview-item orange"><strong>{{ statValue(overview.trackingEventCount) }}</strong><span>追踪中事件</span><i></i></div>
+              <div class="overview-item green"><strong>{{ statValue(overview.sourceCount) }}</strong><span>信源数量</span><i></i></div>
+              <div class="overview-item purple"><strong>{{ statValue(overview.recent7DaysCount) }}</strong><span>近7天更新</span><i></i></div>
+            </div>
+          </section>
+
+          <section class="category-zone">
+            <div class="zone-title"><span class="head-bar blue"></span><h2>分类专题</h2><small>9 个主题板块 · 每板块精选一组</small></div>
+            <div
+              v-for="section in overview.categorySections"
+              :key="section.id"
+              class="category-board"
+              :style="sectionStyle(section.categoryCode)"
+            >
+              <div class="category-head">
+                <div class="category-name">
+                  <span class="category-symbol">{{ section.categoryName.slice(0, 1) }}</span>
+                  <div><h3>{{ sectionTitle(section) }}</h3><small>{{ sectionIntro(section.categoryCode) }}</small></div>
+                </div>
+                <button @click="router.push(`/category/${section.id}`)">更多 {{ section.categoryName }} →</button>
+              </div>
+              <div class="category-news-grid">
+                <article v-for="item in section.news" :key="item.id" class="category-news-card" @click="goNews(item.id)">
+                  <div class="category-thumb"><img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" /></div>
+                  <div class="category-news-body">
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.summary || '暂无摘要' }}</p>
+                    <span>{{ formatTime(item.publishTime) }}</span>
+                  </div>
+                </article>
               </div>
             </div>
-          </el-card>
-        </el-col>
+          </section>
 
-        <el-col :xs="24" :lg="10">
-          <el-card shadow="never" class="focus-card">
-            <template #header>
-              <div class="section-head">
-                <h2>高度关注事件</h2>
-                <el-button link type="primary" @click="router.push('/events')">更多事件</el-button>
-              </div>
-            </template>
-            <el-empty v-if="!loading && overview.highFocusEvents.length === 0" description="暂无高度关注事件" />
-            <div v-else class="focus-list">
-              <div
-                v-for="item in overview.highFocusEvents"
-                :key="item.id"
-                class="focus-item"
-                @click="goEvent(item.id)"
-              >
-                <img
-                  :src="item.coverImage || FALLBACK_IMAGE"
-                  :alt="item.eventName"
-                  @error="imageFallback"
-                />
-                <div class="focus-body">
-                  <div class="focus-head">
+          <section class="events-row">
+            <div class="event-panel focus">
+              <div class="block-head red-head compact"><div><span class="head-bar"></span><h2>高度关注事件</h2></div><button @click="router.push('/events')">更多 →</button></div>
+              <div class="focus-list">
+                <article v-for="item in overview.highFocusEvents" :key="item.id" class="focus-item" @click="goEvent(item.id)">
+                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.eventName" @error="imageFallback" />
+                  <div>
+                    <span class="event-level high">高度关注</span>
                     <h3>{{ item.eventName }}</h3>
-                    <el-tag type="danger" size="small" effect="plain">{{ focusText(item.focusLevel) }}</el-tag>
+                    <p>{{ item.latestProgress || '暂无最新进展' }}</p>
+                    <small>{{ item.eventType || '-' }} · {{ item.region || '-' }}</small>
                   </div>
-                  <div class="focus-meta">
-                    <span>{{ item.eventType || '-' }}</span>
-                    <span>{{ item.region || '-' }}</span>
+                </article>
+              </div>
+            </div>
+
+            <div class="event-panel tracking">
+              <div class="block-head blue-head compact"><div><span class="head-bar blue"></span><h2>事件追踪</h2></div><button @click="router.push('/events')">全部 →</button></div>
+              <div class="tracking-list">
+                <article v-for="(item, index) in overview.trackingEvents" :key="item.id" class="tracking-item" @click="goEvent(item.id)">
+                  <span class="tracking-no">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <div>
+                    <h3>{{ item.eventName }}</h3>
+                    <p>{{ item.latestProgress || '暂无最新进展' }}</p>
+                    <small>{{ item.region || '-' }} · {{ focusText(item.focusLevel) }}</small>
                   </div>
-                  <p>{{ item.latestProgress || '暂无最新进展' }}</p>
+                  <span class="tracking-arrow">→</span>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section class="tag-section">
+            <div class="block-head purple-head"><div><span class="head-bar purple"></span><h2>热门标签</h2><small>按站内关联热度聚合</small></div><button @click="router.push('/news')">按标签浏览 →</button></div>
+            <div class="tag-cloud">
+              <button v-for="tag in overview.hotTags" :key="tag.id" :style="tagStyle(tag.count)" @click="router.push({ path: '/news', query: { tagId: tag.id } })">
+                #{{ tag.tagName }} <em>{{ tag.count }}</em>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="dark-rank">
+            <div class="rank-head"><div><span class="flame">热</span><h2>热度排行</h2></div><small>阅读量 Top10</small></div>
+            <div class="rank-list">
+              <button v-for="(item, index) in overview.hotNews" :key="item.id" class="rank-item" @click="goNews(item.id)">
+                <span class="rank-no" :class="`n${index + 1}`">{{ index + 1 }}</span>
+                <div class="rank-info">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.categoryName || '-' }} · {{ formatCompact(item.viewCount) }} 阅读</span>
+                </div>
+              </button>
+              <el-empty v-if="!loading && overview.hotNews.length === 0" description="暂无排行" :image-size="50" />
+            </div>
+          </section>
+
+          <section class="notice-panel">
+            <div class="side-title"><span class="notice-icon">告</span><h2>系统公告栏</h2><small>更多 {{ overview.announcements.length }} 条</small></div>
+            <div class="notice-list">
+              <button v-for="item in overview.announcements" :key="item.id" @click="activeAnnouncement = item">
+                <span class="notice-type">{{ announcementTypeText(item.announcementType) }}</span>
+                <div><strong>{{ item.title }}</strong><small>{{ formatTime(item.publishTime) }}</small></div>
+              </button>
+            </div>
+          </section>
+
+          <section class="comment-panel">
+            <div class="side-title"><span class="comment-icon">评</span><h2>最新评论</h2><small>已审核通过</small></div>
+            <div class="comment-list">
+              <div v-for="comment in overview.latestComments" :key="comment.id" class="comment-item">
+                <div class="comment-avatar">{{ (comment.userName || '读').slice(0, 1) }}</div>
+                <div>
+                  <div class="comment-top"><strong>{{ comment.userName || '读者' }}</strong><span>{{ formatTime(comment.createTime) }}</span></div>
+                  <p>{{ comment.content }}</p>
+                  <button @click="goNews(comment.newsId)">《{{ shortTitle(comment.newsTitle) }}》</button>
                 </div>
               </div>
+              <el-empty v-if="!loading && overview.latestComments.length === 0" description="暂无评论" :image-size="50" />
             </div>
-          </el-card>
-        </el-col>
-      </el-row>
+          </section>
 
-      <section class="overview-band">
-        <div class="overview-head">
-          <span class="overview-title">平台数据概览</span>
-          <span class="overview-note">公开数据实时统计</span>
-        </div>
-        <el-row :gutter="16">
-          <el-col :xs="12" :sm="6">
-            <div class="overview-item">
-              <div class="overview-label">公开新闻</div>
-              <div class="overview-value">{{ statValue(overview.publishedNewsTotal) }}</div>
-            </div>
-          </el-col>
-          <el-col :xs="12" :sm="6">
-            <div class="overview-item">
-              <div class="overview-label">追踪中事件</div>
-              <div class="overview-value">{{ statValue(overview.trackingEventCount) }}</div>
-            </div>
-          </el-col>
-          <el-col :xs="12" :sm="6">
-            <div class="overview-item">
-              <div class="overview-label">信源数量</div>
-              <div class="overview-value">{{ statValue(overview.sourceCount) }}</div>
-            </div>
-          </el-col>
-          <el-col :xs="12" :sm="6">
-            <div class="overview-item">
-              <div class="overview-label">近7天更新</div>
-              <div class="overview-value">{{ statValue(overview.recent7DaysCount) }}</div>
-            </div>
-          </el-col>
-        </el-row>
-      </section>
+          <section class="quick-ai-card">
+            <AiBadge label="AI 新闻问答" />
+            <h3>从站内新闻里找答案</h3>
+            <p>支持事件脉络、热度排行与新闻检索；无相关新闻时明确说明并推荐相近内容。</p>
+            <button @click="openAiAssistant">打开右下角 AI 助手</button>
+          </section>
+        </aside>
+      </div>
 
-      <section class="section">
-        <div class="section-head section-head-title">
-          <h2>分类新闻</h2>
-          <span class="section-note">中国主题板块在前，国际观察板块靠后</span>
-        </div>
-
-        <el-empty v-if="!loading && overview.categorySections.length === 0" description="暂无分类新闻" />
-
-        <div
-          v-for="section in overview.categorySections"
-          :key="section.id"
-          class="category-board"
-          :class="{ 'international-board': section.categoryCode === 'international' }"
-        >
-          <div class="category-board-head">
-            <h3>{{ sectionTitle(section) }}</h3>
-            <el-button link type="primary" @click="router.push(`/category/${section.id}`)">
-              更多
-            </el-button>
+      <el-dialog v-model="announcementVisible" :title="activeAnnouncement?.title" width="540px">
+        <div class="announcement-dialog">
+          <div class="dialog-meta">
+            <el-tag size="small" effect="plain">{{ announcementTypeText(activeAnnouncement?.announcementType) }}</el-tag>
+            <span>{{ formatTime(activeAnnouncement?.publishTime) }}</span>
           </div>
-          <div class="category-news-grid">
-            <el-card
-              v-for="item in section.news"
-              :key="item.id"
-              shadow="hover"
-              class="category-news-card"
-              @click="goNews(item.id)"
-            >
-              <img
-                :src="item.coverImage || FALLBACK_IMAGE"
-                :alt="item.title"
-                @error="imageFallback"
-              />
-              <div class="category-news-body">
-                <div class="category-news-meta">
-                  <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
-                </div>
-                <h4>{{ item.title }}</h4>
-                <p>{{ item.summary || '暂无摘要' }}</p>
-              </div>
-            </el-card>
-          </div>
+          <p>{{ activeAnnouncement?.content }}</p>
         </div>
-      </section>
-
-      <section class="section">
-        <div class="section-head section-head-title">
-          <h2>事件追踪</h2>
-          <el-button link type="primary" @click="router.push('/events')">查看全部</el-button>
-        </div>
-        <div class="event-card-grid">
-          <el-card
-            v-for="item in overview.trackingEvents"
-            :key="item.id"
-            shadow="hover"
-            class="event-card"
-            @click="goEvent(item.id)"
-          >
-            <img
-              :src="item.coverImage || FALLBACK_IMAGE"
-              :alt="item.eventName"
-              @error="imageFallback"
-            />
-            <div class="event-card-body">
-              <div class="event-card-head">
-                <h3>{{ item.eventName }}</h3>
-                <el-tag :type="focusTagType(item.focusLevel)" size="small" effect="plain">
-                  {{ focusText(item.focusLevel) }}
-                </el-tag>
-              </div>
-              <div class="event-card-meta">
-                <span>{{ item.eventType || '-' }}</span>
-                <span>{{ item.region || '-' }}</span>
-              </div>
-              <p>{{ item.latestProgress || '暂无最新进展' }}</p>
-            </div>
-          </el-card>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-head section-head-title">
-          <h2>热门标签</h2>
-          <el-button link type="primary" @click="router.push('/news')">按标签浏览新闻</el-button>
-        </div>
-        <el-card shadow="never" class="tag-card">
-          <el-empty v-if="!loading && overview.hotTags.length === 0" description="暂无标签数据" />
-          <div v-else class="tag-cloud">
-            <span
-              v-for="tag in overview.hotTags"
-              :key="tag.id"
-              class="tag-cloud-item"
-              :style="tagStyle(tag.count)"
-              @click="goTagNews(tag.id)"
-            >
-              {{ tag.tagName }}
-              <em>{{ tag.count }}</em>
-            </span>
-          </div>
-        </el-card>
-      </section>
+      </el-dialog>
     </div>
   </FrontLayout>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
+import AiBadge from '@/components/AiBadge.vue'
 import { getHomeOverview } from '@/api/home'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
 
 const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
+const activeIndex = ref(0)
+const announcementVisible = ref(false)
+const activeAnnouncement = ref(null)
+let carouselTimer = null
 
 const overview = reactive({
   publishedNewsTotal: null,
@@ -292,75 +255,142 @@ const overview = reactive({
   highFocusEvents: [],
   trackingEvents: [],
   hotTags: [],
+  hotNews: [],
+  latestComments: [],
+  announcements: [],
+  carouselBanners: [],
 })
 
-const focusMap = {
-  normal: { text: '普通关注', type: 'info' },
-  watch: { text: '重点关注', type: 'warning' },
-  high: { text: '高度关注', type: 'danger' },
-}
+const todayText = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date())
 
 const sectionTitleMap = {
-  politics: '时政要闻',
-  diplomacy: '外交纵横',
-  economy: '经济观察',
-  technology: '科技创新',
-  society: '社会民生',
-  culture: '文化传承',
-  sports: '体育在线',
-  ecology: '生态文明',
-  international: '国际观察',
+  politics: '时政要闻', diplomacy: '外交纵横', economy: '经济观察', technology: '科技创新',
+  society: '社会民生', culture: '文化传承', sports: '体育在线', ecology: '生态文明', international: '国际观察',
 }
+const sectionIntroMap = {
+  politics: '国家治理与法治建设', diplomacy: '大国外交与全球治理', economy: '开放合作与产业升级',
+  technology: '航天、算力与人工智能', society: '乡村振兴与民生保障', culture: '文脉传承与文旅融合',
+  sports: '竞技体育与全民健身', ecology: '绿色转型与生态修复', international: '全球安全与区域动态',
+}
+const focusMap = { normal: '普通关注', watch: '重点关注', high: '高度关注' }
+const announcementTypes = { NOTICE: '通知', MAINTENANCE: '维护', ACTIVITY: '活动', POLICY: '制度' }
+
+const baseBriefMap = computed(() => {
+  const map = new Map()
+  const candidates = [overview.headline, ...(overview.heroSlides || []), ...(overview.latestChinaNews || [])].filter(Boolean)
+  candidates.forEach((item) => map.set(Number(item.id), item))
+  return map
+})
+
+const carouselItems = computed(() => {
+  if (overview.carouselBanners?.length) {
+    return overview.carouselBanners.map((banner) => {
+      const base = baseBriefMap.value.get(Number(banner.newsId)) || {}
+      return {
+        id: banner.newsId || base.id,
+        title: banner.title,
+        summary: banner.subtitle || base.summary,
+        coverImage: banner.imageUrl || base.coverImage,
+        sourceName: banner.sourceName || base.sourceName,
+        publishTime: base.publishTime,
+        categoryName: base.categoryName,
+      }
+    }).filter((item) => item.id)
+  }
+  return [overview.headline, ...(overview.heroSlides || [])].filter(Boolean)
+})
+
+const activeCarousel = computed(() => carouselItems.value[activeIndex.value] || carouselItems.value[0] || null)
 
 const tagCountRange = computed(() => {
   const counts = overview.hotTags.map((item) => Number(item.count) || 0)
-  if (!counts.length) return { min: 0, max: 1 }
-  return { min: Math.min(...counts), max: Math.max(...counts) }
+  return counts.length ? { min: Math.min(...counts), max: Math.max(...counts) } : { min: 0, max: 1 }
 })
 
-function focusText(level) {
-  return focusMap[level]?.text || level
+watch(carouselItems, (items) => {
+  if (activeIndex.value >= items.length) activeIndex.value = 0
+})
+
+watch(activeAnnouncement, (item) => {
+  if (item) announcementVisible.value = true
+})
+
+function sectionTitle(section) {
+  return sectionTitleMap[section.categoryCode] || section.categoryName
 }
 
-function focusTagType(level) {
-  return focusMap[level]?.type || 'info'
+function sectionIntro(code) {
+  return sectionIntroMap[code] || '专题新闻精选'
+}
+
+function sectionStyle(code) {
+  const theme = categoryTheme(code)
+  return { '--cat': theme.primary, '--cat-soft': theme.soft, '--cat-accent': theme.accent }
 }
 
 function formatTime(value) {
-  if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 16)
+  return formatDateTime(value)
 }
 
 function statValue(value) {
   return value == null ? '-' : value
 }
 
-function sectionTitle(section) {
-  return sectionTitleMap[section.categoryCode] || section.categoryName
+function focusText(level) {
+  return focusMap[level] || level || '事件'
+}
+
+function announcementTypeText(type) {
+  return announcementTypes[type] || type || '公告'
+}
+
+function shortTitle(value) {
+  const text = String(value || '')
+  return text.length > 18 ? `${text.slice(0, 18)}…` : text
 }
 
 function tagStyle(count) {
   const value = Number(count) || 0
   const { min, max } = tagCountRange.value
   const ratio = max === min ? 0.5 : (value - min) / (max - min)
-  const background = ratio > 0.66 ? '#d9e8f7' : ratio > 0.33 ? '#eaf2fb' : '#f5f9fd'
   return {
-    fontSize: `${13 + Math.round(ratio * 7)}px`,
-    fontWeight: ratio > 0.5 ? 700 : 500,
-    background,
+    fontSize: `${12 + Math.round(ratio * 6)}px`,
+    background: ratio > 0.66 ? 'linear-gradient(135deg,#6d28d9,#4f46e5)' : ratio > 0.33 ? '#ede9fe' : '#f5f3ff',
+    color: ratio > 0.66 ? '#fff' : '#5b21b6',
   }
 }
 
 function goNews(id) {
-  router.push(`/news/${id}`)
+  if (id) router.push(`/news/${id}`)
 }
 
 function goEvent(id) {
-  router.push(`/events/${id}`)
+  if (id) router.push(`/events/${id}`)
 }
 
-function goTagNews(tagId) {
-  router.push({ path: '/news', query: { tagId } })
+function selectCarousel(index) {
+  activeIndex.value = index
+}
+
+function step(delta) {
+  const total = carouselItems.value.length
+  if (!total) return
+  activeIndex.value = (activeIndex.value + delta + total) % total
+}
+
+function startCarousel() {
+  stopCarousel()
+  carouselTimer = window.setInterval(() => step(1), 5000)
+}
+
+function stopCarousel() {
+  if (carouselTimer) window.clearInterval(carouselTimer)
+  carouselTimer = null
+}
+
+function openAiAssistant() {
+  const button = document.querySelector('.ai-chat-root .floating-btn')
+  if (button) button.click()
 }
 
 async function fetchOverview() {
@@ -381,6 +411,10 @@ async function fetchOverview() {
       highFocusEvents: data.highFocusEvents || [],
       trackingEvents: data.trackingEvents || [],
       hotTags: data.hotTags || [],
+      hotNews: data.hotNews || [],
+      latestComments: data.latestComments || [],
+      announcements: data.announcements || [],
+      carouselBanners: data.carouselBanners || [],
     })
   } catch (e) {
     errorMessage.value = e.response?.data?.message || e.message || '请求失败'
@@ -389,506 +423,238 @@ async function fetchOverview() {
   }
 }
 
-onMounted(fetchOverview)
+onMounted(async () => {
+  await fetchOverview()
+  startCarousel()
+})
+onBeforeUnmount(stopCarousel)
 </script>
 
 <style scoped>
-.home-page {
-  min-height: 420px;
-}
-
-.error-alert {
-  margin-bottom: 16px;
-}
-
-.headline-section {
-  padding: 18px 22px;
-  margin-bottom: 14px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e4e7ed;
-}
-
-.headline-label {
-  margin-bottom: 10px;
-  color: #c00000;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.headline-title {
-  margin: 8px 0 8px;
-  color: #1f2d3d;
-  font-size: 26px;
-  line-height: 1.35;
-  cursor: pointer;
-}
-
-.headline-title:hover {
-  color: #1f4e79;
-}
-
-.headline-subtitle {
-  margin: 0 0 14px;
-  color: #606266;
-  font-size: 15px;
-  line-height: 1.8;
-}
-
-.headline-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  color: #909399;
-  font-size: 13px;
-}
-
-.hero-section {
-  margin-bottom: 16px;
-}
-
-.hero-carousel {
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.hero-slide {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.hero-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(13, 34, 58, 0.08) 0%, rgba(13, 34, 58, 0.82) 100%);
-}
-
-.hero-text {
-  position: absolute;
-  left: 28px;
-  right: 28px;
-  bottom: 30px;
-  color: #ffffff;
-}
-
-.hero-text h2 {
-  margin: 10px 0 8px;
-  max-width: 820px;
-  font-size: 26px;
-  line-height: 1.45;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-}
-
-.hero-text p {
-  margin: 0 0 10px;
-  max-width: 760px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 14px;
-  line-height: 1.7;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.hero-text span {
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 12px;
-}
-
-.news-focus-row {
-  margin-bottom: 18px;
-}
-
-.important-card,
-.focus-card {
-  height: 100%;
-  border-radius: 10px;
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.section-head h2 {
-  margin: 0;
-  color: #1f4e79;
-  font-size: 18px;
-}
-
-.section-head-title {
-  margin: 18px 0 10px;
-}
-
-.section-note {
-  color: #909399;
-  font-size: 12px;
-}
-
-.important-list,
-.focus-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.important-item,
-.focus-item {
-  display: flex;
-  gap: 12px;
-  cursor: pointer;
-}
-
-.important-item img,
-.focus-item img {
-  width: 122px;
-  height: 82px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: #eef3f9;
-  flex-shrink: 0;
-}
-
-.important-body,
-.focus-body {
-  min-width: 0;
-  flex: 1;
-}
-
-.important-body h3,
-.focus-body h3 {
-  margin: 0 0 6px;
-  color: #1f2d3d;
-  font-size: 14px;
-  line-height: 1.55;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.important-body p,
-.focus-body p {
-  margin: 0 0 6px;
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.important-body span {
-  color: #909399;
-  font-size: 11px;
-}
-
-.focus-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.focus-meta {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 6px;
-  color: #909399;
-  font-size: 12px;
-}
-
-.overview-band {
-  margin-bottom: 18px;
-  padding: 14px 16px 0;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e4e7ed;
-}
-
-.overview-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.overview-title {
-  color: #1f4e79;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.overview-note {
-  color: #909399;
-  font-size: 12px;
-}
-
-.overview-item {
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: #f5f8fc;
-}
-
-.overview-label {
-  margin-bottom: 8px;
-  color: #909399;
-  font-size: 13px;
-}
-
-.overview-value {
-  color: #1f4e79;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.category-board {
-  margin-bottom: 12px;
-  padding: 12px;
-  border: 1px solid #e4e7ed;
-  border-radius: 10px;
-  background: #ffffff;
-}
-
-.international-board {
-  background: #fafcff;
-}
-
-.category-board-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.category-board-head h3 {
-  margin: 0;
-  color: #1f4e79;
-  font-size: 16px;
-}
-
-.category-news-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 12px;
-}
-
-.category-news-card {
-  border-radius: 8px;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.category-news-card :deep(.el-card__body) {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px;
-}
-
-.category-news-card img {
-  display: block;
-  width: 86px;
-  height: 68px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: #eef3f9;
-  flex-shrink: 0;
-}
-
-.category-news-body {
-  min-width: 0;
-  flex: 1;
-}
-
-.category-news-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #909399;
-  font-size: 12px;
-}
-
-.category-news-body h4 {
-  margin: 4px 0;
-  color: #1f2d3d;
-  font-size: 13px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.category-news-body p {
-  margin: 0;
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.category-news-time {
-  color: #909399;
-  font-size: 11px;
-}
-
-.event-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 16px;
-}
-
-.event-card {
-  border-radius: 8px;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.event-card :deep(.el-card__body) {
-  padding: 0;
-}
-
-.event-card > :deep(.el-card__body) > img {
-  display: block;
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  background: #eef3f9;
-}
-
-.event-card-body {
-  padding: 14px;
-}
-
-.event-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.event-card-head h3 {
-  margin: 0;
-  color: #1f2d3d;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.event-card-meta {
-  display: flex;
-  gap: 12px;
-  margin: 6px 0 8px;
-  color: #909399;
-  font-size: 12px;
-}
-
-.event-card-body p {
-  margin: 0;
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.tag-card {
-  border-radius: 8px;
-}
-
-.tag-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-}
-
-.tag-cloud-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 16px;
-  color: #1f4e79;
-  cursor: pointer;
-  transition: color 0.2s, box-shadow 0.2s, transform 0.2s;
-  line-height: 1.8;
-}
-
-.tag-cloud-item:hover {
-  color: #2e75b6;
-  box-shadow: 0 2px 8px rgba(31, 78, 121, 0.12);
-  transform: translateY(-1px);
-}
-
-.tag-cloud-item em {
-  color: #909399;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 400;
-}
-
-@media (max-width: 900px) {
-  .headline-title {
-    font-size: 24px;
-  }
-
-  .hero-text h2 {
-    font-size: 21px;
-  }
-
-  .important-item img,
-  .focus-item img {
-    width: 96px;
-    height: 68px;
-  }
-}
-
-@media (max-width: 640px) {
-  .headline-section {
-    padding: 18px;
-  }
-
-  .headline-title {
-    font-size: 21px;
-  }
-
-  .hero-text {
-    left: 16px;
-    right: 16px;
-    bottom: 20px;
-  }
-
-  .hero-text h2 {
-    font-size: 18px;
-  }
-
-  .category-news-grid,
-  .event-card-grid {
-    grid-template-columns: 1fr;
-  }
+.home-page { min-height: 500px; }
+.error-alert { margin-bottom: 14px; }
+
+.ticker-bar {
+  height: 38px; margin-bottom: 12px; padding: 0 12px;
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; border: 1px solid #dbe4ef; border-left: 4px solid #d62828; border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.ticker-label { flex-shrink: 0; color: #b91c1c; font-size: 12px; font-weight: 800; letter-spacing: .5px; }
+.ticker-track { flex: 1; min-width: 0; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+.ticker-track::-webkit-scrollbar { display: none; }
+.ticker-track button { flex-shrink: 0; border: none; background: transparent; color: #475569; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.ticker-track button:hover { color: #1d4ed8; }
+.ticker-track i { display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: #d62828; vertical-align: 2px; }
+.ticker-date { flex-shrink: 0; color: #94a3b8; font-size: 11px; }
+
+.hero-layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 14px; margin-bottom: 16px; }
+.hero-stage { min-width: 0; overflow: hidden; border-radius: 12px; background: #0f2742; box-shadow: 0 8px 24px rgba(8, 33, 64, .16); }
+.hero-image-wrap { position: relative; height: 390px; overflow: hidden; cursor: pointer; }
+.hero-image-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+.hero-image-wrap:hover img { transform: scale(1.025); }
+.hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,20,40,.06) 35%, rgba(5,20,40,.7) 100%); }
+.hero-kicker { position: absolute; left: 18px; bottom: 17px; padding: 5px 10px; border-radius: 4px; color: #fff; background: #c81e1e; font-size: 12px; font-weight: 700; }
+.hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 50px; border: none; background: rgba(2,17,34,.46); color: #fff; font-size: 30px; cursor: pointer; opacity: 0; transition: .2s; }
+.hero-image-wrap:hover .hero-arrow { opacity: 1; }
+.hero-arrow:hover { background: rgba(214,40,40,.86); }
+.hero-arrow.prev { left: 0; border-radius: 0 6px 6px 0; }
+.hero-arrow.next { right: 0; border-radius: 6px 0 0 6px; }
+.hero-counter { position: absolute; right: 15px; bottom: 15px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.48); color: #fff; font-size: 11px; letter-spacing: .5px; }
+.hero-caption { padding: 16px 18px 15px; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; color: #fff; }
+.caption-main { min-width: 0; }
+.caption-main h1 { margin: 0 0 7px; font-size: 23px; line-height: 1.35; cursor: pointer; letter-spacing: .1px; }
+.caption-main h1:hover { color: #fde68a; }
+.caption-main p { margin: 0; color: rgba(255,255,255,.7); font-size: 12px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.caption-meta { flex-shrink: 0; padding-top: 4px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; color: rgba(255,255,255,.64); font-size: 11px; white-space: nowrap; }
+
+.headline-panel { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; border: 1px solid #dbe4ef; box-shadow: 0 6px 18px rgba(15,23,42,.07); }
+.headline-head { padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg,#fff5f5,#fff); border-bottom: 2px solid #c81e1e; }
+.headline-head > div { display: flex; align-items: center; gap: 7px; color: #9f1239; font-size: 16px; font-weight: 800; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.13); }
+.headline-head small { color: #94a3b8; font-size: 10px; }
+.headline-list { flex: 1; min-height: 0; overflow-y: auto; }
+.headline-item { width: 100%; min-height: 47px; padding: 8px 14px; border: none; border-bottom: 1px solid #eef2f7; background: #fff; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; transition: .18s; }
+.headline-item:hover { background: #fff7f7; }
+.headline-item.active { background: #c81e1e; color: #fff; }
+.headline-no { flex-shrink: 0; width: 25px; color: #94a3b8; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.headline-item.active .headline-no { color: rgba(255,255,255,.75); }
+.headline-title { font-size: 13px; line-height: 1.45; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.headline-item.active .headline-title { color: #fff; }
+.headline-foot { padding: 10px 14px; display: flex; justify-content: center; gap: 7px; border-top: 1px solid #eef2f7; }
+.slide-dot { width: 16px; height: 4px; border-radius: 999px; background: #dbe3ee; cursor: pointer; }
+.slide-dot.active { width: 30px; background: #c81e1e; }
+
+.content-shell { display: grid; grid-template-columns: minmax(0, 1fr) 355px; gap: 16px; align-items: start; }
+.main-column, .side-column { min-width: 0; }
+.main-column > section { margin-bottom: 16px; }
+
+.block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+.block-head > div { display: flex; align-items: center; gap: 8px; }
+.block-head h2, .zone-title h2, .side-title h2 { margin: 0; color: #172b45; font-size: 18px; font-weight: 800; }
+.block-head small, .zone-title small, .side-title small { color: #94a3b8; font-size: 11px; }
+.block-head button { border: none; background: transparent; color: #64748b; font-size: 12px; cursor: pointer; }
+.block-head button:hover { color: #1d4ed8; }
+.head-bar { width: 4px; height: 19px; border-radius: 3px; background: #d62828; }
+.head-bar.blue { background: #1d4ed8; }
+.head-bar.purple { background: #7c3aed; }
+.red-head { border-bottom: 1px solid #f1d5d5; padding-bottom: 8px; }
+.blue-head { border-bottom: 1px solid #d7e4f5; padding-bottom: 8px; }
+.purple-head { border-bottom: 1px solid #e4d8fa; padding-bottom: 8px; }
+.block-head.compact { margin-bottom: 8px; }
+
+.important-section { padding: 14px 15px 8px; background: #fff; border: 1px solid #dbe4ef; border-top: 3px solid #c81e1e; border-radius: 10px; }
+.important-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; }
+.important-item { display: flex; gap: 11px; min-width: 0; cursor: pointer; }
+.important-item.lead { grid-column: 1 / -1; padding-bottom: 13px; border-bottom: 1px dashed #e2e8f0; }
+.important-img { position: relative; width: 112px; height: 76px; flex-shrink: 0; overflow: hidden; border-radius: 7px; background: #eef3f9; }
+.important-item.lead .important-img { width: 43%; height: 190px; }
+.important-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+.important-item:hover .important-img img { transform: scale(1.04); }
+.important-img span { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px; background: rgba(15,23,42,.72); color: #fff; font-size: 10px; }
+.important-body { min-width: 0; flex: 1; }
+.important-item.lead .important-body h3 { font-size: 21px; line-height: 1.45; }
+.important-body h3 { margin: 0 0 6px; color: #1e293b; font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.important-item.lead .important-body h3 { -webkit-line-clamp: 3; }
+.important-item:hover h3 { color: #b91c1c; }
+.important-body p { margin: 0 0 7px; color: #64748b; font-size: 12px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.important-item.lead .important-body p { font-size: 13px; -webkit-line-clamp: 4; }
+.mini-meta { display: flex; flex-wrap: wrap; gap: 10px; color: #94a3b8; font-size: 10px; }
+
+.overview-band { padding: 13px 15px; border-radius: 10px; background: linear-gradient(135deg,#0c2c52,#123f70); color: #fff; box-shadow: 0 5px 18px rgba(12,44,82,.16); }
+.overview-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.overview-title span { font-size: 14px; font-weight: 800; }
+.overview-title small { color: rgba(255,255,255,.55); font-size: 10px; }
+.overview-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.overview-item { position: relative; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; }
+.overview-item strong { display: block; font-size: 25px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.overview-item span { display: block; margin-top: 4px; color: rgba(255,255,255,.65); font-size: 11px; }
+.overview-item i { position: absolute; right: -8px; bottom: -14px; width: 48px; height: 48px; border-radius: 50%; opacity: .18; }
+.overview-item.blue i { background: #60a5fa; } .overview-item.orange i { background: #fb923c; }
+.overview-item.green i { background: #4ade80; } .overview-item.purple i { background: #c084fc; }
+
+.category-zone { padding: 14px 15px 2px; background: #fff; border: 1px solid #dbe4ef; border-radius: 10px; }
+.zone-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.zone-title small { margin-left: auto; }
+.category-board { margin-bottom: 12px; padding: 11px 12px 12px; border-radius: 9px; background: linear-gradient(90deg,var(--cat-soft),#fff 68%); border-left: 4px solid var(--cat); }
+.category-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.category-name { display: flex; align-items: center; gap: 9px; }
+.category-symbol { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--cat); color: #fff; font-size: 15px; font-weight: 800; }
+.category-name h3 { margin: 0; color: var(--cat); font-size: 16px; line-height: 1.25; }
+.category-name small { color: #7b8798; font-size: 10px; }
+.category-head button { border: none; background: transparent; color: var(--cat); font-size: 12px; font-weight: 700; cursor: pointer; }
+.category-news-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.category-news-card { display: flex; gap: 8px; min-width: 0; cursor: pointer; }
+.category-thumb { width: 78px; height: 61px; flex-shrink: 0; overflow: hidden; border-radius: 6px; background: #eef2f7; }
+.category-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+.category-news-card:hover img { transform: scale(1.06); }
+.category-news-body { min-width: 0; flex: 1; }
+.category-news-body h4 { margin: 0 0 4px; color: #253449; font-size: 12px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.category-news-card:hover h4 { color: var(--cat); }
+.category-news-body p { display: none; }
+.category-news-body span { color: #94a3b8; font-size: 10px; }
+
+.events-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.event-panel { padding: 13px 14px; border-radius: 10px; border: 1px solid #dbe4ef; background: #fff; }
+.event-panel.focus { background: linear-gradient(180deg,#fff7f7,#fff 70%); }
+.event-panel.tracking { background: linear-gradient(180deg,#f4f8ff,#fff 70%); }
+.focus-list { display: flex; flex-direction: column; gap: 10px; }
+.focus-item { display: flex; gap: 10px; cursor: pointer; }
+.focus-item img { width: 112px; height: 74px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.focus-item > div { min-width: 0; }
+.event-level { display: inline-block; padding: 2px 5px; border-radius: 4px; color: #b91c1c; background: #fee2e2; font-size: 9px; font-weight: 700; }
+.focus-item h3, .tracking-item h3 { margin: 4px 0; color: #1e293b; font-size: 13px; line-height: 1.4; }
+.focus-item p, .tracking-item p { margin: 0 0 4px; color: #64748b; font-size: 11px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.focus-item small, .tracking-item small { color: #94a3b8; font-size: 10px; }
+.tracking-list { display: flex; flex-direction: column; gap: 7px; }
+.tracking-item { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: 8px; background: #fff; border: 1px solid #e1eaf5; cursor: pointer; }
+.tracking-item:hover { border-color: #93c5fd; box-shadow: 0 3px 10px rgba(29,78,216,.08); }
+.tracking-no { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #1d4ed8; background: #eff6ff; font-size: 12px; font-weight: 800; }
+.tracking-item > div { min-width: 0; flex: 1; }
+.tracking-arrow { color: #60a5fa; }
+
+.tag-section { padding: 13px 14px; background: #fff; border: 1px solid #e5dcf8; border-radius: 10px; }
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.tag-cloud button { border: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: .2s; }
+.tag-cloud button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124,58,237,.18); }
+.tag-cloud em { margin-left: 4px; opacity: .62; font-style: normal; font-size: 10px; }
+
+.side-column > section { margin-bottom: 14px; border-radius: 10px; overflow: hidden; }
+.dark-rank { padding: 14px; color: #fff; background: linear-gradient(160deg,#0d2746,#163e69); box-shadow: 0 6px 18px rgba(13,39,70,.18); }
+.rank-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+.rank-head > div { display: flex; align-items: center; gap: 7px; }
+.rank-head h2 { margin: 0; font-size: 17px; }
+.rank-head small { color: rgba(255,255,255,.5); font-size: 10px; }
+.flame { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: #dc2626; color: #fff; font-size: 12px; font-weight: 800; }
+.rank-list { display: flex; flex-direction: column; gap: 2px; }
+.rank-item { width: 100%; padding: 8px 5px; border: none; border-bottom: 1px solid rgba(255,255,255,.08); background: transparent; display: flex; align-items: flex-start; gap: 9px; color: inherit; text-align: left; cursor: pointer; }
+.rank-item:hover { background: rgba(255,255,255,.06); }
+.rank-no { flex-shrink: 0; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #cbd5e1; font-size: 11px; font-weight: 800; }
+.rank-no.n1 { background: #dc2626; color: #fff; } .rank-no.n2 { background: #f59e0b; color: #fff; } .rank-no.n3 { background: #eab308; color: #422006; }
+.rank-info { min-width: 0; flex: 1; }
+.rank-info strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #f8fafc; font-size: 12px; font-weight: 600; line-height: 1.45; }
+.rank-info span { display: block; margin-top: 3px; color: rgba(255,255,255,.46); font-size: 10px; }
+
+.notice-panel { padding: 13px 14px; background: #fffaf0; border: 1px solid #fde3af; }
+.side-title { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
+.side-title small { margin-left: auto; }
+.notice-icon, .comment-icon { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; }
+.notice-icon { background: #d97706; } .comment-icon { background: #0f766e; }
+.notice-list { display: flex; flex-direction: column; gap: 7px; }
+.notice-list button { width: 100%; padding: 7px 0; border: none; border-bottom: 1px dashed #f3d49a; background: transparent; display: flex; gap: 8px; text-align: left; cursor: pointer; }
+.notice-type { flex-shrink: 0; height: 20px; padding: 0 5px; border-radius: 4px; display: inline-flex; align-items: center; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 700; }
+.notice-list button > div { min-width: 0; }
+.notice-list strong { display: block; color: #5b3a10; font-size: 12px; line-height: 1.45; }
+.notice-list small { color: #b08954; font-size: 10px; }
+
+.comment-panel { padding: 13px 14px; background: #f5fbfa; border: 1px solid #cce8e3; }
+.comment-list { display: flex; flex-direction: column; gap: 10px; }
+.comment-item { display: flex; gap: 8px; }
+.comment-avatar { flex-shrink: 0; width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg,#0f766e,#0891b2); color: #fff; font-size: 11px; font-weight: 800; }
+.comment-item > div:last-child { min-width: 0; }
+.comment-top { display: flex; align-items: center; gap: 7px; }
+.comment-top strong { color: #1e3a3a; font-size: 11px; }
+.comment-top span { color: #9ab3b0; font-size: 9px; }
+.comment-item p { margin: 3px 0; color: #516b68; font-size: 11px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.comment-item button { border: none; background: transparent; color: #0f766e; font-size: 10px; padding: 0; cursor: pointer; }
+
+.quick-ai-card { padding: 15px; background: linear-gradient(145deg,#172554,#4c1d95 76%,#831843); color: #fff; }
+.quick-ai-card h3 { margin: 10px 0 6px; font-size: 16px; }
+.quick-ai-card p { margin: 0 0 12px; color: rgba(255,255,255,.7); font-size: 11px; line-height: 1.65; }
+.quick-ai-card button { width: 100%; padding: 8px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.11); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.quick-ai-card button:hover { background: rgba(255,255,255,.2); }
+
+.announcement-dialog .dialog-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: #94a3b8; font-size: 12px; }
+.announcement-dialog p { margin: 0; color: #334155; font-size: 14px; line-height: 1.9; white-space: pre-wrap; }
+
+@media (max-width: 1320px) {
+  .hero-layout { grid-template-columns: minmax(0,1fr) 350px; }
+  .content-shell { grid-template-columns: minmax(0,1fr) 330px; }
+  .category-news-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .important-grid { grid-template-columns: 1fr; }
+  .important-item.lead { grid-column: auto; }
+}
+
+@media (max-width: 1040px) {
+  .hero-layout, .content-shell { grid-template-columns: 1fr; }
+  .headline-panel { max-height: 360px; }
+  .side-column { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .side-column > section { margin-bottom: 0; }
+}
+
+@media (max-width: 760px) {
+  .hero-image-wrap { height: 250px; }
+  .hero-caption { flex-direction: column; gap: 8px; }
+  .caption-main h1 { font-size: 19px; }
+  .caption-meta { flex-direction: row; }
+  .important-item.lead { flex-direction: column; }
+  .important-item.lead .important-img { width: 100%; height: 190px; }
+  .overview-grid { grid-template-columns: repeat(2,1fr); }
+  .events-row { grid-template-columns: 1fr; }
+  .category-news-grid { grid-template-columns: 1fr; }
+  .side-column { display: block; }
+  .side-column > section { margin-bottom: 14px; }
+  .ticker-date { display: none; }
+  .content-shell { display: block; }
 }
 </style>

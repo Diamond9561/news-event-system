@@ -1,6 +1,7 @@
 package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pengsisi.newseventbackend.common.BizException;
 import com.pengsisi.newseventbackend.common.PageResult;
@@ -45,6 +46,11 @@ public class NewsService {
     private final SysUserMapper sysUserMapper;
     private final ViewHistoryService viewHistoryService;
     private final NotificationService notificationService;
+    private final SensitiveWordService sensitiveWordService;
+    private final NewsVersionService newsVersionService;
+    private final AttachmentService attachmentService;
+    private final UserLikeMapper userLikeMapper;
+    private final NewsCommentMapper newsCommentMapper;
 
     public PageResult<NewsVO> pageList(
             long pageNum, long pageSize,
@@ -54,6 +60,7 @@ public class NewsService {
             Long tagId, Long sourceId,
             LocalDate startDate, LocalDate endDate,
             String sort,
+            boolean frontOnly,
             String currentRoleCode
     ) {
         LambdaQueryWrapper<News> wrapper = new LambdaQueryWrapper<>();
@@ -63,7 +70,12 @@ public class NewsService {
                 || "ADMIN".equals(currentRoleCode)
                 || "ANALYST".equals(currentRoleCode);
 
-        if (canSeeAll) {
+        if (frontOnly) {
+            wrapper.eq(News::getStatus, "published")
+                    .isNotNull(News::getCoverImage)
+                    .ne(News::getCoverImage, "")
+                    .notLike(News::getCoverImage, "/images/demo/category-%");
+        } else if (canSeeAll) {
             if (StringUtils.hasText(status)) {
                 wrapper.eq(News::getStatus, status);
             }
@@ -106,6 +118,7 @@ public class NewsService {
         }
 
         boolean chinaFirst = "china".equalsIgnoreCase(sort)
+                || frontOnly
                 || (!"oldest".equalsIgnoreCase(sort) && !canSeeAll);
         if (chinaFirst) {
             wrapper.last("ORDER BY (region = '中国') DESC, publish_time DESC, id DESC");
@@ -280,8 +293,18 @@ public class NewsService {
             throw new BizException(404, "新闻不存在");
         }
 
+        int nextViewCount = (news.getViewCount() == null ? 0 : news.getViewCount()) + 1;
+        newsMapper.update(null, new LambdaUpdateWrapper<News>()
+                .eq(News::getId, id)
+                .setSql("view_count = COALESCE(view_count, 0) + 1"));
+        news.setViewCount(nextViewCount);
         viewHistoryService.record(currentUserId, "NEWS", id);
         NewsVO vo = toVO(news);
+        vo.setLiked(currentUserId != null && userLikeMapper.selectCount(
+                new LambdaQueryWrapper<UserLike>()
+                        .eq(UserLike::getUserId, currentUserId)
+                        .eq(UserLike::getTargetType, "NEWS")
+                        .eq(UserLike::getTargetId, id)) > 0);
         vo.setRelatedNews(buildRelatedNews(news));
         return vo;
     }
@@ -296,6 +319,7 @@ public class NewsService {
             throw new BizException(409, "该原文链接已存在，请勿重复录入");
         }
         validateCategory(req.getCategoryId());
+        sensitiveWordService.checkText(req.getTitle() + "\n" + req.getSummary() + "\n" + req.getContent());
 
         News news = new News();
         news.setTitle(req.getTitle().trim());
@@ -314,14 +338,16 @@ public class NewsService {
         news.setRegion(req.getRegion());
         news.setStatus("draft");
         news.setCreateBy(currentUserId);
+        news.setViewCount(0);
 
         newsMapper.insert(news);
         saveNewsTags(news.getId(), req.getTagIds());
+        newsVersionService.snapshot(news, currentUserId, "创建稿件初始版本");
         return news.getId();
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void update(Long id, NewsSaveRequest req) {
+    public void update(Long id, NewsSaveRequest req, Long currentUserId) {
         News news = newsMapper.selectById(id);
         if (news == null) {
             throw new BizException(404, "新闻不存在");
@@ -340,6 +366,8 @@ public class NewsService {
             throw new BizException(409, "该原文链接已存在，请勿重复录入");
         }
         validateCategory(req.getCategoryId());
+        sensitiveWordService.checkText(req.getTitle() + "\n" + req.getSummary() + "\n" + req.getContent());
+        newsVersionService.snapshot(news, currentUserId, "编辑保存自动生成版本");
 
         news.setTitle(req.getTitle().trim());
         news.setSummary(req.getSummary());
@@ -372,6 +400,7 @@ public class NewsService {
         if (!"draft".equals(news.getStatus()) && !"rejected".equals(news.getStatus())) {
             throw new BizException(409, "只有草稿或已驳回的新闻可以提交审核");
         }
+        sensitiveWordService.checkText(news.getTitle() + "\n" + news.getSummary() + "\n" + news.getContent());
         boolean resubmitted = "rejected".equals(news.getStatus());
         news.setStatus("pending");
         news.setSubmitTime(LocalDateTime.now());
@@ -397,6 +426,23 @@ public class NewsService {
         newsMapper.updateById(news);
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long newsId, Long currentUserId) {
+        News news = newsMapper.selectById(newsId);
+        if (news == null) {
+            throw new BizException(404, "新闻不存在");
+        }
+        if (!"draft".equals(news.getStatus()) && !"rejected".equals(news.getStatus())) {
+            throw new BizException(409, "只有草稿或已驳回的新闻可以删除");
+        }
+        attachmentService.deleteByNews(newsId);
+        newsTagMapper.delete(new LambdaQueryWrapper<NewsTag>().eq(NewsTag::getNewsId, newsId));
+        userLikeMapper.delete(new LambdaQueryWrapper<UserLike>()
+                .eq(UserLike::getTargetType, "NEWS").eq(UserLike::getTargetId, newsId));
+        newsMapper.deleteById(newsId);
+        operationLogService.log(currentUserId, "NEWS_DELETE", "NEWS", newsId, news.getTitle(), "删除新闻并清理附件");
+    }
+
     public NewsVO toVO(News news) {
         NewsVO vo = new NewsVO();
         vo.setId(news.getId());
@@ -416,6 +462,13 @@ public class NewsService {
         vo.setReviewerId(news.getReviewerId());
         vo.setSubmitTime(news.getSubmitTime());
         vo.setCreateBy(news.getCreateBy());
+        vo.setViewCount(news.getViewCount() == null ? 0 : news.getViewCount());
+        vo.setLikeCount(userLikeMapper.selectCount(
+                new LambdaQueryWrapper<UserLike>()
+                        .eq(UserLike::getTargetType, "NEWS").eq(UserLike::getTargetId, news.getId())));
+        vo.setCommentCount(newsCommentMapper.selectCount(
+                new LambdaQueryWrapper<NewsComment>()
+                        .eq(NewsComment::getNewsId, news.getId()).eq(NewsComment::getAuditStatus, "approved")));
         vo.setPublishTime(news.getPublishTime());
         vo.setCreateTime(news.getCreateTime());
         vo.setUpdateTime(news.getUpdateTime());
@@ -466,13 +519,17 @@ public class NewsService {
             List<Tag> tags = tagMapper.selectBatchIds(tagIds);
             vo.setTags(tags);
         }
+        vo.setAttachments(attachmentService.listByNews(news.getId()));
         return vo;
     }
 
     private List<NewsBriefVO> buildRelatedNews(News current) {
         LambdaQueryWrapper<News> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(News::getStatus, "published")
-                .ne(News::getId, current.getId());
+                .ne(News::getId, current.getId())
+                .isNotNull(News::getCoverImage)
+                .ne(News::getCoverImage, "")
+                .notLike(News::getCoverImage, "/images/demo/category-%");
         if (current.getCategoryId() != null && current.getEventId() != null) {
             wrapper.and(w -> w.eq(News::getCategoryId, current.getCategoryId())
                     .or().eq(News::getEventId, current.getEventId()));
@@ -481,8 +538,12 @@ public class NewsService {
         } else if (current.getEventId() != null) {
             wrapper.eq(News::getEventId, current.getEventId());
         }
-        wrapper.orderByDesc(News::getPublishTime).orderByDesc(News::getId).last("LIMIT 4");
-        return newsMapper.selectList(wrapper).stream().map(this::toBrief).toList();
+        wrapper.orderByDesc(News::getPublishTime).orderByDesc(News::getId).last("LIMIT 16");
+        java.util.Set<String> usedCovers = new java.util.HashSet<>();
+        return newsMapper.selectList(wrapper).stream()
+                .filter(item -> usedCovers.add(item.getCoverImage()))
+                .limit(4)
+                .map(this::toBrief).toList();
     }
 
     public NewsBriefVO toBrief(News news) {
@@ -493,6 +554,13 @@ public class NewsService {
         brief.setSourceUrl(news.getSourceUrl());
         brief.setCoverImage(news.getCoverImage());
         brief.setPublishTime(news.getPublishTime());
+        brief.setViewCount(news.getViewCount() == null ? 0 : news.getViewCount());
+        brief.setLikeCount(userLikeMapper.selectCount(
+                new LambdaQueryWrapper<UserLike>()
+                        .eq(UserLike::getTargetType, "NEWS").eq(UserLike::getTargetId, news.getId())));
+        brief.setCommentCount(newsCommentMapper.selectCount(
+                new LambdaQueryWrapper<NewsComment>()
+                        .eq(NewsComment::getNewsId, news.getId()).eq(NewsComment::getAuditStatus, "approved")));
         if (news.getSourceId() != null) {
             NewsSource source = newsSourceMapper.selectById(news.getSourceId());
             if (source != null) {

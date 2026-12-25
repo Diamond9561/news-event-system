@@ -22,6 +22,7 @@ public class FavoriteService {
 
     private final UserFavoriteEventMapper userFavoriteEventMapper;
     private final EventMapper eventMapper;
+    private final PointsService pointsService;
 
     @Transactional(rollbackFor = Exception.class)
     public void add(Long userId, Long eventId) {
@@ -47,6 +48,7 @@ public class FavoriteService {
         favorite.setUserId(userId);
         favorite.setEventId(eventId);
         userFavoriteEventMapper.insert(favorite);
+        pointsService.awardOnce(userId, 2, "FAVORITE", "收藏事件", "EVENT", eventId);
     }
 
     @Transactional(rollbackFor = Exception.class)

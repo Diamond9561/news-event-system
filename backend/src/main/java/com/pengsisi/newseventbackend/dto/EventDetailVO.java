@@ -1,6 +1,7 @@
 package com.pengsisi.newseventbackend.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.pengsisi.newseventbackend.entity.EventParticipant;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -38,4 +39,6 @@ public class EventDetailVO {
     private List<SourceStatVO> sourceStats;
     private List<EventBriefVO> relatedEvents;
     private List<NewsVO> newsList;
+    private List<EventTimelineVO> timeline;
+    private List<EventParticipant> participants;
 }
