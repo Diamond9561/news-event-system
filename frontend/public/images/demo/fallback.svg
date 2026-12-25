@@ -8,5 +8,5 @@
   <rect width="1200" height="675" fill="url(#bg)"/>
   <rect x="40" y="40" width="1120" height="595" rx="24" fill="none" stroke="#8faecb" stroke-width="4" stroke-dasharray="16 12"/>
   <text x="600" y="320" text-anchor="middle" font-size="48" fill="#1f4e79" font-family="Microsoft YaHei, PingFang SC, sans-serif">示意图加载失败</text>
-  <text x="600" y="385" text-anchor="middle" font-size="26" fill="#7f95ab" font-family="Microsoft YaHei, PingFang SC, sans-serif">AI 生成示意图占位</text>
+  <text x="600" y="385" text-anchor="middle" font-size="26" fill="#7f95ab" font-family="Microsoft YaHei, PingFang SC, sans-serif">资料图片占位</text>
 </svg>

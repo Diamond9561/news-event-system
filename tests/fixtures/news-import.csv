@@ -1,6 +1,6 @@
 标题,摘要,详细介绍,要点摘录,分类,信源,原文链接,发布时间,地区,所属事件,封面图,正文配图,图注,图片署名,标签
-AUTO_TEST_IMPORT_VALID,导入测试摘要,第一段||第二段,要点一|要点二,时政,中国政府网,https://auto-test.local/import-valid,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,AI 生成示意图,时政|中国
-AUTO_TEST_IMPORT_DB_DUP,数据库重复,第一段||第二段,要点一,时政,中国政府网,https://www.reuters.com/#demo-news-2,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,AI 生成示意图,时政|中国
-AUTO_TEST_IMPORT_FILE_DUP,文件内重复,第一段||第二段,要点一,时政,中国政府网,https://auto-test.local/import-valid,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,AI 生成示意图,时政|中国
-AUTO_TEST_IMPORT_MISSING,,第一段||第二段,要点一,时政,中国政府网,https://auto-test.local/import-missing,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,AI 生成示意图,时政
-AUTO_TEST_IMPORT_BAD_CAT,错误分类,第一段||第二段,要点一,不存在的分类,中国政府网,https://auto-test.local/import-badcat,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,AI 生成示意图,时政
+AUTO_TEST_IMPORT_VALID,导入测试摘要,第一段||第二段,要点一|要点二,时政,中国政府网,https://auto-test.local/import-valid,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,资料图片,时政|中国
+AUTO_TEST_IMPORT_DB_DUP,数据库重复,第一段||第二段,要点一,时政,中国政府网,https://www.reuters.com/#demo-news-2,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,资料图片,时政|中国
+AUTO_TEST_IMPORT_FILE_DUP,文件内重复,第一段||第二段,要点一,时政,中国政府网,https://auto-test.local/import-valid,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,资料图片,时政|中国
+AUTO_TEST_IMPORT_MISSING,,第一段||第二段,要点一,时政,中国政府网,https://auto-test.local/import-missing,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,资料图片,时政
+AUTO_TEST_IMPORT_BAD_CAT,错误分类,第一段||第二段,要点一,不存在的分类,中国政府网,https://auto-test.local/import-badcat,,中国,中国元首外交与全球治理,/images/demo/category-politics.webp,/images/demo/category-politics.webp,新闻配图（示意图）,资料图片,时政
