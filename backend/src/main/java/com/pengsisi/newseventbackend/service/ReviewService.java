@@ -147,6 +147,7 @@ public class ReviewService {
         List<ReviewRecord> records = reviewRecordMapper.selectList(
                 new LambdaQueryWrapper<ReviewRecord>()
                         .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .in(ReviewRecord::getAction, List.of("approve", "reject", "offline"))
                         .orderByDesc(ReviewRecord::getCreateTime)
                         .orderByDesc(ReviewRecord::getId)
         );
@@ -264,6 +265,7 @@ public class ReviewService {
         List<ReviewRecord> records = reviewRecordMapper.selectList(
                 new LambdaQueryWrapper<ReviewRecord>()
                         .eq(ReviewRecord::getReviewerId, reviewerId)
+                        .in(ReviewRecord::getAction, List.of("approve", "reject", "offline"))
                         .orderByDesc(ReviewRecord::getCreateTime)
                         .orderByDesc(ReviewRecord::getId)
         );
@@ -346,7 +348,8 @@ public class ReviewService {
         long safePageNum = pageNum < 1 ? 1 : pageNum;
         long safePageSize = pageSize < 1 ? 10 : Math.min(pageSize, 100);
         LambdaQueryWrapper<ReviewRecord> wrapper = new LambdaQueryWrapper<ReviewRecord>()
-                .eq(ReviewRecord::getReviewerId, reviewerId);
+                .eq(ReviewRecord::getReviewerId, reviewerId)
+                .in(ReviewRecord::getAction, List.of("approve", "reject", "offline"));
         if (StringUtils.hasText(action)) {
             wrapper.eq(ReviewRecord::getAction, action.trim());
         }

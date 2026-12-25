@@ -9,13 +9,13 @@
       <el-menu :default-active="activeMenu" class="sidebar-menu" :collapse="collapsed" background-color="transparent" text-color="rgba(255,255,255,.78)" active-text-color="#ffffff" router>
         <template v-for="(item, dirIndex) in menuTree" :key="item.id || item.menuCode">
           <el-sub-menu v-if="item.children?.length" :index="`dir-${item.id || item.menuCode}`">
-            <template #title><AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><span>{{ item.menuName }}</span></template>
+            <template #title><AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><span class="menu-label">{{ item.menuName }}</span></template>
             <el-menu-item v-for="(child, childIndex) in visibleChildren(item)" :key="child.id || child.menuCode" :index="child.menuPath">
-              <AdminMenuIcon :name="child.menuIcon || fallbackIcon(child.menuName)" :index="dirIndex * 3 + childIndex" /><span>{{ child.menuName }}</span>
+              <AdminMenuIcon :name="child.menuIcon || fallbackIcon(child.menuName)" :index="dirIndex * 3 + childIndex" /><span class="menu-label">{{ child.menuName }}</span>
             </el-menu-item>
           </el-sub-menu>
           <el-menu-item v-else-if="item.menuPath" :index="item.menuPath">
-            <AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><template #title>{{ item.menuName }}</template>
+            <AdminMenuIcon :name="item.menuIcon || fallbackIcon(item.menuName)" :index="dirIndex" /><template #title><span class="menu-label">{{ item.menuName }}</span></template>
           </el-menu-item>
         </template>
       </el-menu>
@@ -140,12 +140,17 @@ onMounted(async () => {
 .sidebar-brand strong { display: block; font-size: 14px; }
 .sidebar-brand small { display: block; margin-top: 3px; color: rgba(255,255,255,.52); font-size: 9px; letter-spacing: 1px; }
 .sidebar-menu { flex: 1; border-right: none; overflow-y: auto; overflow-x: hidden; padding-top: 6px; }
-.sidebar-menu :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { height: 44px; line-height: 44px; font-size: 12px; display: flex; align-items: center; }
-.sidebar-menu :deep(.el-menu-item .el-menu-tooltip__trigger), .sidebar-menu :deep(.el-sub-menu__title .el-menu-tooltip__trigger) { display: flex; align-items: center; width: 100%; }
-.sidebar-menu :deep(.el-menu-item > span), .sidebar-menu :deep(.el-sub-menu__title > span) { display: inline-flex; align-items: center; gap: 9px; }
+.sidebar-menu :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { height: 46px; line-height: 46px; font-size: 12px; display: flex; align-items: center; gap: 12px; padding-right: 18px !important; }
+.sidebar-menu > :deep(.el-menu-item), .sidebar-menu :deep(.el-sub-menu__title) { padding-left: 18px !important; }
+.sidebar-menu :deep(.el-sub-menu .el-menu-item) { min-width: 0; padding-left: 42px !important; }
+.sidebar-menu :deep(.el-menu-item .el-menu-tooltip__trigger), .sidebar-menu :deep(.el-sub-menu__title .el-menu-tooltip__trigger) { display: flex; align-items: center; gap: 12px; width: 100%; }
+.sidebar-menu :deep(.menu-label) { display: inline-flex; align-items: center; min-width: 0; line-height: 1.25; letter-spacing: .2px; }
+.sidebar-menu :deep(.el-sub-menu__icon-arrow) { right: 16px; }
 .sidebar-menu :deep(.el-menu-item:hover), .sidebar-menu :deep(.el-sub-menu__title:hover) { background: rgba(96,165,250,.11) !important; color: #fff !important; }
 .sidebar-menu :deep(.el-menu-item.is-active) { margin: 2px 8px; border-radius: 7px; background: linear-gradient(90deg,#2563eb,#7c3aed) !important; font-weight: 700; }
-.sidebar-menu :deep(.el-sub-menu .el-menu) { background: rgba(0,0,0,.12) !important; }
+.sidebar-menu :deep(.el-sub-menu .el-menu) { background: rgba(0,0,0,.12) !important; padding: 2px 0 5px; }
+.sidebar.collapsed .sidebar-menu :deep(.el-menu-item), .sidebar.collapsed .sidebar-menu :deep(.el-sub-menu__title) { justify-content: center; padding-left: 0 !important; padding-right: 0 !important; gap: 0; }
+.sidebar.collapsed .sidebar-menu :deep(.menu-label) { display: none; }
 .menu-mark { display: none; }
 .sidebar-footer { padding: 11px; border-top: 1px solid rgba(255,255,255,.1); }
 .front-btn { width: 100%; height: 36px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }

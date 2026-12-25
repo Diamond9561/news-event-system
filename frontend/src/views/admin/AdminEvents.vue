@@ -47,7 +47,7 @@
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="eventName" label="事件名称" min-width="220" show-overflow-tooltip />
+        <el-table-column label="事件名称" min-width="240"><template #default="{ row }"><ExpandableText :text="row.eventName" :lines="2" /></template></el-table-column>
         <el-table-column prop="eventType" label="类型" width="110" />
         <el-table-column prop="region" label="地区" width="100" />
         <el-table-column label="关注级别" width="110">
@@ -87,7 +87,7 @@
     <el-dialog
       v-model="dialogVisible"
       :title="editingId ? '编辑事件' : '新增事件'"
-      width="620px"
+      width="760px"
       destroy-on-close
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
@@ -112,7 +112,7 @@
           <el-input
             v-model="form.description"
             type="textarea"
-            :rows="3"
+            :rows="8"
             placeholder="说明事件背景、影响范围和关注重点"
           />
         </el-form-item>
@@ -121,7 +121,7 @@
           <el-input
             v-model="form.latestProgress"
             type="textarea"
-            :rows="2"
+            :rows="5"
             placeholder="概述事件最新进展"
           />
         </el-form-item>
@@ -214,6 +214,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEventList, createEvent, updateEvent, deleteEvent } from '@/api/event'
 import { DEMO_IMAGES, imageFallback } from '@/utils/demoImages'
 import { EVENT_STATUS_OPTIONS, eventStatusMeta } from '@/utils/eventStatus'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const demoImages = DEMO_IMAGES
 const loading = ref(false)

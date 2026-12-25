@@ -14,7 +14,7 @@
           </div>
           <div class="panel">
             <div class="panel-head"><div><h3>菜单表维护</h3><small>sys_menu · 支持目录、菜单、按钮</small></div><el-button type="primary" plain size="small" @click="openMenu()">新增菜单</el-button></div>
-            <el-table :data="flatMenus" border stripe max-height="470"><el-table-column prop="id" label="ID" width="55" /><el-table-column prop="menuName" label="名称" width="110" /><el-table-column prop="menuCode" label="编码" min-width="125" /><el-table-column prop="menuType" label="类型" width="70" /><el-table-column prop="menuPath" label="路由" min-width="130" show-overflow-tooltip /><el-table-column label="操作" width="110"><template #default="{row}"><el-button link type="primary" size="small" @click="openMenu(row)">编辑</el-button><el-button link type="danger" size="small" @click="removeMenu(row.id)">删除</el-button></template></el-table-column></el-table>
+            <el-table :data="flatMenus" border stripe max-height="470"><el-table-column prop="id" label="ID" width="55" /><el-table-column prop="menuName" label="名称" width="110" /><el-table-column prop="menuCode" label="编码" min-width="125" /><el-table-column prop="menuType" label="类型" width="70" /><el-table-column label="路由" min-width="150"><template #default="{row}"><ExpandableText :text="row.menuPath || '—'" :lines="2" :threshold="18" /></template></el-table-column><el-table-column label="操作" width="110"><template #default="{row}"><el-button link type="primary" size="small" @click="openMenu(row)">编辑</el-button><el-button link type="danger" size="small" @click="removeMenu(row.id)">删除</el-button></template></el-table-column></el-table>
           </div>
         </div>
       </el-tab-pane>
@@ -29,8 +29,8 @@
             <el-table-column prop="permissionName" label="权限名称" width="150" />
             <el-table-column prop="permissionCode" label="权限编码" width="180" />
             <el-table-column prop="httpMethod" label="方法" width="100" />
-            <el-table-column prop="apiPattern" label="接口模式" min-width="220" show-overflow-tooltip />
-            <el-table-column prop="description" label="说明" min-width="220" show-overflow-tooltip />
+            <el-table-column label="接口模式" min-width="240"><template #default="{row}"><ExpandableText :text="row.apiPattern" :lines="2" /></template></el-table-column>
+            <el-table-column label="说明" min-width="240"><template #default="{row}"><ExpandableText :text="row.description" :lines="2" /></template></el-table-column>
             <el-table-column label="操作" width="105" fixed="right"><template #default="{row}"><el-button link type="primary" size="small" @click="openPermission(row)">编辑</el-button><el-button link type="danger" size="small" @click="removePermission(row.id)">删除</el-button></template></el-table-column>
           </el-table>
         </div>
@@ -52,6 +52,7 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import ExpandableText from '@/components/ExpandableText.vue'
 import { getRoles } from '@/api/users'
 import {
   assignRoleMenus, assignRolePermissions, deleteMenu, deletePermission, getFullMenus, getFlatMenus,

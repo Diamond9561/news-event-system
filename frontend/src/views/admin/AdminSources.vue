@@ -39,11 +39,11 @@
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="sourceName" label="信源名称" min-width="180" show-overflow-tooltip />
+        <el-table-column label="信源名称" min-width="200"><template #default="{ row }"><ExpandableText :text="row.sourceName" :lines="2" /></template></el-table-column>
         <el-table-column label="类型" width="110">
           <template #default="{ row }">{{ sourceTypeText(row.sourceType) }}</template>
         </el-table-column>
-        <el-table-column label="主页" min-width="220" show-overflow-tooltip>
+        <el-table-column label="主页" min-width="240">
           <template #default="{ row }">
             <el-link
               v-if="row.homepage"
@@ -144,6 +144,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSourceList, createSource, updateSource, deleteSource } from '@/api/source'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const loading = ref(false)
 const saving = ref(false)

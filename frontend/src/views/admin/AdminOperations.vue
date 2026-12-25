@@ -14,8 +14,8 @@
           <span class="hint">当前 {{ comments.length }} 条，通过后立即在前台新闻详情页展示。</span>
           <el-button size="small" @click="loadComments">刷新</el-button>
         </div>
-        <el-table :data="comments" border stripe>
-          <el-table-column prop="id" label="ID" width="62" /><el-table-column prop="userName" label="用户" width="90" /><el-table-column prop="newsTitle" label="所属新闻" min-width="210" show-overflow-tooltip /><el-table-column prop="content" label="评论内容" min-width="300" show-overflow-tooltip />
+        <el-table :data="comments" border stripe :row-class-name="commentRowClass" @row-click="toggleExpandedComment">
+          <el-table-column prop="id" label="ID" width="62" /><el-table-column prop="userName" label="用户" width="90" /><el-table-column label="所属新闻" min-width="230"><template #default="{row}"><button type="button" class="ops-news-link" @click.stop="jumpToNews(row)">{{ row.newsTitle }}</button></template></el-table-column><el-table-column label="评论内容" min-width="330"><template #default="{row}"><div class="comment-expand-cell" :class="{ expanded: isCommentExpanded(row) }" @click.stop="toggleExpandedComment(row)"><span :class="{ clamped: !isCommentExpanded(row) }">{{ row.content }}</span><button v-if="String(row.content || '').length > 42" type="button">{{ isCommentExpanded(row) ? '收起 ▴' : '展开全文 ▾' }}</button></div></template></el-table-column>
           <el-table-column label="状态" width="88"><template #default="{row}"><el-tag size="small" :type="statusTag(row.auditStatus)">{{ statusText(row.auditStatus) }}</el-tag></template></el-table-column>
           <el-table-column label="时间" width="145"><template #default="{row}">{{ fmt(row.createTime) }}</template></el-table-column>
           <el-table-column label="操作" width="210" fixed="right"><template #default="{row}"><el-button size="small" link type="primary" @click="openCommentDetail(row)">查看</el-button><el-button size="small" link type="success" :disabled="row.auditStatus==='approved'" @click="applyCommentAudit(row,'approved')">通过</el-button><el-button size="small" link type="danger" :disabled="row.auditStatus==='rejected'" @click="applyCommentAudit(row,'rejected')">驳回</el-button></template></el-table-column>
@@ -26,7 +26,7 @@
         <div class="tab-toolbar"><span class="hint">共 {{ reports.length }} 条举报，点击“查看并处理”可核对被举报内容全文后再决定处理方式。</span><el-button size="small" @click="loadReports">刷新</el-button></div>
         <el-table :data="reports" border stripe>
           <el-table-column prop="id" label="ID" width="62" /><el-table-column label="对象" width="90"><template #default="{row}"><el-tag size="small" effect="plain">{{ reportTargetText(row.targetType) }}</el-tag></template></el-table-column>
-          <el-table-column prop="targetTitle" label="被举报内容" min-width="210" show-overflow-tooltip /><el-table-column prop="reporterName" label="举报人" width="95" /><el-table-column label="举报类型" width="105"><template #default="{row}">{{ reportReasonText(row.reasonType) }}</template></el-table-column>
+          <el-table-column label="被举报内容" min-width="240"><template #default="{row}"><ExpandableText :text="row.targetTitle" :lines="2" /></template></el-table-column><el-table-column prop="reporterName" label="举报人" width="95" /><el-table-column label="举报类型" width="105"><template #default="{row}">{{ reportReasonText(row.reasonType) }}</template></el-table-column>
           <el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="reportTag(row.status)">{{ reportStatus(row.status) }}</el-tag></template></el-table-column>
           <el-table-column label="操作" width="125" fixed="right"><template #default="{row}"><el-button size="small" type="primary" plain @click="openReport(row)">查看并处理</el-button></template></el-table-column>
         </el-table>
@@ -44,7 +44,7 @@
 
       <el-tab-pane v-if="canAdmin" label="首页轮播" name="banners">
         <div class="tab-toolbar"><el-button type="primary" size="small" @click="openBanner()">新增轮播</el-button><span class="hint">当前上线 {{ banners.filter(item => item.status === 1).length }} 条，与首页轮播实际配置一致。</span></div>
-        <el-table :data="banners" border stripe><el-table-column prop="id" label="ID" width="62" /><el-table-column label="图片" width="110"><template #default="{row}"><img :src="row.imageUrl" class="banner-thumb" /></template></el-table-column><el-table-column prop="title" label="标题" min-width="230" show-overflow-tooltip /><el-table-column prop="sourceName" label="来源" width="130" /><el-table-column prop="sortOrder" label="排序" width="65" /><el-table-column label="状态" width="80"><template #default="{row}"><el-tag size="small" :type="row.status===1?'success':'info'">{{ row.status===1?'上线':'下线' }}</el-tag></template></el-table-column><el-table-column label="操作" width="200" fixed="right"><template #default="{row}"><el-button link type="primary" size="small" @click="openBannerPreview(row)">查看</el-button><el-button link type="primary" size="small" @click="openBanner(row)">编辑</el-button><el-button link type="danger" size="small" @click="removeBanner(row.id)">删除</el-button></template></el-table-column></el-table>
+        <el-table :data="banners" border stripe><el-table-column prop="id" label="ID" width="62" /><el-table-column label="图片" width="110"><template #default="{row}"><img :src="row.imageUrl" class="banner-thumb" /></template></el-table-column><el-table-column label="标题" min-width="250"><template #default="{row}"><ExpandableText :text="row.title" :lines="2" /></template></el-table-column><el-table-column prop="sourceName" label="来源" width="130" /><el-table-column prop="sortOrder" label="排序" width="65" /><el-table-column label="状态" width="80"><template #default="{row}"><el-tag size="small" :type="row.status===1?'success':'info'">{{ row.status===1?'上线':'下线' }}</el-tag></template></el-table-column><el-table-column label="操作" width="200" fixed="right"><template #default="{row}"><el-button link type="primary" size="small" @click="openBannerPreview(row)">查看</el-button><el-button link type="primary" size="small" @click="openBanner(row)">编辑</el-button><el-button link type="danger" size="small" @click="removeBanner(row.id)">删除</el-button></template></el-table-column></el-table>
       </el-tab-pane>
 
       <el-tab-pane label="敏感词" name="sensitive">
@@ -59,7 +59,7 @@
 
       <el-tab-pane v-if="canAdmin" label="用户反馈" name="feedback">
         <div class="tab-toolbar"><span class="hint">共 {{ feedbackList.length }} 条反馈，可查看全文、联系方式并回复；回复后用户会收到站内通知。</span><el-button size="small" @click="loadFeedback">刷新</el-button></div>
-        <el-table :data="feedbackList" border stripe><el-table-column prop="id" label="ID" width="62" /><el-table-column prop="userName" label="反馈人" width="95" /><el-table-column label="类型" width="95"><template #default="{row}">{{ feedbackTypeText(row.feedbackType) }}</template></el-table-column><el-table-column prop="title" label="标题" min-width="200" /><el-table-column prop="content" label="内容" min-width="250" show-overflow-tooltip /><el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="feedbackTag(row.status)">{{ feedbackStatus(row.status) }}</el-tag></template></el-table-column><el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button size="small" type="primary" plain @click="openReply(row)">查看/回复</el-button></template></el-table-column></el-table>
+        <el-table :data="feedbackList" border stripe><el-table-column prop="id" label="ID" width="62" /><el-table-column prop="userName" label="反馈人" width="95" /><el-table-column label="类型" width="95"><template #default="{row}">{{ feedbackTypeText(row.feedbackType) }}</template></el-table-column><el-table-column prop="title" label="标题" min-width="200" /><el-table-column label="内容" min-width="280"><template #default="{row}"><ExpandableText :text="row.content" :lines="2" /></template></el-table-column><el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="feedbackTag(row.status)">{{ feedbackStatus(row.status) }}</el-tag></template></el-table-column><el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button size="small" type="primary" plain @click="openReply(row)">查看/回复</el-button></template></el-table-column></el-table>
       </el-tab-pane>
 
       <el-tab-pane v-if="canAdmin" label="数据备份" name="backups">
@@ -113,6 +113,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import ExpandableText from '@/components/ExpandableText.vue'
 import {
   auditComment as auditCommentApi, deleteAnnouncement, deleteBanner, deleteDict, deleteSensitiveWord,
   getDicts, getManageAnnouncements, getManageBanners, getManageComments, getManageDicts,
@@ -128,6 +129,7 @@ const comments = ref([]); const reports = ref([]); const announcements = ref([])
 const words = ref([]); const dicts = ref([]); const feedbackList = ref([]); const backups = ref([]); const typeDicts = ref([])
 const backupLoading = ref(false)
 const commentDetailVisible = ref(false); const commentDetail = ref(null)
+const expandedCommentIds = ref(new Set())
 const reportVisible = ref(false); const reportTarget = ref(null); const reportForm = reactive({ action:'DELETE_CONTENT', handleResult:'' })
 const announcementPreviewVisible = ref(false); const announcementPreview = ref(null)
 const announcementVisible = ref(false); const announcementForm = reactive({ id:null, title:'', content:'', announcementType:'NOTICE', priority:'normal', status:2, publishTime:'' })
@@ -178,6 +180,16 @@ async function loadActive() {
 }
 
 function openCommentDetail(row) { commentDetail.value = row; commentDetailVisible.value = true }
+function isCommentExpanded(row) { return expandedCommentIds.value.has(Number(row.id)) }
+function toggleExpandedComment(row) {
+  const next = new Set(expandedCommentIds.value)
+  const id = Number(row.id)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedCommentIds.value = next
+}
+function commentRowClass({ row }) { return isCommentExpanded(row) ? 'comment-expanded-row' : '' }
+function jumpToNews(row) { if (!row?.newsId) return; router.push({ path: `/news/${row.newsId}`, query: { commentId: row.id } }) }
 function jumpToComment() { if (!commentDetail.value) return; commentDetailVisible.value = false; router.push({ path:`/news/${commentDetail.value.newsId}`, query:{ commentId:commentDetail.value.id } }) }
 async function applyCommentAudit(row, status) { try { await auditCommentApi(row.id, status); ElMessage.success('评论状态已更新，前台展示同步生效'); await loadComments() } catch (e) { ElMessage.error(e.response?.data?.message || '操作失败') } }
 
@@ -241,5 +253,13 @@ onMounted(async () => { try { const res = await getDicts('announcement_type'); t
 .announcement-body p { margin: 0 0 11px; color: #334155; font-size: 13px; line-height: 1.9; text-indent: 2em; }
 .banner-preview img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 8px; } .banner-preview h3 { margin: 12px 0 5px; color: #172b45; } .banner-preview p { margin: 0 0 11px; color: #64748b; font-size: 12px; line-height: 1.65; }
 .path-text { word-break: break-all; font-family: Consolas, monospace; }
+.ops-news-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; line-height: 1.55; text-align: left; cursor: pointer; }
+.ops-news-link:hover { color: #1e40af; text-decoration: underline; }
+.comment-expand-cell { cursor: pointer; }
+.comment-expand-cell span { display: block; white-space: pre-wrap; word-break: break-word; }
+.comment-expand-cell span.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.comment-expand-cell button { margin-top: 4px; padding: 0; border: 0; background: transparent; color: #2563eb; font-size: 11px; font-weight: 600; cursor: pointer; }
+.comment-expand-cell.expanded { padding: 7px 9px; border-radius: 7px; background: #eff6ff; }
+.ops-tabs :deep(.comment-expanded-row td.el-table__cell) { background: #f8fbff; }
 @media (max-width: 760px) { .page-intro { flex-direction: column; align-items: flex-start; } .detail-meta-grid { grid-template-columns: 1fr; } }
 </style>

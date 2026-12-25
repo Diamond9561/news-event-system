@@ -57,7 +57,7 @@
 
       <el-table v-loading="listLoading" :data="rejectedList" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="title" label="标题" min-width="260" show-overflow-tooltip />
+        <el-table-column label="标题" min-width="280"><template #default="{ row }"><ExpandableText :text="row.title" :lines="2" /></template></el-table-column>
         <el-table-column prop="categoryName" label="分类" width="90" />
         <el-table-column prop="sourceName" label="信源" width="120" />
         <el-table-column label="最近修改" width="160">
@@ -87,6 +87,7 @@ import { getNewsPage } from '@/api/news'
 import { getEditorStats } from '@/api/editor'
 import { useUserStore } from '@/stores/user'
 import NewsImportDialog from '@/components/NewsImportDialog.vue'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const router = useRouter()
 const userStore = useUserStore()

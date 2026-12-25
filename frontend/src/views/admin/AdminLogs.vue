@@ -51,10 +51,10 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="对象" min-width="240" show-overflow-tooltip>
-          <template #default="{ row }">{{ objectText(row) }}</template>
+        <el-table-column label="对象" min-width="260">
+          <template #default="{ row }"><ExpandableText :text="objectText(row)" :lines="2" /></template>
         </el-table-column>
-        <el-table-column prop="detail" label="详情" min-width="220" show-overflow-tooltip />
+        <el-table-column label="详情" min-width="250"><template #default="{ row }"><ExpandableText :text="row.detail" :lines="2" /></template></el-table-column>
         <template #empty>
           <el-empty :description="loading ? '正在加载...' : '暂无操作日志'" />
         </template>
@@ -79,6 +79,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { getLogs } from '@/api/logs'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const loading = ref(false)
 const errorMessage = ref('')

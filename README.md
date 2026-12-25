@@ -5,6 +5,7 @@
 > 说明：仓库中的 `国际新闻事件管理系统-项目完成情况汇总.docx` 是阶段性汇总记录，不是当前完整功能说明。当前功能、数据规模、升级方式和测试结果以本 README、SQL 脚本和测试集为准。
 >
 > **v1.4 当前版本**：导航全宽、首页与详情页丰富化、数据库扩展到 40 张表、23 张新表配套功能、82 条已发布新闻封面去重、5 项 AI 功能与本地降级、后台 AI 调用统计。升级步骤见 [v1.4 部署升级步骤](#v14-部署升级步骤)，AI 配置与演示见 [AI 功能](#ai-功能)。
+> **v1.4 补充完善**：账号安全概览与弹框改密、数据库驱动后台图标菜单、完整审核链与左右原文对照、事件多状态、完整公告、真实导入报告、通知详情、运营八标签页详情操作、可拖动 AI 悬浮按钮。补充验证脚本为 `sql/upgrade-v14-enhance.sql`。
 
 ## 项目定位
 
@@ -626,7 +627,7 @@ USER 个人中心未在本次 4 个角色重点验收中重拍，仍保留 [v13-
 | # | 表名 | 用途 | 主要字段 | 主要关系 |
 |---:|---|---|---|---|
 | 1 | `sys_role` | 五类角色定义 | `id`、`role_code`、`role_name` | 被 `sys_user`、`sys_role_menu`、`sys_role_permission` 引用 |
-| 2 | `sys_user` | 用户账号与个人资料 | `username`、`password`、`real_name`、`role_id`、`status` | 关联角色、新闻、评论、互动、积分、AI 会话等 |
+| 2 | `sys_user` | 用户账号与个人资料、账号安全 | `username`、`password`、`real_name`、`password_update_time`、`password_strength`、`role_id`、`status` | 关联角色、新闻、评论、互动、积分、AI 会话等 |
 | 3 | `news_source` | 新闻信源 | `source_name`、`source_type`、`trust_level` | 被 `news.source_id` 引用 |
 | 4 | `news_category` | 10 个新闻分类 | `category_code`、`category_name`、`sort_order` | 被 `news.category_id` 引用 |
 | 5 | `event` | 新闻事件与追踪状态 | `event_name`、`region`、`focus_level`、`cover_image` | 关联新闻、时间线、关联主体、用户收藏 |
@@ -723,6 +724,8 @@ erDiagram
     string username
     long role_id
     int status
+    datetime password_update_time
+    string password_strength
   }
   NEWS_SOURCE {
     bigint id PK
@@ -1040,6 +1043,18 @@ AI_MODEL=qwen-plus
 
 ## v1.4 部署升级步骤
 
+### v1.4 补充完善内容
+
+- **账号安全**：`sys_user` 新增 `password_update_time`、`password_strength`；个人中心先展示安全分、等级依据、上次改密/登录 IP/账号状态，再列出三项设置；点“修改”才打开密码弹框，实时提示弱/中/强、两次输入一致性；后端校验旧密码，成功后更新时间并发送 `PASSWORD_CHANGED` 通知。
+- **后台菜单图标**：`sys_menu.menu_icon` 存储 `EditPen`、`Document`、`Collection`、`CircleCheck`、`Bell`、`User`、`DataLine`、`Setting` 等语义名；四个后台角色统一渲染 SVG 图标和主题色圆角框。USER 按权限矩阵无后台入口。
+- **审核记录与对照**：`review_record` 补充 `submit/resubmit/reviewing/approve/reject/offline` 动作，514 条演示记录覆盖一次通过、1/2/3 次驳回后通过、长期待审、最终驳回和发布后下线；123 条驳回意见逐条不同。新闻管理、审核工作台和个人中心统一使用彩色时间线。审核抽屉改为左右稿件/原文对照、四项核对清单、历史记录和底部固定审核操作区。
+- **图片署名**：`news.image_credit` 按信源映射为新华社发、人民网供图、央视新闻截图、经济日报记者摄等；事件封面按内容分配不同署名；全站不再使用旧的统一 AI 配图署名，页脚仅保留“配图为演示配图”的课程声明。
+- **事件状态**：`tracking` 15 个、`phase_completed` 5 个、`ended` 4 个、`paused` 1 个；已结束事件填写结束时间，前台支持按四种状态筛选。
+- **公告与通知**：公告补齐 10 条完整多段正文和已发布/草稿/已下线状态；个人中心、首页和管理员预览共用全文数据。消息通知先打开详情，驳回显示具体原因与“去修改”，通过显示绿色“已通过”、审核人、审核时间和发布时间。
+- **运营与导入**：评论为 10 待审、10 通过、6 驳回；举报 8 条并支持删除内容/警告用户/驳回举报；敏感词 16 条支持启停与维护；反馈 10 条支持详情与回复；三批导入记录使用不同文件名、真实标题、中文状态和具体失败原因。
+- **AI 拖动**：悬浮按钮支持指针/触摸拖动、边缘吸附、位置写入 `localStorage`、双击和面板内按钮恢复右下角；聊天面板根据按钮位置自动避让屏幕边界。
+- **v1.4.5 细节修复**：AI 问答面板标题栏可拖动并记忆位置，移动端全屏不拖动；个人中心意见反馈改为概览、记录列表、提交弹框和详情弹框；四个后台角色菜单统一 12px 图标文字间距；新闻管理可查看完整内容、2-5 个历史版本快照与差异及附件；事件背景/进展均为 4/3 段专属内容；我的稿件四个状态均先预览再操作；导入报告、评论和后台表格长文本改为点击展开或详情弹框。
+
 ### 1. 确认当前数据库连接
 
 本项目本机运行环境为 Docker Compose：MySQL 8.0 容器名为 `news-event-mysql`，数据库为 `news_event`，只暴露在 `news-event-net` 内部网络，不向宿主机开放 3306。后端容器通过 `DB_URL=jdbc:mysql://mysql:3306/news_event...` 连接。可用以下命令确认：
@@ -1066,6 +1081,8 @@ docker cp sql\upgrade-v13-1-data.sql news-event-mysql:/tmp/upgrade-v13-1-data.sq
 docker cp sql\upgrade-v14.sql news-event-mysql:/tmp/upgrade-v14.sql
 docker cp sql\upgrade-v14-data.sql news-event-mysql:/tmp/upgrade-v14-data.sql
 docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
+docker cp sql\upgrade-v14-enhance.sql news-event-mysql:/tmp/upgrade-v14-enhance.sql
+docker cp sql\upgrade-v14-polish.sql news-event-mysql:/tmp/upgrade-v14-polish.sql
 
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1.sql;"
@@ -1073,6 +1090,8 @@ docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot 
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-data.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
+docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-enhance.sql;"
+docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-polish.sql;"
 ```
 
 本机使用 PowerShell 时，可从 `deploy/.env` 读取 `MYSQL_APP_PASSWORD`、`MYSQL_ROOT_PASSWORD`，不要把真实密码写入脚本或提交仓库。全新环境直接执行 `schema.sql` + `seed.sql` 即可得到 v1.4 的 40 张表与演示数据。
@@ -1130,6 +1149,20 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - `ai-03-review-assist.png`
 - `ai-04-event-report.png`
 - `ai-05-chat-assistant.png`
+
+### v1.4 补充完善截图
+
+账号安全（`docs/screenshots/v14-enhance/`）：
+
+- [普通用户账号安全概览](docs/screenshots/v14-enhance/security-user-overview.png)
+- [修改密码弹框](docs/screenshots/v14-enhance/security-password-dialog.png)
+- [登录记录展开](docs/screenshots/v14-enhance/security-login-records.png)
+
+后台菜单图标：`menu-editor.png`、`menu-reviewer.png`、`menu-admin.png`、`menu-analyst.png`。
+
+审核与运营：`editor-review-timeline.png`、`reviewer-my-records.png`、`reviewer-comparison-drawer.png`、`ops-comments.png`、`ops-report-detail.png`、`ops-sensitive.png`、`ops-announcements.png`、`ops-feedback-detail.png`。
+
+其他：`notification-rejected-detail.png`、`notification-approved-detail.png`、`profile-announcement-detail.png`、`profile-import-report.png`、`admin-events-statuses.png`、`front-events-ended-filter.png`、`ai-button-left-bottom.png`、`ai-button-right-top-refreshed.png`、`ai-panel-follows-button.png`。
 
 ## v1.4 验证结果
 

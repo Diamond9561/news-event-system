@@ -1,0 +1,663 @@
+{
+  "aiPanel": {
+    "firstRect": {
+      "left": 940,
+      "top": 162,
+      "width": 430,
+      "height": 760,
+      "saved": null
+    },
+    "bottomLeft": {
+      "left": 10,
+      "top": 230,
+      "width": 430,
+      "height": 760,
+      "saved": "{\"x\":10,\"y\":230}"
+    },
+    "bottomLeftReopen": {
+      "left": 10,
+      "top": 230,
+      "width": 430,
+      "height": 760,
+      "saved": "{\"x\":10,\"y\":230}"
+    },
+    "topRight": {
+      "left": 1000,
+      "top": 10,
+      "width": 430,
+      "height": 760,
+      "saved": "{\"x\":1000,\"y\":10}"
+    },
+    "topRightReopen": {
+      "left": 1000,
+      "top": 10,
+      "width": 430,
+      "height": 760,
+      "saved": "{\"x\":1000,\"y\":10}"
+    },
+    "historyOpen": true,
+    "newChatWorks": true,
+    "clearWorks": true,
+    "mobile": {
+      "left": 0,
+      "top": 0,
+      "width": 390,
+      "height": 844,
+      "saved": "{\"x\":1000,\"y\":10}"
+    }
+  },
+  "feedback": {
+    "before": {
+      "overview": [
+        "累计反馈 4 问题与建议均已留痕",
+        "处理中 / 待处理 3 等待管理员受理",
+        "已回复 1 可查看完整回复"
+      ],
+      "cards": 4,
+      "bareSubmitVisible": false
+    },
+    "afterCount": 5,
+    "newDetail": "反馈详情\n功能建议\n待处理\n2026-12-25 11:15:33\n建议在个人中心反馈列表增加处理进度筛选\n反馈全文\n\n当前反馈记录只能逐条查看。希望后续能按待处理、处理中、已回复筛选，方便快速定位尚未解决的问题。\n\n提交时间\n2026-12-25 11:15:33\n当前状态\n待处理\n联系方式\nuser@example.com\n1\n已提交\n2\n管理员处理\n3\n已回复\n管理员尚未回复，当前处理进度：待处理。\n关闭",
+    "replyDetail": "管理员回复全文\n\n已补充事件研判报告复制与 Markdown 导出功能，请在分析员账号事件详情页体验。\n\n回复时间：2026-12-24 10:30:00"
+  },
+  "menus": {
+    "admin": {
+      "items": [
+        {
+          "text": "审核与运营",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "18px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "系统管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "18px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "系统概览",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "用户管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "信源管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "标签管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "分类管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "操作日志",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "菜单与权限",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "AI 调用统计",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        }
+      ],
+      "minGap": 12,
+      "maxVerticalDiff": 0
+    },
+    "editor": {
+      "items": [
+        {
+          "text": "内容采编",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "18px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "采编工作台",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "新闻管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "事件管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        }
+      ],
+      "minGap": 12,
+      "maxVerticalDiff": 0
+    },
+    "reviewer": {
+      "items": [
+        {
+          "text": "审核与运营",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "18px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "审核工作台",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "运营管理",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        }
+      ],
+      "minGap": 12,
+      "maxVerticalDiff": 0
+    },
+    "analyst": {
+      "items": [
+        {
+          "text": "研判分析",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "18px",
+          "paddingRight": "18px"
+        },
+        {
+          "text": "研判工作台",
+          "gap": 12,
+          "verticalDiff": 0,
+          "paddingLeft": "42px",
+          "paddingRight": "18px"
+        }
+      ],
+      "minGap": 12,
+      "maxVerticalDiff": 0
+    }
+  },
+  "reviewChains": [
+    {
+      "id": 1,
+      "label": "once",
+      "title": "多家船公司绕行好望角，苏伊士运河2024年收入缩水逾六成",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "完成《多家船公司绕行好望角苏伊士运河202…》的采编、数据核对和配图检查，提交审核。",
+          "actor": "提交人：新闻编辑",
+          "time": "2025-05-13 08:15"
+        },
+        {
+          "action": "审核通过",
+          "comment": "稿件结构完整，关键数据有出处，图片与主题匹配，审核通过。",
+          "actor": "审核人：审核编辑",
+          "time": "2025-05-15 09:02"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "label": "one-reject",
+      "title": "安理会要求胡塞武装停袭红海商船，护航与保险只能覆盖部分风险",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《安理会要求胡塞武装停袭红海商船护航与…》初稿，附正文、数据来源和配图说明。",
+          "actor": "提交人：新闻编辑",
+          "time": "2024-06-14 21:15"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "关于《安理会要求胡塞武装停袭红海商船护航与…》的核心事实目前只依赖单一来源，缺少第二信源交叉印证，请补充权威出处。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2024-06-16 04:55"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 1 次意见处理“信源单一”问题，补充核对说明并重新提交《安理会要求胡塞武装停袭红海商船护航与…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2024-06-18 16:19"
+        },
+        {
+          "action": "审核通过",
+          "comment": "已复核第 1 次修改稿，先前“信源单一”问题已修正，标题、正文和配图一致，同意发布。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2024-06-20 09:04"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "label": "two-rejects",
+      "title": "美欧日印补贴建厂，芯片产能向本土与邻近地区集中",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《美欧日印补贴建厂芯片产能向本土与邻近…》初稿，附正文、数据来源和配图说明。",
+          "actor": "提交人：新闻编辑",
+          "time": "2025-06-07 09:15"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "关于《美欧日印补贴建厂芯片产能向本土与邻近…》的核心事实目前只依赖单一来源，缺少第二信源交叉印证，请补充权威出处。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2025-06-08 08:17"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 1 次意见处理“信源单一”问题，补充核对说明并重新提交《美欧日印补贴建厂芯片产能向本土与邻近…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-06-10 03:29"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "《美欧日印补贴建厂芯片产能向本土与邻近…》的封面画面与主题关联不足，图注也无法对应正文场景，请更换为匹配的配图。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2025-06-12 08:17"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 2 次意见处理“配图不符”问题，补充核对说明并重新提交《美欧日印补贴建厂芯片产能向本土与邻近…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-06-13 22:41"
+        },
+        {
+          "action": "审核通过",
+          "comment": "已复核第 2 次修改稿，先前“配图不符”问题已修正，标题、正文和配图一致，同意发布。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2025-06-15 08:52"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "label": "three-rejects",
+      "title": "口袋公园超过4.8万个，完整社区试点补上养老托育设施",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《口袋公园超过4.8万个完整社区试点补…》初稿，附正文、数据来源和配图说明。",
+          "actor": "提交人：新闻编辑",
+          "time": "2025-11-03 22:40"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "《口袋公园超过4.8万个完整社区试点补…》个别措辞容易引起歧义或不当联想，请改为客观中性表述并补充必要限定。",
+          "actor": "审核人：审核编辑",
+          "time": "2025-11-04 23:30"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 1 次意见处理“敏感表述”问题，补充核对说明并重新提交《口袋公园超过4.8万个完整社区试点补…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-11-06 14:08"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "《口袋公园超过4.8万个完整社区试点补…》中的关键数据缺少统计时点和样本范围，正文与标题口径也不一致，请核对原始数据后重提。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2025-11-08 19:30"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 2 次意见处理“数据口径”问题，补充核对说明并重新提交《口袋公园超过4.8万个完整社区试点补…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-11-10 05:32"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "关于《口袋公园超过4.8万个完整社区试点补…》的核心事实目前只依赖单一来源，缺少第二信源交叉印证，请补充权威出处。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2025-11-12 15:30"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 3 次意见处理“信源单一”问题，补充核对说明并重新提交《口袋公园超过4.8万个完整社区试点补…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-11-14 06:08"
+        },
+        {
+          "action": "审核通过",
+          "comment": "已复核第 3 次修改稿，先前“信源单一”问题已修正，标题、正文和配图一致，同意发布。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2025-11-15 10:28"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "label": "pending",
+      "title": "欧洲电网扩建审批与并网排队拖慢新能源接入",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "完成《欧洲电网扩建审批与并网排队拖慢新能源…》初稿和资料核对，提交审核。",
+          "actor": "提交人：新闻编辑",
+          "time": "2026-12-23 10:30"
+        },
+        {
+          "action": "审核中",
+          "comment": "已进入审核队列，需进一步比对原文发布时间与正文所述事实。",
+          "actor": "审核人：审核编辑",
+          "time": "2026-12-23 15:30"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "label": "final-rejected",
+      "title": "红海航线复航取决于安全评估与保险条件",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《红海航线复航取决于安全评估与保险条件》初稿审核。",
+          "actor": "提交人：新闻编辑",
+          "time": "2026-12-20 16:45"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "标题“红海航线复航取决于安全评估与保险条件”概括过于绝对，正文证据不足以支持该结论，请改为准确、审慎的表述。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2026-12-21 16:45"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已针对“标题夸大”修改并重新提交，请复审。",
+          "actor": "重提人：新闻编辑",
+          "time": "2026-12-22 18:45"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "稿件中《红海航线复航取决于安全评估与保险条件》相关事件的发生时间与公开时间线不一致，请核对年月日并同步摘要。",
+          "actor": "审核人：审核编辑",
+          "time": "2026-12-23 03:45"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已针对“时间错误”修改并重新提交，请复审。",
+          "actor": "重提人：新闻编辑",
+          "time": "2026-12-24 08:45"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "《红海航线复航取决于安全评估与保险条件》个别措辞容易引起歧义或不当联想，请改为客观中性表述并补充必要限定。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2026-12-24 22:45"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "label": "offline",
+      "title": "美欧日补贴本土晶圆厂 全球芯片产能布局走向区域化",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《美欧日补贴本土晶圆厂 全球芯片产能布…》审核，附公开信源与配图。",
+          "actor": "提交人：新闻编辑",
+          "time": "2026-12-16 03:25"
+        },
+        {
+          "action": "审核通过",
+          "comment": "稿件信息一致，审核通过。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2026-12-18 07:03"
+        },
+        {
+          "action": "稿件下线",
+          "comment": "复核发现《美欧日补贴本土晶圆厂 全球芯片产能布…》涉及的后续统计数据已更新，先下线并保留历史版本。",
+          "actor": "操作人：审核编辑·李雯",
+          "time": "2026-12-19 19:25"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "label": "three-rejects-b",
+      "title": "中国—东盟自贸区3.0版升级议定书签署，首设供应链互联互通专章",
+      "actions": [
+        {
+          "action": "提交审核",
+          "comment": "提交《中国—东盟自贸区3.0版升级议定书签…》初稿，附正文、数据来源和配图说明。",
+          "actor": "提交人：新闻编辑",
+          "time": "2025-01-04 21:15"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "标题“中国—东盟自贸区3.0版升级议定书签…”概括过于绝对，正文证据不足以支持该结论，请改为准确、审慎的表述。",
+          "actor": "审核人：审核编辑·周宁",
+          "time": "2025-01-05 17:24"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 1 次意见处理“标题夸大”问题，补充核对说明并重新提交《中国—东盟自贸区3.0版升级议定书签…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-01-07 07:12"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "稿件中《中国—东盟自贸区3.0版升级议定书签…》相关事件的发生时间与公开时间线不一致，请核对年月日并同步摘要。",
+          "actor": "审核人：审核编辑·李雯",
+          "time": "2025-01-09 05:24"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 2 次意见处理“时间错误”问题，补充核对说明并重新提交《中国—东盟自贸区3.0版升级议定书签…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-01-10 15:00"
+        },
+        {
+          "action": "审核驳回",
+          "comment": "《中国—东盟自贸区3.0版升级议定书签…》个别措辞容易引起歧义或不当联想，请改为客观中性表述并补充必要限定。",
+          "actor": "审核人：审核编辑",
+          "time": "2025-01-12 17:24"
+        },
+        {
+          "action": "修改重提",
+          "comment": "已按第 3 次意见处理“敏感表述”问题，补充核对说明并重新提交《中国—东盟自贸区3.0版升级议定书签…》。",
+          "actor": "重提人：新闻编辑",
+          "time": "2025-01-14 07:12"
+        },
+        {
+          "action": "审核通过",
+          "comment": "已复核第 3 次修改稿，先前“敏感表述”问题已修正，标题、正文和配图一致，同意发布。",
+          "actor": "审核人：审核编辑",
+          "time": "2025-01-15 08:43"
+        }
+      ]
+    }
+  ],
+  "newsDetail": {
+    "title": "中国空间站年度报告：265项在轨项目覆盖生命科学与微重力",
+    "factCount": 6,
+    "paragraphs": 7,
+    "cover": true,
+    "link": true,
+    "versionCount": 2,
+    "diffCount": 2,
+    "attachmentCount": 1
+  },
+  "events": [
+    {
+      "name": "中国元首外交与全球治理",
+      "backgroundParagraphs": 4,
+      "progressParagraphs": 3,
+      "backgroundLength": 514,
+      "progressLength": 239
+    },
+    {
+      "name": "中国全过程人民民主与法治建设",
+      "backgroundParagraphs": 4,
+      "progressParagraphs": 3,
+      "backgroundLength": 514,
+      "progressLength": 261
+    },
+    {
+      "name": "中国教育科技人才一体化",
+      "backgroundParagraphs": 4,
+      "progressParagraphs": 3,
+      "backgroundLength": 575,
+      "progressLength": 271
+    },
+    {
+      "name": "中国特色大国外交与区域合作",
+      "backgroundParagraphs": 4,
+      "progressParagraphs": 3,
+      "backgroundLength": 476,
+      "progressLength": 227
+    },
+    {
+      "name": "中国经济高质量发展",
+      "backgroundParagraphs": 4,
+      "progressParagraphs": 3,
+      "backgroundLength": 482,
+      "progressLength": 246
+    }
+  ],
+  "eventFront": {
+    "background": 4,
+    "progress": 3
+  },
+  "workPreviews": [
+    {
+      "tab": "草稿",
+      "title": "新质生产力写入政府工作报告后：产业目录与统计口径待明确",
+      "status": [
+        "经济",
+        "草稿"
+      ],
+      "paragraphs": 5,
+      "reject": "",
+      "timeline": 0,
+      "footerButtons": [
+        "关闭",
+        "继续编辑",
+        "提交审核"
+      ]
+    },
+    {
+      "tab": "待审",
+      "title": "欧洲电网扩建审批与并网排队拖慢新能源接入",
+      "status": [
+        "国际",
+        "待审"
+      ],
+      "paragraphs": 7,
+      "reject": "",
+      "timeline": 2,
+      "footerButtons": [
+        "关闭"
+      ]
+    },
+    {
+      "tab": "被驳回",
+      "title": "红海航线复航取决于安全评估与保险条件",
+      "status": [
+        "国际",
+        "被驳回"
+      ],
+      "paragraphs": 11,
+      "reject": "本次驳回原因\n需要修改后重提\n\n《红海航线复航取决于安全评估与保险条件》个别措辞容易引起歧义或不当联想，请改为客观中性表述并补充必要限定。\n\n审核人：审核编辑·周宁 · 2026-12-24 22:45:50",
+      "timeline": 6,
+      "footerButtons": [
+        "关闭",
+        "编辑并重提"
+      ]
+    },
+    {
+      "tab": "已发布",
+      "title": "中国空间站年度报告：265项在轨项目覆盖生命科学与微重力",
+      "status": [
+        "科技",
+        "已发布"
+      ],
+      "paragraphs": 9,
+      "reject": "",
+      "timeline": 2,
+      "footerButtons": [
+        "关闭",
+        "查看前台页面"
+      ]
+    }
+  ],
+  "importReportExpand": {
+    "before": 86,
+    "after": 119,
+    "expanded": true,
+    "button": "收起 ▴",
+    "clamped": false,
+    "visibleTooltip": false
+  },
+  "reviewDetailPending": {
+    "title": "欧洲电网扩建审批与并网排队拖慢新能源接入",
+    "footer": "驳回并填写意见\n通过并发布",
+    "paragraphs": 3,
+    "rejectRequired": true
+  },
+  "reviewDetailPublished": {
+    "title": "欧洲电网扩建审批与并网排队拖慢新能源接入",
+    "footer": "稿件当前已发布，如需撤回请填写下线原因并确认。\n下线该稿件"
+  },
+  "reviewDetailMine": {
+    "title": "加沙36家医院无一完全运转，医疗物资清关中位等待74天",
+    "status": true,
+    "facts": true
+  },
+  "operations": {
+    "before": 86,
+    "after": 123,
+    "expanded": true,
+    "button": "收起 ▴",
+    "clamped": false,
+    "blackTooltip": false,
+    "contentLength": 52,
+    "highlighted": {
+      "url": "/news/82?commentId=1",
+      "highlightedText": "普\n普通用户\n2026-12-22 10:18\n删除\n\n“非洲光带”项目提到户用光伏和社区配套，比单纯公布装机量更能说明项目如何改善当地日常用电。\n\n赞 2\n回复 1\n举报\n研\n研判分析员\n回复 @普通用户\n2026-12-22 10:35"
+    }
+  }
+}

@@ -8,13 +8,14 @@
           <svg v-else-if="item.action === 'resubmit'" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.67 4.22 1.76L13 11h7V4l-3.13 3.13A7.97 7.97 0 0 0 12 4z" fill="currentColor"/></svg>
           <svg v-else-if="item.action === 'approve'" viewBox="0 0 24 24"><path d="M9.2 16.4 4.8 12l-1.4 1.4 5.8 5.8L21 7.4 19.6 6 9.2 16.4z" fill="currentColor"/></svg>
           <svg v-else-if="item.action === 'reject'" viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5z" fill="currentColor"/></svg>
+          <svg v-else-if="item.action === 'reviewing'" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 4v5l3.6 2.1-.8 1.4L11 12.8V7h2zm-8 7H2.8a9.3 9.3 0 0 0 5 6.5L9 19.5A7 7 0 0 1 5 14zm14 0a7 7 0 0 1-4 5.5l1.2 1.6a9.3 9.3 0 0 0 5-6.5H19v-.6z" fill="currentColor"/></svg>
           <svg v-else viewBox="0 0 24 24"><path d="M6 11h12v2H6z" fill="currentColor"/></svg>
         </span>
         <i v-if="index < ordered.length - 1"></i>
       </div>
       <div class="timeline-content">
         <div class="timeline-head">
-          <div><span class="action-label">{{ actionMeta(item.action).label }}</span><strong v-if="showNewsTitle && item.newsTitle">{{ item.newsTitle }}</strong></div>
+          <div><span class="action-label">{{ actionMeta(item.action).label }}</span><button v-if="showNewsTitle && item.newsTitle" type="button" class="timeline-news-title" :class="{ clickable: clickableNews && item.newsId }" @click.stop="clickableNews && $emit('news-click', item)">{{ item.newsTitle }}</button></div>
           <time>{{ formatTime(item.createTime) }}</time>
         </div>
         <p>{{ item.comment || '无补充意见' }}</p>
@@ -30,14 +31,17 @@ import { computed } from 'vue'
 const props = defineProps({
   records: { type: Array, default: () => [] },
   showNewsTitle: { type: Boolean, default: false },
+  clickableNews: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
 })
+const emit = defineEmits(['news-click'])
 
 const actionMap = {
   submit: { label: '提交审核', actorLabel: '提交人', className: 'submit' },
   resubmit: { label: '修改重提', actorLabel: '重提人', className: 'resubmit' },
   approve: { label: '审核通过', actorLabel: '审核人', className: 'approve' },
   reject: { label: '审核驳回', actorLabel: '审核人', className: 'reject' },
+  reviewing: { label: '审核中', actorLabel: '审核人', className: 'reviewing' },
   offline: { label: '稿件下线', actorLabel: '操作人', className: 'offline' },
 }
 
@@ -63,18 +67,22 @@ function formatTime(value) { return value ? String(value).replace('T', ' ').slic
 .resubmit .action-icon { background: linear-gradient(135deg,#ea580c,#fb923c); }
 .approve .action-icon { background: linear-gradient(135deg,#15803d,#4ade80); }
 .reject .action-icon { background: linear-gradient(135deg,#b91c1c,#f87171); }
+.reviewing .action-icon { background: linear-gradient(135deg,#0284c7,#38bdf8); }
 .offline .action-icon { background: linear-gradient(135deg,#475569,#94a3b8); }
 .timeline-content { min-width: 0; padding: 8px 10px 9px; border-radius: 8px; background: #f8fafc; border: 1px solid #e4ebf3; border-left-width: 3px; }
 .submit .timeline-content { border-left-color: #3b82f6; }
 .resubmit .timeline-content { border-left-color: #f97316; }
 .approve .timeline-content { border-left-color: #22c55e; }
 .reject .timeline-content { border-left-color: #ef4444; }
+.reviewing .timeline-content { border-left-color: #0ea5e9; }
 .offline .timeline-content { border-left-color: #94a3b8; }
 .timeline-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
 .timeline-head > div { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
 .action-label { font-size: 12px; font-weight: 800; }
-.submit .action-label { color: #1d4ed8; } .resubmit .action-label { color: #c2410c; } .approve .action-label { color: #15803d; } .reject .action-label { color: #b91c1c; } .offline .action-label { color: #64748b; }
-.timeline-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #334155; font-size: 12px; }
+.submit .action-label { color: #1d4ed8; } .resubmit .action-label { color: #c2410c; } .approve .action-label { color: #15803d; } .reject .action-label { color: #b91c1c; } .reviewing .action-label { color: #0369a1; } .offline .action-label { color: #64748b; }
+.timeline-news-title { max-width: 100%; padding: 0; border: 0; background: transparent; color: #334155; font-size: 12px; font-weight: 700; line-height: 1.5; text-align: left; }
+.timeline-news-title.clickable { color: #1d4ed8; cursor: pointer; }
+.timeline-news-title.clickable:hover { text-decoration: underline; }
 .timeline-head time { flex-shrink: 0; color: #94a3b8; font-size: 10px; white-space: nowrap; }
 .timeline-content p { margin: 5px 0 3px; color: #475569; font-size: 12px; line-height: 1.65; word-break: break-word; }
 .timeline-content small { color: #94a3b8; font-size: 10px; }

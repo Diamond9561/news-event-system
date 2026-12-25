@@ -43,10 +43,12 @@
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+        <el-table-column label="标题" min-width="280">
+          <template #default="{ row }"><button type="button" class="news-title-link" @click="openNewsDetail(row)">{{ row.title }}</button></template>
+        </el-table-column>
         <el-table-column prop="categoryName" label="分类" width="100" />
         <el-table-column prop="sourceName" label="信源" width="120" />
-        <el-table-column prop="eventName" label="关联事件" width="160" show-overflow-tooltip />
+        <el-table-column label="关联事件" width="180"><template #default="{ row }"><ExpandableText :text="row.eventName || '未关联事件'" :lines="1" :threshold="14" /></template></el-table-column>
         <el-table-column prop="region" label="地区" width="90" />
 
         <el-table-column label="状态" width="100">
@@ -328,21 +330,95 @@
       </div>
     </el-drawer>
 
-    <el-drawer v-model="versionsVisible" :title="`版本历史 · ${versionNewsTitle}`" size="540px">
-      <div v-loading="versionsLoading">
-        <el-empty v-if="!versionsLoading && !versions.length" description="暂无历史版本" />
-        <el-timeline v-else>
-          <el-timeline-item v-for="version in versions" :key="version.id" :timestamp="formatTime(version.createTime)" placement="top">
-            <div class="version-card">
-              <div class="version-head"><el-tag size="small" effect="plain">v{{ version.versionNo }}</el-tag><strong>{{ version.title }}</strong></div>
-              <p>{{ version.summary || '暂无摘要' }}</p>
-              <small>{{ version.changeNote }} · 状态 {{ statusText(version.status) }}</small>
-              <el-button v-if="versionCanRollback" size="small" type="warning" plain @click="handleRollback(version)">回滚到此版本</el-button>
-            </div>
-          </el-timeline-item>
-        </el-timeline>
+    <el-drawer v-model="detailVisible" :title="`新闻详情 · ${detailNews?.status ? statusText(detailNews.status) : ''}`" size="78%">
+      <div v-if="detailNews" v-loading="detailLoading" class="news-detail-drawer">
+        <div class="news-detail-top">
+          <div class="news-detail-tags"><el-tag effect="plain">{{ detailNews.categoryName || '未分类' }}</el-tag><el-tag :type="statusTagType(detailNews.status)">{{ statusText(detailNews.status) }}</el-tag></div>
+          <span>新闻 #{{ detailNews.id }}</span>
+        </div>
+        <h2>{{ detailNews.title }}</h2>
+        <div class="news-fact-grid">
+          <div><span>信源</span><strong>{{ detailNews.sourceName || '—' }}</strong></div>
+          <div><span>关联事件</span><strong>{{ detailNews.eventName || '未关联事件' }}</strong></div>
+          <div><span>地区</span><strong>{{ detailNews.region || '—' }}</strong></div>
+          <div><span>发布时间</span><strong>{{ formatTime(detailNews.publishTime) }}</strong></div>
+          <div><span>提交/更新</span><strong>{{ formatTime(detailNews.submitTime || detailNews.updateTime) }}</strong></div>
+          <div><span>阅读量</span><strong>{{ Number(detailNews.readCount || detailNews.viewCount || 0).toLocaleString() }}</strong></div>
+        </div>
+        <img v-if="detailNews.coverImage" class="news-detail-cover" :src="detailNews.coverImage" :alt="detailNews.title" @error="imageFallback" />
+        <div v-if="detailNews.imageCaption" class="news-detail-caption">{{ detailNews.imageCaption }} · {{ detailNews.imageCredit || '资料图片' }}</div>
+        <section class="news-detail-block"><h4>摘要</h4><p>{{ detailNews.summary || '暂无摘要' }}</p></section>
+        <section v-if="detailNews.keyPoints" class="news-detail-block"><h4>要点摘录</h4><p class="pre-line">{{ detailNews.keyPoints }}</p></section>
+        <section class="news-detail-block"><h4>正文</h4><p v-for="(paragraph, index) in detailParagraphs" :key="index">{{ paragraph }}</p><p v-if="!detailParagraphs.length">暂无正文内容</p></section>
+        <section class="news-detail-block"><h4>原文链接</h4><a v-if="detailNews.sourceUrl" :href="detailNews.sourceUrl" target="_blank" rel="noopener noreferrer">{{ detailNews.sourceUrl }}</a><span v-else>未填写原文链接</span></section>
       </div>
+      <template #footer>
+        <div v-if="detailNews" class="detail-footer-actions">
+          <el-button @click="detailVisible = false">关闭</el-button>
+          <el-button @click="detailVisible = false; openRecords(detailNews.id)">审核记录</el-button>
+          <el-button @click="openVersions(detailNews); detailVisible = false">版本 / 附件（{{ versionTotalText }}）</el-button>
+          <el-button v-if="canEdit(detailNews)" type="primary" @click="editFromDetail">编辑稿件</el-button>
+        </div>
+      </template>
     </el-drawer>
+
+    <el-drawer v-model="versionsVisible" :title="`版本与附件 · ${versionNewsTitle}`" size="760px">
+      <el-tabs v-model="versionTab" class="version-tabs">
+        <el-tab-pane :label="`版本历史 (${versions.length})`" name="versions">
+          <div v-loading="versionsLoading">
+            <el-empty v-if="!versionsLoading && !versions.length" description="暂无历史版本" />
+            <el-timeline v-else>
+              <el-timeline-item v-for="version in versions" :key="version.id" :timestamp="formatTime(version.createTime)" placement="top">
+                <div class="version-card" :class="{ selected: selectedVersion?.id === version.id }">
+                  <div class="version-head"><el-tag size="small" effect="plain">v{{ version.versionNo }}</el-tag><strong>{{ version.title }}</strong><el-tag v-if="selectedVersion?.id === version.id" size="small" type="primary">当前查看</el-tag></div>
+                  <p>{{ version.changeNote || '编辑保存自动生成版本' }} · 状态 {{ statusText(version.status) }}</p>
+                  <small>修改人：{{ versionEditorName(version) }} · {{ formatTime(version.createTime) }}</small>
+                  <div class="version-actions">
+                    <el-button size="small" type="primary" plain @click="selectVersion(version)">查看快照与当前差异</el-button>
+                    <el-button v-if="versionCanRollback" size="small" type="warning" plain @click="handleRollback(version)">回滚到此版本</el-button>
+                  </div>
+                </div>
+              </el-timeline-item>
+            </el-timeline>
+            <section v-if="selectedVersion" class="version-compare-panel">
+              <div class="compare-panel-head"><div><span>历史快照</span><strong>v{{ selectedVersion.versionNo }}</strong></div><span>对比当前版本</span></div>
+              <div class="snapshot-meta"><el-tag size="small" effect="plain">{{ statusText(selectedVersion.status) }}</el-tag><span>修改人：{{ versionEditorName(selectedVersion) }}</span><span>{{ formatTime(selectedVersion.createTime) }}</span></div>
+              <h4>与当前版本差异</h4>
+              <div class="diff-list">
+                <div v-for="(item, index) in currentVersionDiff" :key="index" class="diff-row" :class="item.type"><b>{{ item.type === 'same' ? '相同' : item.type === 'changed' ? '修改' : item.type === 'removed' ? '历史独有' : '当前新增' }}</b><span>{{ item.text }}</span></div>
+                <p v-if="!currentVersionDiff.length" class="diff-empty">当前版本与历史快照没有正文差异</p>
+              </div>
+              <h4>历史标题</h4><p>{{ selectedVersion.title }}</p>
+              <h4>历史摘要</h4><p>{{ selectedVersion.summary || '暂无摘要' }}</p>
+              <h4>历史正文</h4><div class="snapshot-content"><p v-for="(paragraph, index) in paragraphsOf(selectedVersion.content)" :key="index">{{ paragraph }}</p><p v-if="!paragraphsOf(selectedVersion.content).length">暂无正文</p></div>
+            </section>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane :label="`附件 (${versionAttachments.length})`" name="attachments">
+          <div v-loading="attachmentsLoading">
+            <el-empty v-if="!attachmentsLoading && !versionAttachments.length" description="暂无附件" />
+            <div v-else class="attachment-cards">
+              <article v-for="item in versionAttachments" :key="item.id" class="attachment-card">
+                <div class="attachment-file-icon">{{ attachmentExt(item.fileName) }}</div>
+                <div class="attachment-card-main"><strong>{{ item.fileName }}</strong><span>{{ item.fileType || '文件' }} · {{ fileSize(item.fileSize) }} · 上传人 {{ versionEditorName({ editorId: item.uploaderId }) }}</span><small>上传时间：{{ formatTime(item.createTime) }}</small></div>
+                <div class="attachment-actions"><el-button size="small" @click="openAttachmentPreview(item)">预览</el-button><a class="el-button el-button--primary is-plain el-button--small" :href="item.fileUrl" target="_blank" rel="noopener">下载</a></div>
+              </article>
+            </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </el-drawer>
+
+    <el-dialog v-model="attachmentPreviewVisible" title="附件预览" width="560px">
+      <div v-if="previewAttachment" class="attachment-preview-box">
+        <div class="attachment-file-icon large">{{ attachmentExt(previewAttachment.fileName) }}</div>
+        <h3>{{ previewAttachment.fileName }}</h3>
+        <p>文件类型：{{ previewAttachment.fileType || '未知' }} · 大小：{{ fileSize(previewAttachment.fileSize) }}</p>
+        <p>上传时间：{{ formatTime(previewAttachment.createTime) }}</p>
+        <el-alert title="演示附件提供文件信息预览；点击下载可在新窗口获取文件内容。" type="info" :closable="false" show-icon />
+      </div>
+      <template #footer><el-button @click="attachmentPreviewVisible=false">关闭</el-button><a v-if="previewAttachment" class="el-button el-button--primary" :href="previewAttachment.fileUrl" target="_blank" rel="noopener">下载附件</a></template>
+    </el-dialog>
   </div>
 </template>
 
@@ -352,9 +428,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 import { getNewsPage, getNewsDetail, createNews, updateNews, submitNews, deleteNews } from '@/api/news'
 import { aiKeyPoints, aiRecommend, aiSummary } from '@/api/ai'
-import { deleteNewsAttachment, getDicts, getNewsVersions, rollbackNewsVersion, uploadNewsAttachment } from '@/api/v14'
+import { deleteNewsAttachment, getDicts, getNewsAttachments, getNewsVersions, rollbackNewsVersion, uploadNewsAttachment } from '@/api/v14'
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
+import ExpandableText from '@/components/ExpandableText.vue'
 import { getSourceList } from '@/api/source'
 import { getEventList } from '@/api/event'
 import { getTagList } from '@/api/tag'
@@ -396,9 +473,17 @@ const formRef = ref()
 const recordsVisible = ref(false)
 const recordsLoading = ref(false)
 const records = ref([])
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detailNews = ref(null)
 const versionsVisible = ref(false)
 const versionsLoading = ref(false)
 const versions = ref([])
+const versionTab = ref('versions')
+const selectedVersion = ref(null)
+const versionAttachments = ref([])
+const attachmentsLoading = ref(false)
+const versionNews = ref(null)
 const versionNewsTitle = ref('')
 const versionNewsStatus = ref('')
 const versionNewsId = ref(null)
@@ -411,6 +496,8 @@ const aiModel = ref('')
 const aiError = ref('')
 const aiRecommendation = ref(null)
 const lastAiAction = ref('')
+const attachmentPreviewVisible = ref(false)
+const previewAttachment = ref(null)
 
 const form = reactive({
   title: '',
@@ -437,6 +524,55 @@ const rules = {
   sourceUrl: [{ required: true, message: '请输入原文链接', trigger: 'blur' }],
 }
 const versionCanRollback = computed(() => versionNewsStatus.value === 'draft' || versionNewsStatus.value === 'rejected')
+const detailParagraphs = computed(() => paragraphsOf(detailNews.value?.content))
+const versionTotalText = computed(() => `${versions.value.length} 个版本 / ${versionAttachments.value.length} 个附件`)
+const currentVersionDiff = computed(() => diffLines(selectedVersion.value?.content, versionNews.value?.content || detailNews.value?.content))
+
+function paragraphsOf(content) {
+  return String(content || '').split(/\r?\n\s*\r?\n/).map((item) => item.trim()).filter(Boolean)
+}
+
+function diffLines(previous, current) {
+  const left = paragraphsOf(previous)
+  const right = paragraphsOf(current)
+  const rows = Array.from({ length: left.length + 1 }, () => Array(right.length + 1).fill(0))
+  for (let i = left.length - 1; i >= 0; i -= 1) {
+    for (let j = right.length - 1; j >= 0; j -= 1) {
+      rows[i][j] = left[i] === right[j] ? rows[i + 1][j + 1] + 1 : Math.max(rows[i + 1][j], rows[i][j + 1])
+    }
+  }
+  const result = []
+  let i = 0
+  let j = 0
+  while (i < left.length && j < right.length) {
+    if (left[i] === right[j]) {
+      result.push({ type: 'same', text: left[i] })
+      i += 1
+      j += 1
+    } else if (rows[i + 1][j] >= rows[i][j + 1]) {
+      result.push({ type: 'removed', text: left[i] })
+      i += 1
+    } else {
+      result.push({ type: 'added', text: right[j] })
+      j += 1
+    }
+  }
+  while (i < left.length) result.push({ type: 'removed', text: left[i++] })
+  while (j < right.length) result.push({ type: 'added', text: right[j++] })
+  return result.filter((item) => item.type !== 'same')
+}
+
+function versionEditorName(version) {
+  const id = Number(version?.editorId || version?.uploaderId || 0)
+  if (Number(userStore.userInfo?.id) === id) return userStore.userInfo?.realName || userStore.userInfo?.username || `用户 #${id}`
+  const names = { 1: '系统管理员', 2: '新闻编辑', 3: '审核编辑', 4: '研判分析员', 5: '普通用户', 6: '审核编辑·李雯', 7: '审核编辑·周宁' }
+  return names[id] || (id ? `编辑人员 #${id}` : '系统')
+}
+
+function attachmentExt(name) {
+  const ext = String(name || '').split('.').pop()
+  return ext && ext !== name ? ext.toUpperCase().slice(0, 4) : 'FILE'
+}
 
 const statusMap = {
   draft: { text: '草稿', type: 'info' },
@@ -664,11 +800,60 @@ async function removeAttachment(file) {
 function fileSize(size) { const n = Number(size) || 0; return n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB` }
 
 async function openVersions(row) {
+  if (!row?.id) return
   versionsVisible.value = true; versionsLoading.value = true; versions.value = []
   versionNewsTitle.value = row.title; versionNewsStatus.value = row.status; versionNewsId.value = row.id
-  try { const res = await getNewsVersions(row.id); versions.value = res.result || [] }
+  versionTab.value = 'versions'; selectedVersion.value = null; versionAttachments.value = []
+  try {
+    const [detailRes, versionRes, attachmentRes] = await Promise.all([
+      getNewsDetail(row.id).catch(() => ({ result: row })),
+      getNewsVersions(row.id),
+      getNewsAttachments(row.id),
+    ])
+    versionNews.value = { ...row, ...(detailRes.result || {}) }
+    versions.value = versionRes.result || []
+    versionAttachments.value = attachmentRes.result || []
+    versionNewsStatus.value = versionNews.value.status || row.status
+  }
   catch (e) { ElMessage.error(e.response?.data?.message || '版本历史加载失败') }
   finally { versionsLoading.value = false }
+}
+
+async function openNewsDetail(row) {
+  if (!row?.id) return
+  detailNews.value = { ...row }
+  detailVisible.value = true
+  detailLoading.value = true
+  try {
+    const [detailRes, versionRes, attachmentRes] = await Promise.all([
+      getNewsDetail(row.id),
+      getNewsVersions(row.id).catch(() => ({ result: [] })),
+      getNewsAttachments(row.id).catch(() => ({ result: [] })),
+    ])
+    detailNews.value = { ...row, ...(detailRes.result || {}) }
+    versions.value = versionRes.result || []
+    versionAttachments.value = attachmentRes.result || []
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '新闻详情加载失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function editFromDetail() {
+  if (!detailNews.value) return
+  const row = detailNews.value
+  detailVisible.value = false
+  openEdit(row)
+}
+
+function selectVersion(version) {
+  selectedVersion.value = version
+}
+
+function openAttachmentPreview(item) {
+  previewAttachment.value = item
+  attachmentPreviewVisible.value = true
 }
 
 async function handleRollback(version) {
@@ -855,4 +1040,53 @@ onMounted(async () => {
 .version-head strong { color: #334155; font-size: 13px; }
 .version-card p { margin: 6px 0 4px; color: #64748b; font-size: 12px; line-height: 1.55; }
 .version-card small { display: block; margin-bottom: 7px; color: #94a3b8; font-size: 10px; }
+.news-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; line-height: 1.55; text-align: left; cursor: pointer; }
+.news-title-link:hover { color: #1e40af; text-decoration: underline; }
+.news-detail-drawer { min-height: 260px; padding: 0 4px 8px; }
+.news-detail-top { display: flex; align-items: center; justify-content: space-between; color: #94a3b8; font-size: 11px; }
+.news-detail-tags { display: flex; gap: 6px; }
+.news-detail-drawer h2 { margin: 14px 0; color: #172b45; font-size: 25px; line-height: 1.45; }
+.news-fact-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 11px; }
+.news-fact-grid > div { padding: 9px 11px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+.news-fact-grid span { display: block; color: #94a3b8; font-size: 10px; }
+.news-fact-grid strong { display: block; margin-top: 3px; color: #334155; font-size: 12px; }
+.news-detail-cover { display: block; width: 100%; max-height: 360px; margin-top: 14px; border-radius: 11px; object-fit: cover; background: #eef3f9; }
+.news-detail-caption { margin: 6px 0 10px; color: #94a3b8; font-size: 11px; }
+.news-detail-block { margin-top: 17px; }
+.news-detail-block h4 { margin: 0 0 7px; padding-left: 9px; border-left: 3px solid #2563eb; color: #27384f; font-size: 14px; }
+.news-detail-block p { margin: 0 0 9px; color: #475569; font-size: 14px; line-height: 1.9; white-space: pre-wrap; }
+.news-detail-block a { color: #2563eb; font-size: 13px; word-break: break-all; }
+.news-detail-block > span { color: #94a3b8; font-size: 12px; }
+.detail-footer-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.version-tabs :deep(.el-tabs__content) { padding-top: 5px; }
+.version-card { cursor: default; transition: border-color .18s, box-shadow .18s; }
+.version-card.selected { border-color: #60a5fa; background: #eff6ff; box-shadow: 0 4px 14px rgba(37,99,235,.12); }
+.version-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.version-compare-panel { margin-top: 15px; padding: 15px; border: 1px solid #cbd5e1; border-radius: 11px; background: #fff; box-shadow: 0 8px 22px rgba(15,23,42,.07); }
+.compare-panel-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; color: #64748b; font-size: 11px; }
+.compare-panel-head > div { display: flex; align-items: baseline; gap: 9px; }
+.compare-panel-head strong { color: #1d4ed8; font-size: 18px; }
+.snapshot-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 9px 0; color: #64748b; font-size: 11px; }
+.version-compare-panel h4 { margin: 13px 0 5px; color: #334155; font-size: 12px; }
+.version-compare-panel > p, .snapshot-content p { margin: 0 0 7px; color: #475569; font-size: 13px; line-height: 1.75; white-space: pre-wrap; }
+.diff-list { display: flex; flex-direction: column; gap: 6px; }
+.diff-row { display: grid; grid-template-columns: 62px minmax(0,1fr); gap: 8px; padding: 7px 9px; border-radius: 7px; font-size: 12px; line-height: 1.65; }
+.diff-row b { font-size: 10px; }
+.diff-row.removed { background: #fff1f2; color: #9f1239; }
+.diff-row.added { background: #ecfdf5; color: #166534; }
+.diff-row.same { background: #f8fafc; color: #64748b; }
+.diff-empty { color: #94a3b8; font-size: 12px; }
+.attachment-cards { display: flex; flex-direction: column; gap: 10px; }
+.attachment-card { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #dbe4ef; border-radius: 10px; background: #fbfdff; }
+.attachment-file-icon { flex-shrink: 0; width: 44px; height: 48px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg,#2563eb,#60a5fa); font-size: 10px; font-weight: 800; box-shadow: 0 5px 12px rgba(37,99,235,.2); }
+.attachment-file-icon.large { width: 66px; height: 72px; margin: 0 auto 12px; font-size: 14px; }
+.attachment-card-main { flex: 1; min-width: 0; }
+.attachment-card-main strong { display: block; overflow-wrap: anywhere; color: #27384f; font-size: 13px; }
+.attachment-card-main span { display: block; margin-top: 3px; color: #64748b; font-size: 11px; }
+.attachment-card-main small { display: block; margin-top: 3px; color: #94a3b8; font-size: 10px; }
+.attachment-actions { flex-shrink: 0; display: flex; gap: 6px; }
+.attachment-preview-box { text-align: center; }
+.attachment-preview-box h3 { margin: 0 0 8px; color: #27384f; overflow-wrap: anywhere; }
+.attachment-preview-box p { margin: 4px 0; color: #64748b; font-size: 12px; }
+.attachment-preview-box :deep(.el-alert) { margin-top: 14px; text-align: left; }
 </style>

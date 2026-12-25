@@ -70,9 +70,10 @@
       stripe
       max-height="350"
       class="import-table"
+      @row-click="toggleRowExpanded"
     >
       <el-table-column prop="rowNumber" label="行号" width="70" />
-      <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
+      <el-table-column label="标题" min-width="190"><template #default="{ row }"><ExpandableText :text="row.title" :lines="2" /></template></el-table-column>
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="statusTagType(row.status)" size="small" effect="plain">
@@ -80,8 +81,15 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="sourceUrl" label="原文链接" min-width="240" show-overflow-tooltip />
+      <el-table-column label="说明" min-width="250">
+        <template #default="{ row }">
+          <div class="import-message-cell" :class="{ expanded: isRowExpanded(row) }" @click.stop="toggleRowExpanded(row)">
+            <span :class="{ clamped: !isRowExpanded(row) }">{{ row.message || '—' }}</span>
+            <button v-if="String(row.message || '').length > 34" type="button">{{ isRowExpanded(row) ? '收起 ▴' : '展开全文 ▾' }}</button>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="原文链接" min-width="250"><template #default="{ row }"><a :href="row.sourceUrl" target="_blank" rel="noopener noreferrer" class="import-url">{{ row.sourceUrl }}</a></template></el-table-column>
     </el-table>
 
     <template #footer>
@@ -105,6 +113,7 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { previewNewsImport, commitNewsImport } from '@/api/editor'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -120,6 +129,17 @@ const previewLoading = ref(false)
 const importLoading = ref(false)
 const templateLoading = ref(false)
 const errorMessage = ref('')
+const expandedRowKeys = ref(new Set())
+
+function rowKey(row) { return `${row.rowNumber ?? ''}-${row.title ?? ''}-${row.sourceUrl ?? ''}` }
+function isRowExpanded(row) { return expandedRowKeys.value.has(rowKey(row)) }
+function toggleRowExpanded(row) {
+  const next = new Set(expandedRowKeys.value)
+  const key = rowKey(row)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  expandedRowKeys.value = next
+}
 
 const canImport = computed(() =>
   Boolean(file.value && report.value && mode.value === 'preview' && report.value.validCount > 0)
@@ -155,6 +175,7 @@ function resetState() {
   report.value = null
   mode.value = 'preview'
   errorMessage.value = ''
+  expandedRowKeys.value = new Set()
 }
 
 function handleVisibleChange(value) {
@@ -317,6 +338,13 @@ watch(
 .import-table {
   border-radius: 8px;
 }
+.import-message-cell { cursor: pointer; }
+.import-message-cell span { display: block; white-space: pre-wrap; word-break: break-word; }
+.import-message-cell span.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.import-message-cell button { margin-top: 3px; padding: 0; border: 0; background: transparent; color: #2563eb; font-size: 11px; font-weight: 600; cursor: pointer; }
+.import-message-cell.expanded { padding: 5px 7px; border-radius: 6px; background: #eff6ff; }
+.import-url { color: #2563eb; text-decoration: none; word-break: break-all; }
+.import-url:hover { text-decoration: underline; }
 
 @media (max-width: 760px) {
   .report-summary {

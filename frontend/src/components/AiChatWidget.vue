@@ -1,8 +1,8 @@
 <template>
   <div class="ai-chat-root" :class="{ 'is-open': open, 'is-dragging': dragging }" :style="rootStyle">
     <transition name="ai-panel">
-      <section v-if="open" class="ai-panel" :style="panelStyle" aria-label="AI 新闻问答助手">
-        <header class="chat-head">
+      <section v-if="open" ref="panelRef" class="ai-panel" :class="{ 'is-dragging': panelDragging }" :style="panelStyle" aria-label="AI 新闻问答助手">
+        <header class="chat-head" :class="{ 'is-dragging': panelDragging }" @pointerdown="startPanelDrag" @pointermove="onPanelDragMove" @pointerup="endPanelDrag" @pointercancel="cancelPanelDrag">
           <div class="head-brand">
             <div class="head-icon">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -14,7 +14,7 @@
               <div class="head-sub">只基于站内已发布新闻回答</div>
             </div>
           </div>
-          <div class="head-actions">
+          <div class="head-actions" @pointerdown.stop>
             <button v-if="userStore.isLoggedIn" class="icon-btn" :class="{ active: showHistory }" title="历史会话" @click="toggleHistory">
               <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.67 4.22 1.76L13 11h7V4l-3.13 3.13A7.97 7.97 0 0 0 12 4zm-1 4v5l4 2 .8-1.6-3.3-1.65V8H11z" fill="currentColor"/></svg>
             </button>
@@ -172,19 +172,28 @@ const sessions = ref([])
 const showHistory = ref(false)
 const messageListRef = ref(null)
 const floatingButtonRef = ref(null)
+const panelRef = ref(null)
 const dragging = ref(false)
+const panelDragging = ref(false)
 const POSITION_KEY = 'ai_chat_button_position'
+const PANEL_POSITION_KEY = 'ai_chat_panel_position'
 const EDGE_MARGIN = 14
 const SNAP_THRESHOLD = 30
 const viewport = reactive({ width: typeof window === 'undefined' ? 1440 : window.innerWidth, height: typeof window === 'undefined' ? 900 : window.innerHeight })
 const position = reactive({ x: 0, y: 0 })
+const panelPosition = reactive({ x: null, y: null })
 let dragState = null
+let panelDragState = null
 
 const rootStyle = computed(() => ({ left: `${position.x}px`, top: `${position.y}px` }))
 const panelStyle = computed(() => {
   if (!open.value || viewport.width <= 640) return {}
   const panelWidth = Math.min(430, viewport.width - 20)
   const panelHeight = Math.min(760, viewport.height - 20)
+  if (panelPosition.x !== null && panelPosition.y !== null) {
+    const next = clampPanelPosition(panelPosition.x, panelPosition.y, panelWidth, panelHeight)
+    return { left: `${next.x}px`, top: `${next.y}px`, right: 'auto', bottom: 'auto' }
+  }
   const buttonSize = 54
   let left = position.x + buttonSize + 8 + panelWidth > viewport.width - 10
     ? position.x - panelWidth - 8
@@ -216,6 +225,55 @@ function buttonSize() {
   return { width: rect?.width || 106, height: rect?.height || 54 }
 }
 
+function panelSize() {
+  const rect = panelRef.value?.getBoundingClientRect()
+  return { width: rect?.width || Math.min(430, viewport.width - 20), height: rect?.height || Math.min(760, viewport.height - 20) }
+}
+
+function clampPanelPosition(x, y, width = panelSize().width, height = panelSize().height) {
+  const margin = 10
+  return {
+    x: Math.min(Math.max(margin, x), Math.max(margin, viewport.width - width - margin)),
+    y: Math.min(Math.max(margin, y), Math.max(margin, viewport.height - height - margin)),
+  }
+}
+
+function applyPanelPosition(x, y, persist = false) {
+  const next = clampPanelPosition(x, y)
+  panelPosition.x = next.x
+  panelPosition.y = next.y
+  if (persist) localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(next))
+}
+
+function restorePanelPosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PANEL_POSITION_KEY) || 'null')
+    if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+      applyPanelPosition(Number(saved.x), Number(saved.y), false)
+      return
+    }
+  } catch {}
+  panelPosition.x = null
+  panelPosition.y = null
+}
+
+function ensureInitialPanelPosition() {
+  if (!open.value || viewport.width <= 640) return
+  restorePanelPosition()
+  if (panelPosition.x !== null) {
+    applyPanelPosition(panelPosition.x, panelPosition.y, false)
+    return
+  }
+  const panelWidth = Math.min(430, viewport.width - 20)
+  const panelHeight = Math.min(760, viewport.height - 20)
+  const buttonWidth = 54
+  let left = position.x - panelWidth + buttonWidth
+  if (left < 10) left = position.x + buttonWidth + 8
+  let top = position.y - panelHeight - 10
+  if (top < 10) top = position.y + buttonWidth + 10
+  applyPanelPosition(left, top, false)
+}
+
 function clampButtonPosition(x, y, width = buttonSize().width, height = buttonSize().height) {
   return {
     x: Math.min(Math.max(EDGE_MARGIN, x), Math.max(EDGE_MARGIN, viewport.width - width - EDGE_MARGIN)),
@@ -233,7 +291,11 @@ function applyPosition(x, y, persist = false) {
 function resetPosition(showMessage = true) {
   const size = buttonSize()
   applyPosition(viewport.width - size.width - EDGE_MARGIN, viewport.height - size.height - EDGE_MARGIN, true)
-  if (showMessage) ElMessage.success('AI 按钮已恢复默认位置')
+  panelPosition.x = null
+  panelPosition.y = null
+  localStorage.removeItem(PANEL_POSITION_KEY)
+  if (open.value) nextTick(ensureInitialPanelPosition)
+  if (showMessage) ElMessage.success('AI 助手位置已恢复默认')
 }
 
 function restorePosition() {
@@ -298,15 +360,71 @@ function cancelDrag() {
   dragging.value = false
 }
 
+function startPanelDrag(event) {
+  if (viewport.width <= 640) return
+  if (event.button !== undefined && event.button !== 0) return
+  if (event.target?.closest?.('button, .head-actions')) return
+  if (!panelRef.value) return
+  const rect = panelRef.value.getBoundingClientRect()
+  panelDragState = {
+    pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    originX: rect.left, originY: rect.top, width: rect.width, height: rect.height, moved: false,
+  }
+  try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+}
+
+function onPanelDragMove(event) {
+  if (!panelDragState || event.pointerId !== panelDragState.pointerId) return
+  const dx = event.clientX - panelDragState.startX
+  const dy = event.clientY - panelDragState.startY
+  if (!panelDragState.moved && Math.hypot(dx, dy) < 4) return
+  panelDragState.moved = true
+  panelDragging.value = true
+  const next = clampPanelPosition(panelDragState.originX + dx, panelDragState.originY + dy, panelDragState.width, panelDragState.height)
+  panelPosition.x = next.x
+  panelPosition.y = next.y
+}
+
+function snapPanelToEdge(width, height) {
+  let x = panelPosition.x
+  let y = panelPosition.y
+  if (x <= SNAP_THRESHOLD) x = 10
+  if (x + width >= viewport.width - SNAP_THRESHOLD) x = viewport.width - width - 10
+  if (y <= SNAP_THRESHOLD) y = 10
+  if (y + height >= viewport.height - SNAP_THRESHOLD) y = viewport.height - height - 10
+  applyPanelPosition(x, y, true)
+}
+
+function endPanelDrag(event) {
+  if (!panelDragState || event.pointerId !== panelDragState.pointerId) return
+  try { event.currentTarget.releasePointerCapture(event.pointerId) } catch {}
+  const wasMoved = panelDragState.moved
+  const { width, height } = panelDragState
+  panelDragState = null
+  panelDragging.value = false
+  if (wasMoved) snapPanelToEdge(width, height)
+}
+
+function cancelPanelDrag() {
+  panelDragState = null
+  panelDragging.value = false
+}
+
 function handleResize() {
   viewport.width = window.innerWidth
   viewport.height = window.innerHeight
   applyPosition(position.x, position.y, false)
+  if (open.value && panelPosition.x !== null) applyPanelPosition(panelPosition.x, panelPosition.y, false)
 }
 
 function toggleOpen() {
   open.value = !open.value
-  if (open.value && userStore.isLoggedIn) loadSessions()
+  if (open.value) {
+    viewport.width = window.innerWidth
+    viewport.height = window.innerHeight
+    nextTick(ensureInitialPanelPosition)
+    if (userStore.isLoggedIn) loadSessions()
+  }
 }
 
 async function loadSessions() {
@@ -503,6 +621,7 @@ function scrollBottom() {
 
 watch(open, (value) => {
   document.body.classList.toggle('ai-chat-open', value)
+  if (value) nextTick(ensureInitialPanelPosition)
 })
 
 onMounted(() => {
@@ -571,7 +690,10 @@ onBeforeUnmount(() => {
   flex-shrink: 0; padding: 14px 14px 12px 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   color: #fff; background: linear-gradient(120deg, #172554, #1d4ed8 58%, #6d28d9);
+  cursor: grab; user-select: none; touch-action: none;
 }
+.chat-head.is-dragging { cursor: grabbing; }
+.chat-head .head-actions, .chat-head .icon-btn { cursor: pointer; }
 .head-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .head-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.16); }
 .head-icon svg { width: 22px; height: 22px; }

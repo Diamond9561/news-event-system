@@ -346,11 +346,17 @@
                   :label="`${tab.label} (${(editorWorks[tab.status] || []).length})`"
                 />
               </el-tabs>
-              <el-table :data="editorWorks[workTab] || []" border stripe>
+              <el-table :data="editorWorks[workTab] || []" border stripe class="work-table" @row-click="openWorkPreview">
                 <el-table-column prop="id" label="ID" width="70" />
-                <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+                <el-table-column label="标题" min-width="280">
+                  <template #default="{ row }">
+                    <button type="button" class="work-title-link" @click.stop="openWorkPreview(row)">{{ row.title }}</button>
+                  </template>
+                </el-table-column>
                 <el-table-column prop="categoryName" label="分类" width="90" />
-                <el-table-column prop="eventName" label="事件" min-width="150" show-overflow-tooltip />
+                <el-table-column label="事件" min-width="170">
+                  <template #default="{ row }"><ExpandableText :text="row.eventName || '未关联事件'" :lines="1" :threshold="16" /></template>
+                </el-table-column>
                 <el-table-column label="状态" width="90">
                   <template #default="{ row }">
                     <el-tag :type="workStatusType(row.status)" size="small" effect="plain">
@@ -368,11 +374,11 @@
                       size="small"
                       type="primary"
                       plain
-                      @click="router.push({ path: '/admin/news', query: { edit: row.id } })"
+                      @click.stop="router.push({ path: '/admin/news', query: { edit: row.id } })"
                     >
                       编辑/重提
                     </el-button>
-                    <el-button v-else size="small" @click="goNews(row.id)">查看</el-button>
+                    <el-button v-else size="small" @click.stop="goNews(row.id)">查看</el-button>
                   </template>
                 </el-table-column>
                 <template #empty>
@@ -393,7 +399,7 @@
                 <el-table-column label="导入时间" width="150">
                   <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
                 </el-table-column>
-                <el-table-column prop="fileName" label="文件名" min-width="200" show-overflow-tooltip />
+                <el-table-column label="文件名" min-width="220"><template #default="{ row }"><ExpandableText :text="row.fileName" :lines="2" :threshold="26" /></template></el-table-column>
                 <el-table-column label="总数/成功/失败" width="125" align="center">
                   <template #default="{ row }">
                     <span>{{ row.totalRows }} / {{ row.importedRows }} / {{ row.failedRows }}</span>
@@ -654,8 +660,8 @@
                     <el-tag size="small" effect="plain">{{ logActionText(row.action) }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="targetName" label="操作对象" min-width="180" show-overflow-tooltip />
-                <el-table-column prop="detail" label="详情" min-width="220" show-overflow-tooltip />
+                <el-table-column label="操作对象" min-width="190"><template #default="{ row }"><ExpandableText :text="row.targetName" :lines="2" /></template></el-table-column>
+                <el-table-column label="详情" min-width="240"><template #default="{ row }"><ExpandableText :text="row.detail" :lines="2" /></template></el-table-column>
                 <el-table-column label="结果" width="90">
                   <template #default="{ row }">
                     <el-tag size="small" :type="row.result === '成功' ? 'success' : 'danger'" effect="plain">
@@ -821,26 +827,20 @@
 
           <!-- 意见反馈 -->
           <section v-if="activeMenu === 'feedback'" class="section-block">
-            <div class="section-head"><h3>意见反馈</h3><span class="section-count">共 {{ feedbackList.length }} 条反馈</span></div>
-            <el-card shadow="never" class="profile-card feedback-form-card">
-              <template #header><span class="card-title">提交新反馈</span></template>
-              <el-form :model="feedbackForm" label-width="88px">
-                <el-form-item label="反馈类型"><el-select v-model="feedbackForm.feedbackType" style="width:220px"><el-option label="功能建议" value="SUGGESTION" /><el-option label="故障反馈" value="BUG" /><el-option label="内容问题" value="CONTENT" /><el-option label="其他" value="OTHER" /></el-select></el-form-item>
-                <el-form-item label="标题"><el-input v-model="feedbackForm.title" maxlength="120" placeholder="用一句话说明问题或建议" /></el-form-item>
-                <el-form-item label="详细说明"><el-input v-model="feedbackForm.content" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="请描述具体场景与期望效果" /></el-form-item>
-                <el-form-item label="联系方式"><el-input v-model="feedbackForm.contact" maxlength="100" placeholder="邮箱或电话（选填）" /></el-form-item>
-                <el-form-item><el-button type="primary" :loading="feedbackSubmitting" @click="submitFeedbackForm">提交反馈</el-button></el-form-item>
-              </el-form>
-            </el-card>
-            <el-card shadow="never" class="profile-card">
+            <div class="section-head"><h3>意见反馈</h3><el-button type="primary" @click="feedbackDialogVisible = true">提交新反馈</el-button></div>
+            <div class="feedback-overview-grid">
+              <div class="feedback-overview-card total"><span>累计反馈</span><strong>{{ feedbackOverview.total }}</strong><small>问题与建议均已留痕</small></div>
+              <div class="feedback-overview-card pending"><span>处理中 / 待处理</span><strong>{{ feedbackOverview.pending }}</strong><small>等待管理员受理</small></div>
+              <div class="feedback-overview-card replied"><span>已回复</span><strong>{{ feedbackOverview.replied }}</strong><small>可查看完整回复</small></div>
+            </div>
+            <el-card shadow="never" class="profile-card feedback-list-card">
               <template #header><span class="card-title">我的反馈记录</span></template>
               <el-empty v-if="!feedbackList.length" description="暂无反馈记录" />
               <div v-else class="feedback-list">
-                <article v-for="item in feedbackList" :key="item.id" class="feedback-item">
+                <article v-for="item in feedbackList" :key="item.id" class="feedback-item clickable" @click="openFeedbackDetail(item)">
                   <div class="feedback-head"><div><el-tag size="small" effect="plain">{{ feedbackTypeText(item.feedbackType) }}</el-tag><strong>{{ item.title }}</strong></div><el-tag size="small" :type="feedbackStatusType(item.status)">{{ feedbackStatusText(item.status) }}</el-tag></div>
-                  <p>{{ item.content }}</p>
-                  <div v-if="item.replyContent" class="feedback-reply"><b>管理员回复</b><span>{{ item.replyContent }}</span><small>{{ formatTime(item.replyTime) }}</small></div>
-                  <small class="feedback-time">提交于 {{ formatTime(item.createTime) }}</small>
+                  <p class="feedback-snippet">{{ item.content }}</p>
+                  <div class="feedback-card-foot"><small>提交于 {{ formatTime(item.createTime) }}</small><span v-if="item.replyContent" class="has-reply">管理员已回复 · 点击查看详情 →</span><span v-else>点击查看详情与处理进度 →</span></div>
                 </article>
               </div>
             </el-card>
@@ -936,15 +936,96 @@
         <span>重复 {{ importReport.duplicateCount ?? 0 }}</span>
         <span>失败 {{ importReport.invalidCount ?? 0 }}</span>
       </div>
-      <el-table :data="importReport.rows || []" border stripe max-height="420">
+      <el-table :data="importReport.rows || []" border stripe max-height="480" @row-click="toggleImportReportRow">
         <el-table-column prop="rowNumber" label="行号" width="70" />
-        <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
+        <el-table-column label="标题" min-width="210">
+          <template #default="{ row }"><ExpandableText :text="row.title" :lines="2" /></template>
+        </el-table-column>
         <el-table-column label="状态" width="110">
           <template #default="{ row }"><el-tag size="small" :type="importStatusTag(row.status)" effect="plain">{{ importStatusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
-        <el-table-column label="原文链接" min-width="240" show-overflow-tooltip><template #default="{ row }"><a :href="row.sourceUrl" target="_blank" rel="noopener noreferrer" class="import-source-link">{{ row.sourceUrl }}</a></template></el-table-column>
+        <el-table-column label="说明" min-width="260">
+          <template #default="{ row }">
+            <div class="report-expandable-cell" :class="{ expanded: isImportRowExpanded(row) }" @click.stop="toggleImportReportRow(row)">
+              <span :class="{ clamped: !isImportRowExpanded(row) }">{{ row.message || '—' }}</span>
+              <button v-if="String(row.message || '').length > 34" type="button">{{ isImportRowExpanded(row) ? '收起 ▴' : '展开全文 ▾' }}</button>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="原文链接" min-width="250"><template #default="{ row }"><a :href="row.sourceUrl" target="_blank" rel="noopener noreferrer" class="import-source-link">{{ row.sourceUrl }}</a></template></el-table-column>
       </el-table>
+    </el-dialog>
+
+    <el-dialog v-model="workPreviewVisible" :title="workPreviewTitle" width="820px" destroy-on-close class="work-preview-dialog">
+      <div v-if="workPreviewRow" v-loading="workPreviewLoading" class="work-preview">
+        <div class="work-preview-head">
+          <div>
+            <el-tag effect="plain">{{ workPreviewRow.categoryName || '未分类' }}</el-tag>
+            <el-tag :type="workStatusType(workPreviewRow.status)" effect="plain">{{ workStatusText(workPreviewRow.status) }}</el-tag>
+          </div>
+          <span>更新于 {{ formatTime(workPreviewRow.updateTime) }}</span>
+        </div>
+        <h2>{{ workPreviewRow.title }}</h2>
+        <div class="work-preview-meta">
+          <span><b>信源</b>{{ workPreviewRow.sourceName || '—' }}</span>
+          <span><b>事件</b>{{ workPreviewRow.eventName || '未关联事件' }}</span>
+          <span><b>地区</b>{{ workPreviewRow.region || '—' }}</span>
+          <span><b>更新时间</b>{{ formatTime(workPreviewRow.updateTime) }}</span>
+        </div>
+        <section v-if="workPreviewRow.status === 'rejected'" class="work-reject-box">
+          <div><strong>本次驳回原因</strong><el-tag type="danger" effect="plain" size="small">需要修改后重提</el-tag></div>
+          <p v-if="workPreviewLoading" class="work-reject-loading">正在加载审核记录，请稍候…</p>
+          <p v-else>{{ latestWorkReject?.comment || '审核记录中暂无驳回意见，请联系审核编辑确认。' }}</p>
+          <small v-if="latestWorkReject">审核人：{{ latestWorkReject.reviewerName || '审核编辑' }} · {{ formatTime(latestWorkReject.createTime) }}</small>
+        </section>
+
+        <section v-if="workPreviewRecords.length" class="work-preview-block work-progress-block">
+          <h4>{{ workPreviewRow.status === 'pending' ? '当前审核进度' : '审核记录' }}</h4>
+          <ReviewTimeline :records="workPreviewRecords" compact />
+        </section>
+        <img v-if="workPreviewRow.coverImage" :src="workPreviewRow.coverImage || FALLBACK_IMAGE" class="work-preview-cover" :alt="workPreviewRow.title" @error="imageFallback" />
+        <div v-if="workPreviewRow.imageCaption" class="work-preview-caption">{{ workPreviewRow.imageCaption }} · {{ workPreviewRow.imageCredit || '资料图片' }}</div>
+        <section class="work-preview-block"><h4>摘要</h4><p>{{ workPreviewRow.summary || '暂无摘要' }}</p></section>
+        <section class="work-preview-block"><h4>正文</h4><p v-for="(paragraph, index) in workPreviewParagraphs" :key="index">{{ paragraph }}</p><p v-if="!workPreviewParagraphs.length">暂无正文内容</p></section>
+        <section class="work-preview-block work-source-block"><h4>信源与原文链接</h4><p>{{ workPreviewRow.sourceName || '未填写信源' }}</p><a v-if="workPreviewRow.sourceUrl" :href="workPreviewRow.sourceUrl" target="_blank" rel="noopener noreferrer">{{ workPreviewRow.sourceUrl }}</a><span v-else>未填写原文链接</span></section>
+
+      </div>
+      <template #footer>
+        <el-button @click="workPreviewVisible = false">关闭</el-button>
+        <el-button v-if="['draft', 'rejected'].includes(workPreviewRow?.status)" type="primary" @click="editWorkFromPreview">
+          {{ workPreviewRow?.status === 'rejected' ? '编辑并重提' : '继续编辑' }}
+        </el-button>
+        <el-button v-if="workPreviewRow?.status === 'draft'" type="success" plain :loading="workSubmitting" @click="submitWorkFromPreview">提交审核</el-button>
+        <el-button v-if="workPreviewRow?.status === 'published'" type="primary" @click="viewPublishedWork">查看前台页面</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="feedbackDialogVisible" title="提交新反馈" width="580px" destroy-on-close>
+      <div class="feedback-dialog-tip"><strong>反馈会被管理员及时查看</strong><span>请写清使用角色、操作路径和期望效果；回复后会通过消息通知提醒你。</span></div>
+      <el-form :model="feedbackForm" label-width="92px">
+        <el-form-item label="反馈类型" required><el-select v-model="feedbackForm.feedbackType" style="width:220px"><el-option label="功能建议" value="SUGGESTION" /><el-option label="故障反馈" value="BUG" /><el-option label="内容问题" value="CONTENT" /><el-option label="其他" value="OTHER" /></el-select></el-form-item>
+        <el-form-item label="标题" required><el-input v-model="feedbackForm.title" maxlength="120" show-word-limit placeholder="用一句话说明问题或建议" /></el-form-item>
+        <el-form-item label="详细说明" required><el-input v-model="feedbackForm.content" type="textarea" :rows="5" maxlength="2000" show-word-limit placeholder="请描述具体场景、出现的问题和期望效果" /></el-form-item>
+        <el-form-item label="联系方式"><el-input v-model="feedbackForm.contact" maxlength="100" placeholder="邮箱或电话（选填）" /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="feedbackDialogVisible = false">取消</el-button><el-button type="primary" :loading="feedbackSubmitting" @click="submitFeedbackForm">提交反馈</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="feedbackDetailVisible" title="反馈详情" width="640px" destroy-on-close>
+      <div v-if="activeFeedback" class="feedback-detail">
+        <div class="feedback-detail-head"><div><el-tag effect="plain">{{ feedbackTypeText(activeFeedback.feedbackType) }}</el-tag><el-tag :type="feedbackStatusType(activeFeedback.status)">{{ feedbackStatusText(activeFeedback.status) }}</el-tag></div><span>{{ formatTime(activeFeedback.createTime) }}</span></div>
+        <h3>{{ activeFeedback.title }}</h3>
+        <div class="feedback-detail-content"><label>反馈全文</label><p>{{ activeFeedback.content }}</p></div>
+        <div class="feedback-detail-meta"><div><span>提交时间</span><strong>{{ formatTime(activeFeedback.createTime) }}</strong></div><div><span>当前状态</span><strong>{{ feedbackStatusText(activeFeedback.status) }}</strong></div><div><span>联系方式</span><strong>{{ activeFeedback.contact || '未填写' }}</strong></div></div>
+        <div class="feedback-progress">
+          <div class="progress-step done"><i>1</i><span>已提交</span></div>
+          <div class="progress-step" :class="{ done: ['processing','replied','closed'].includes(activeFeedback.status) }"><i>2</i><span>管理员处理</span></div>
+          <div class="progress-step" :class="{ done: activeFeedback.status === 'replied' || activeFeedback.status === 'closed' }"><i>3</i><span>{{ activeFeedback.status === 'closed' ? '已关闭' : '已回复' }}</span></div>
+        </div>
+        <div v-if="activeFeedback.replyContent" class="feedback-detail-reply"><label>管理员回复全文</label><p>{{ activeFeedback.replyContent }}</p><small>回复时间：{{ formatTime(activeFeedback.replyTime) }}</small></div>
+        <div v-else class="feedback-no-reply">管理员尚未回复，当前处理进度：{{ feedbackStatusText(activeFeedback.status) }}。</div>
+      </div>
+      <template #footer><el-button type="primary" @click="feedbackDetailVisible = false">关闭</el-button></template>
     </el-dialog>
 
     <el-dialog v-model="passwordDialogVisible" title="修改登录密码" width="520px" destroy-on-close @closed="resetPasswordDialog">
@@ -1017,6 +1098,7 @@ import FrontLayout from '@/components/FrontLayout.vue'
 import MiniTrendChart from '@/components/MiniTrendChart.vue'
 import MiniBarChart from '@/components/MiniBarChart.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
+import ExpandableText from '@/components/ExpandableText.vue'
 import { useUserStore } from '@/stores/user'
 import {
   getProfile,
@@ -1041,11 +1123,13 @@ import {
   markAllNotificationsRead,
 } from '@/api/notification'
 import { getEditorWorks, getEditorImports, getEditorStats } from '@/api/editor'
+import { getNewsDetail, submitNews } from '@/api/news'
 import {
   getPendingList,
   getRecheckList,
   getMyReviewRecordsPage,
   getReviewStats,
+  getReviewRecords,
 } from '@/api/review'
 import { getLogs } from '@/api/logs'
 import { removeFavorite } from '@/api/favorite'
@@ -1079,6 +1163,11 @@ const editorWorks = ref({ draft: [], pending: [], rejected: [], published: [] })
 const editorImports = ref([])
 const editorStats = ref({ trend: [], trend30: [], categoryDistribution: [] })
 const workTab = ref('draft')
+const workPreviewVisible = ref(false)
+const workPreviewRow = ref(null)
+const workPreviewLoading = ref(false)
+const workPreviewRecords = ref([])
+const workSubmitting = ref(false)
 const reviewPending = ref([])
 const reviewRecheck = ref([])
 const reviewRecords = ref([])
@@ -1100,6 +1189,7 @@ const analystStats = ref({
 const importReportVisible = ref(false)
 const importReport = ref({})
 const importReportFileName = ref('')
+const expandedImportRows = ref(new Set())
 const notificationDetailVisible = ref(false)
 const activeNotification = ref(null)
 const announcementDetailVisible = ref(false)
@@ -1107,6 +1197,9 @@ const activeAnnouncement = ref(null)
 const pointsSummary = ref({ totalPoints: 0, level: '新锐读者', nextLevelPoints: 30, records: [] })
 const feedbackList = ref([])
 const feedbackSubmitting = ref(false)
+const feedbackDialogVisible = ref(false)
+const feedbackDetailVisible = ref(false)
+const activeFeedback = ref(null)
 const feedbackForm = reactive({ feedbackType: 'SUGGESTION', title: '', content: '', contact: '' })
 const announcementList = ref([])
 
@@ -1173,6 +1266,11 @@ const pointsProgress = computed(() => {
   const floor = total >= 100 ? 100 : total >= 60 ? 60 : total >= 30 ? 30 : 0
   return Math.min(100, Math.max(4, Math.round((total - floor) * 100 / Math.max(1, next - floor))))
 })
+const feedbackOverview = computed(() => ({
+  total: feedbackList.value.length,
+  pending: feedbackList.value.filter((item) => ['pending', 'processing'].includes(item.status)).length,
+  replied: feedbackList.value.filter((item) => ['replied', 'closed'].includes(item.status)).length,
+}))
 const reviewApprovalRate = computed(() => {
   const approve = Number(reviewStats.value?.myApproveCount || 0)
   const reject = Number(reviewStats.value?.myRejectCount || 0)
@@ -1367,6 +1465,15 @@ function workStatusText(status) {
 function workStatusType(status) {
   return { draft: 'info', pending: 'warning', rejected: 'danger', published: 'success', offline: 'info' }[status] || 'info'
 }
+
+const workPreviewTitle = computed(() => workPreviewRow.value ? `稿件预览 · ${workStatusText(workPreviewRow.value.status)}` : '稿件预览')
+const workPreviewParagraphs = computed(() => String(workPreviewRow.value?.content || '')
+  .split(/\r?\n\s*\r?\n/)
+  .map((item) => item.trim())
+  .filter(Boolean))
+const latestWorkReject = computed(() => [...workPreviewRecords.value]
+  .filter((item) => item.action === 'reject')
+  .sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || '')))[0] || null)
 
 function followTypeText(type) {
   const map = { NEWS: '新闻', EVENT: '事件', CATEGORY: '分类', TAG: '主题' }
@@ -1672,7 +1779,73 @@ function openImportReport(row) {
   }
   importReport.value = report
   importReportFileName.value = row.fileName || ''
+  expandedImportRows.value = new Set()
   importReportVisible.value = true
+}
+
+function importRowKey(row) {
+  return `${row.rowNumber ?? ''}-${row.title ?? ''}-${row.sourceUrl ?? ''}`
+}
+
+function isImportRowExpanded(row) {
+  return expandedImportRows.value.has(importRowKey(row))
+}
+
+function toggleImportReportRow(row) {
+  const next = new Set(expandedImportRows.value)
+  const key = importRowKey(row)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  expandedImportRows.value = next
+}
+
+async function openWorkPreview(row) {
+  if (!row?.id) return
+  workPreviewRow.value = { ...row }
+  workPreviewRecords.value = []
+  workPreviewVisible.value = true
+  workPreviewLoading.value = true
+  try {
+    const [detailRes, recordsRes] = await Promise.all([
+      getNewsDetail(row.id).catch(() => ({ result: row })),
+      getReviewRecords(row.id).catch(() => ({ result: [] })),
+    ])
+    workPreviewRow.value = { ...row, ...(detailRes.result || {}) }
+    workPreviewRecords.value = recordsRes.result || []
+  } finally {
+    workPreviewLoading.value = false
+  }
+}
+
+function editWorkFromPreview() {
+  if (!workPreviewRow.value?.id) return
+  const id = workPreviewRow.value.id
+  workPreviewVisible.value = false
+  router.push({ path: '/admin/news', query: { edit: id } })
+}
+
+async function submitWorkFromPreview() {
+  if (!workPreviewRow.value?.id) return
+  try {
+    await ElMessageBox.confirm(`确认提交《${workPreviewRow.value.title}》进入审核？`, '提交审核', { type: 'warning' })
+    workSubmitting.value = true
+    await submitNews(workPreviewRow.value.id)
+    ElMessage.success('稿件已提交审核')
+    workPreviewVisible.value = false
+    workTab.value = 'pending'
+    await loadEditorWorks()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.response?.data?.message || '提交失败')
+  } finally {
+    workSubmitting.value = false
+  }
+}
+
+function viewPublishedWork() {
+  if (!workPreviewRow.value?.id) return
+  const id = workPreviewRow.value.id
+  workPreviewVisible.value = false
+  goNews(id)
 }
 
 function importStatusText(status) {
@@ -1811,12 +1984,18 @@ async function submitFeedbackForm() {
     await submitFeedback({ ...feedbackForm, title: feedbackForm.title.trim(), content: feedbackForm.content.trim(), contact: feedbackForm.contact.trim() })
     ElMessage.success('反馈已提交，管理员回复后会收到通知')
     Object.assign(feedbackForm, { feedbackType: 'SUGGESTION', title: '', content: '', contact: '' })
+    feedbackDialogVisible.value = false
     await loadFeedback()
   } catch (e) {
     ElMessage.error(e.response?.data?.message || '反馈提交失败')
   } finally {
     feedbackSubmitting.value = false
   }
+}
+
+function openFeedbackDetail(item) {
+  activeFeedback.value = item
+  feedbackDetailVisible.value = true
 }
 
 function feedbackTypeText(type) { return { SUGGESTION: '功能建议', BUG: '故障反馈', CONTENT: '内容问题', OTHER: '其他' }[type] || type }
@@ -2686,6 +2865,76 @@ onMounted(() => {
 .feedback-reply span { color: #365b50; font-size: 12px; line-height: 1.65; }
 .feedback-reply small { display: block; margin-top: 4px; color: #7ca99b; font-size: 9px; }
 .feedback-time { display: block; margin-top: 6px; color: #94a3b8; font-size: 10px; }
+.feedback-overview-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; margin-bottom: 15px; }
+.feedback-overview-card { position: relative; min-height: 112px; padding: 17px 18px; border-radius: 12px; overflow: hidden; color: #fff; box-shadow: 0 8px 22px rgba(15,23,42,.09); }
+.feedback-overview-card::after { content: ''; position: absolute; right: -26px; top: -34px; width: 108px; height: 108px; border: 18px solid rgba(255,255,255,.09); border-radius: 50%; }
+.feedback-overview-card.total { background: linear-gradient(120deg,#0f3c75,#2563eb); }
+.feedback-overview-card.pending { background: linear-gradient(120deg,#9a4b09,#f59e0b); }
+.feedback-overview-card.replied { background: linear-gradient(120deg,#086b51,#10b981); }
+.feedback-overview-card span, .feedback-overview-card small { display: block; position: relative; z-index: 1; color: rgba(255,255,255,.78); }
+.feedback-overview-card span { font-size: 12px; font-weight: 600; }
+.feedback-overview-card strong { display: block; position: relative; z-index: 1; margin: 5px 0 2px; font-size: 30px; line-height: 1.1; }
+.feedback-overview-card small { font-size: 10px; }
+.feedback-list-card { border-top: 3px solid #0f766e; }
+.feedback-item.clickable { cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.feedback-item.clickable:hover { transform: translateY(-1px); border-color: #7dd3c7; box-shadow: 0 8px 20px rgba(15,118,110,.1); }
+.feedback-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.feedback-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #94a3b8; font-size: 10px; }
+.feedback-card-foot .has-reply { color: #047857; font-weight: 700; }
+.feedback-dialog-tip { margin-bottom: 15px; padding: 11px 13px; border-radius: 9px; background: #eff6ff; border-left: 4px solid #2563eb; }
+.feedback-dialog-tip strong { display: block; color: #1d4ed8; font-size: 13px; }
+.feedback-dialog-tip span { display: block; margin-top: 3px; color: #64748b; font-size: 11px; line-height: 1.6; }
+.feedback-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #94a3b8; font-size: 11px; }
+.feedback-detail-head > div { display: flex; gap: 6px; }
+.feedback-detail h3 { margin: 14px 0 11px; color: #1e293b; font-size: 20px; line-height: 1.45; }
+.feedback-detail-content, .feedback-detail-reply { padding: 13px 14px; border-radius: 9px; }
+.feedback-detail-content { background: #f8fafc; border: 1px solid #e2e8f0; }
+.feedback-detail label { display: block; margin-bottom: 6px; color: #64748b; font-size: 11px; font-weight: 700; }
+.feedback-detail p { margin: 0; color: #334155; font-size: 13px; line-height: 1.85; white-space: pre-wrap; }
+.feedback-detail-meta { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 11px; }
+.feedback-detail-meta > div { padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 7px; }
+.feedback-detail-meta span { display: block; color: #94a3b8; font-size: 10px; }
+.feedback-detail-meta strong { display: block; margin-top: 2px; color: #334155; font-size: 12px; word-break: break-word; }
+.feedback-progress { display: flex; align-items: flex-start; margin: 18px 4px 15px; }
+.progress-step { position: relative; flex: 1; text-align: center; color: #94a3b8; font-size: 11px; }
+.progress-step::before { content: ''; position: absolute; top: 12px; left: -50%; width: 100%; height: 2px; background: #e2e8f0; }
+.progress-step:first-child::before { display: none; }
+.progress-step i { position: relative; z-index: 1; width: 25px; height: 25px; margin: 0 auto 5px; border-radius: 50%; display: grid; place-items: center; background: #e2e8f0; color: #64748b; font-style: normal; font-weight: 700; }
+.progress-step.done { color: #047857; font-weight: 700; }
+.progress-step.done i { background: #10b981; color: #fff; }
+.progress-step.done::before { background: #6ee7b7; }
+.feedback-detail-reply { margin-top: 8px; background: #ecfdf5; border-left: 4px solid #10b981; }
+.feedback-detail-reply label { color: #047857; }
+.feedback-detail-reply small { display: block; margin-top: 7px; color: #6b9d8d; font-size: 10px; }
+.feedback-no-reply { margin-top: 9px; padding: 11px 13px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12px; }
+.work-table :deep(.el-table__row) { cursor: pointer; }
+.work-title-link { padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.work-title-link:hover { text-decoration: underline; }
+.work-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #94a3b8; font-size: 11px; }
+:global(.work-preview-dialog) { margin-top: 6vh !important; }
+:global(.work-preview-dialog .el-dialog__body) { max-height: 68vh; overflow-y: auto; padding-top: 8px; }
+.work-progress-block { margin-top: 12px; padding: 11px 12px; border: 1px solid #dbe4ef; border-radius: 9px; background: #f8fafc; }
+.work-preview-head > div { display: flex; gap: 6px; }
+.work-preview h2 { margin: 13px 0 10px; color: #172b45; font-size: 23px; line-height: 1.45; }
+.work-preview-meta { display: flex; flex-wrap: wrap; gap: 7px 18px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; color: #475569; font-size: 12px; }
+.work-preview-meta b { margin-right: 6px; color: #94a3b8; font-weight: 500; }
+.work-preview-cover { display: block; width: 100%; max-height: 330px; margin-top: 13px; border-radius: 10px; object-fit: cover; background: #eef3f9; }
+.work-preview-caption { margin-top: 6px; color: #94a3b8; font-size: 11px; }
+.work-preview-block { margin-top: 15px; }
+.work-preview-block h4 { margin: 0 0 7px; padding-left: 9px; border-left: 3px solid #2563eb; color: #27384f; font-size: 14px; }
+.work-preview-block p { margin: 0 0 9px; color: #475569; font-size: 14px; line-height: 1.85; white-space: pre-wrap; }
+.work-source-block a { color: #2563eb; font-size: 12px; word-break: break-all; }
+.work-source-block span { color: #94a3b8; font-size: 12px; }
+.work-reject-box { margin-top: 15px; padding: 14px; border: 1px solid #fecaca; border-left: 5px solid #ef4444; border-radius: 9px; background: #fff1f2; }
+.work-reject-box > div { display: flex; align-items: center; gap: 8px; }
+.work-reject-box strong { color: #b91c1c; }
+.work-reject-box p { margin: 8px 0 5px; color: #7f1d1d; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+.work-reject-box small { color: #b45353; font-size: 10px; }
+.report-expandable-cell { cursor: pointer; }
+.report-expandable-cell span { display: block; white-space: pre-wrap; word-break: break-word; }
+.report-expandable-cell span.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.report-expandable-cell button { margin-top: 3px; padding: 0; border: 0; background: transparent; color: #2563eb; font-size: 11px; font-weight: 600; cursor: pointer; }
+.report-expandable-cell.expanded { padding: 5px 7px; border-radius: 6px; background: #eff6ff; }
 .announcement-list { display: flex; flex-direction: column; gap: 11px; }
 .announcement-card { display: flex; gap: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #fde3af; border-left: 4px solid #d97706; }
 .announcement-date { flex-shrink: 0; width: 55px; height: 55px; border-radius: 10px; display: grid; place-items: center; align-content: center; background: #fff7ed; color: #b45309; }
@@ -2838,6 +3087,9 @@ onMounted(() => {
 }
 
 @media (max-width: 600px) {
+  .feedback-overview-grid { grid-template-columns: 1fr; }
+  .feedback-detail-meta { grid-template-columns: 1fr; }
+  .feedback-card-foot, .feedback-detail-head { align-items: flex-start; flex-direction: column; }
   .page-header {
     flex-direction: column;
   }

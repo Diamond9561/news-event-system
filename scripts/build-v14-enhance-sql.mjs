@@ -273,7 +273,9 @@ END$$
 DELIMITER ;
 CALL v14e_add_column_if_missing('sys_user', 'password_update_time', "DATETIME DEFAULT NULL COMMENT '最近一次修改密码时间'");
 CALL v14e_add_column_if_missing('sys_user', 'password_strength', "VARCHAR(16) NOT NULL DEFAULT 'weak' COMMENT '密码强度：weak/medium/strong'");
-DROP PROCEDURE IF EXISTS v14e_add_column_if_missing;`)
+DROP PROCEDURE IF EXISTS v14e_add_column_if_missing;
+ALTER TABLE event MODIFY COLUMN status VARCHAR(16) NOT NULL DEFAULT 'tracking' COMMENT 'tracking追踪中/phase_completed阶段性完成/ended已结束/paused暂停追踪';
+ALTER TABLE sys_announcement MODIFY COLUMN status TINYINT NOT NULL DEFAULT 1 COMMENT '1已发布 0已下线 2草稿';`)
 
 lines.push(`-- 账号安全演示数据：不同账号使用不同的历史修改时间和真实强度。
 UPDATE sys_user SET password_update_time='2025-07-12 10:20:00', password_strength='weak' WHERE id=1;

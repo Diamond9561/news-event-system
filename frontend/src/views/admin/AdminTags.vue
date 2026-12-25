@@ -39,7 +39,7 @@
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe style="width: 100%">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="tagName" label="标签名称" min-width="180" show-overflow-tooltip />
+        <el-table-column label="标签名称" min-width="200"><template #default="{ row }"><ExpandableText :text="row.tagName" :lines="2" /></template></el-table-column>
         <el-table-column prop="tagType" label="标签类型" width="140" />
         <el-table-column label="状态" width="90">
           <template #default="{ row }">
@@ -100,6 +100,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getTagList, createTag, updateTag, deleteTag } from '@/api/tag'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const loading = ref(false)
 const saving = ref(false)

@@ -47,8 +47,8 @@
         <el-table-column prop="model" label="模型" width="125" />
         <el-table-column label="结果" width="78"><template #default="{row}"><el-tag size="small" :type="row.success===1?'success':'danger'">{{ row.success===1?'成功':'失败' }}</el-tag></template></el-table-column>
         <el-table-column label="耗时" width="88"><template #default="{row}">{{ row.durationMs }} ms</template></el-table-column>
-        <el-table-column prop="requestSummary" label="请求摘要" min-width="190" show-overflow-tooltip />
-        <el-table-column prop="errorMessage" label="错误信息" min-width="170" show-overflow-tooltip />
+        <el-table-column label="请求摘要" min-width="230"><template #default="{row}"><ExpandableText :text="row.requestSummary" :lines="2" /></template></el-table-column>
+        <el-table-column label="错误信息" min-width="210"><template #default="{row}"><ExpandableText :text="row.errorMessage || '—'" :lines="2" /></template></el-table-column>
       </el-table>
     </section>
   </div>
@@ -59,6 +59,7 @@ import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import * as echarts from 'echarts'
 import AiBadge from '@/components/AiBadge.vue'
 import { getAiStats } from '@/api/ai'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const loading = ref(false); const errorMessage = ref('')
 const pieRef = ref(null); const barRef = ref(null)

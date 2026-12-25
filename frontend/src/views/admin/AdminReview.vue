@@ -45,10 +45,10 @@
         <el-card shadow="never">
           <el-table v-loading="pendingLoading" :data="pendingList" border stripe>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+            <el-table-column label="标题" min-width="260"><template #default="{ row }"><button type="button" class="review-title-link" @click="openDetail(row)">{{ row.title }}</button></template></el-table-column>
             <el-table-column prop="categoryName" label="分类" width="90" />
             <el-table-column prop="sourceName" label="信源" width="110" />
-            <el-table-column prop="eventName" label="关联事件" width="150" show-overflow-tooltip />
+            <el-table-column label="关联事件" width="170"><template #default="{ row }"><ExpandableText :text="row.eventName || '未关联事件'" :lines="1" :threshold="14" /></template></el-table-column>
             <el-table-column prop="region" label="地区" width="80" />
             <el-table-column label="操作" width="310" fixed="right">
               <template #default="{ row }">
@@ -66,10 +66,10 @@
         <el-card shadow="never">
           <el-table v-loading="publishedLoading" :data="publishedList" border stripe>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+            <el-table-column label="标题" min-width="260"><template #default="{ row }"><button type="button" class="review-title-link" @click="openDetail(row)">{{ row.title }}</button></template></el-table-column>
             <el-table-column prop="categoryName" label="分类" width="90" />
             <el-table-column prop="sourceName" label="信源" width="110" />
-            <el-table-column prop="eventName" label="关联事件" width="150" show-overflow-tooltip />
+            <el-table-column label="关联事件" width="170"><template #default="{ row }"><ExpandableText :text="row.eventName || '未关联事件'" :lines="1" :threshold="14" /></template></el-table-column>
             <el-table-column label="发布时间" width="160">
               <template #default="{ row }">{{ formatTime(row.publishTime) }}</template>
             </el-table-column>
@@ -97,7 +97,7 @@
             <el-button size="small" @click="loadMyRecords(myRecordPage.pageNum)">刷新</el-button>
           </div>
           <div v-loading="myRecordsLoading" class="my-records-timeline">
-            <ReviewTimeline :records="myRecords" show-news-title />
+            <ReviewTimeline :records="myRecords" show-news-title clickable-news @news-click="openRecordNews" />
           </div>
           <div class="records-pagination">
             <el-pagination v-model:current-page="myRecordPage.pageNum" :page-size="myRecordPage.pageSize" :total="myRecordPage.total" layout="total, prev, pager, next" background @current-change="loadMyRecords" />
@@ -127,7 +127,7 @@
 
     <!-- 稿件详情与原文对照核对 -->
     <el-drawer v-model="detailVisible" title="稿件详情与原文对照核对" size="92%">
-      <div v-if="detailRow" class="detail-body">
+      <div v-if="detailRow" v-loading="detailLoading" class="detail-body">
         <section class="comparison-checklist">
           <div class="checklist-title"><strong>发布前核对清单</strong><span>请逐项确认后再通过或驳回</span></div>
           <div v-for="check in comparisonChecks" :key="check.key" class="check-item" :class="{ passed: check.passed, warning: !check.passed }">
@@ -160,6 +160,11 @@
             <div class="original-summary-box"><span>原文摘要/核对摘录</span><p>{{ detailRow.summary || '暂无摘要' }}</p></div>
             <div class="original-tip"><strong>核对提示</strong><p>重点核对标题表述、数字口径、发布时间、配图内容和来源链接。带“!”的项目需要人工确认后再处理。</p></div>
 
+            <section class="review-history-section">
+              <div class="column-head"><span class="column-index">03</span><div><h3>此前审核历史</h3><small>提交、驳回、修改重提与通过记录</small></div></div>
+              <div v-loading="detailRecordsLoading"><ReviewTimeline :records="detailRecords" compact /></div>
+            </section>
+
             <section class="ai-review-box">
           <div class="ai-review-head">
             <div><AiBadge label="AI 审核辅助" /><span>风险、一致性、敏感词与存疑点</span></div>
@@ -185,17 +190,18 @@
           </section>
         </div>
 
-        <section class="review-history-section">
-          <div class="column-head"><span class="column-index">03</span><div><h3>此前审核历史</h3><small>提交、驳回、修改重提与通过记录</small></div></div>
-          <div v-loading="detailRecordsLoading"><ReviewTimeline :records="detailRecords" compact /></div>
-        </section>
       </div>
       <template #footer>
-        <div v-if="detailRow" class="drawer-audit-footer">
+        <div v-if="detailRow?.status === 'pending'" class="drawer-audit-footer">
           <el-input v-model="approveComment" placeholder="通过意见（选填，默认记录为“审核通过”）" maxlength="300" class="approve-comment-input" />
           <el-button type="danger" plain :loading="rejectLoading" @click="openReject(detailRow)">驳回并填写意见</el-button>
           <el-button type="success" :loading="approveLoading" @click="approveFromDrawer">通过并发布</el-button>
         </div>
+        <div v-else-if="detailRow?.status === 'published'" class="drawer-audit-footer drawer-readonly-footer">
+          <span>稿件当前已发布，如需撤回请填写下线原因并确认。</span>
+          <el-button type="warning" plain @click="offlineFromDrawer">下线该稿件</el-button>
+        </div>
+        <div v-else-if="detailRow" class="drawer-readonly-note">当前状态：{{ statusText(detailRow.status) }}，此状态仅支持查看详情与历史记录。</div>
       </template>
     </el-drawer>
 
@@ -226,6 +232,7 @@ import { getNewsPage } from '@/api/news'
 import { aiReviewAssist } from '@/api/ai'
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
+import ExpandableText from '@/components/ExpandableText.vue'
 import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
 
 const route = useRoute()
@@ -255,6 +262,7 @@ const myRecordPage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
 
 const detailVisible = ref(false)
 const detailRow = ref(null)
+const detailLoading = ref(false)
 const detailRecords = ref([])
 const detailRecordsLoading = ref(false)
 const approveComment = ref('')
@@ -461,13 +469,41 @@ async function handleOffline(row) {
   fetchStats()
 }
 
-function openDetail(row) {
-  detailRow.value = row
+async function offlineFromDrawer() {
+  if (!detailRow.value) return
+  try {
+    await handleOffline(detailRow.value)
+    detailVisible.value = false
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e.response?.data?.message || '下线失败')
+  }
+}
+
+async function openDetail(row) {
+  if (!row) return
+  const newsId = row.newsId || row.id
+  detailRow.value = { ...row, id: newsId }
   aiAssist.value = null
   aiAssistError.value = ''
   approveComment.value = ''
   detailVisible.value = true
-  loadDetailRecords(row.id)
+  detailLoading.value = true
+  try {
+    const [detailRes] = await Promise.all([
+      getNewsDetail(newsId),
+      loadDetailRecords(newsId),
+    ])
+    if (detailRes.result) detailRow.value = { ...row, ...detailRes.result, id: newsId }
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '稿件详情加载失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function openRecordNews(record) {
+  if (!record?.newsId) return
+  openDetail({ id: record.newsId, newsId: record.newsId, title: record.newsTitle })
 }
 
 async function loadDetailRecords(newsId) {
@@ -697,6 +733,11 @@ onMounted(async () => {
 .original-column .ai-review-box { margin-top: 11px; }
 .review-history-section { margin-top: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #dbe4ef; }
 .drawer-audit-footer { display: flex; align-items: center; gap: 9px; padding: 3px 1px; }
+.review-title-link { max-width: 100%; padding: 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 600; line-height: 1.5; text-align: left; cursor: pointer; }
+.review-title-link:hover { color: #1e40af; text-decoration: underline; }
+.drawer-readonly-footer { justify-content: flex-end; }
+.drawer-readonly-footer span { margin-right: auto; color: #64748b; font-size: 12px; }
+.drawer-readonly-note { padding: 8px 10px; border-radius: 7px; background: #f1f5f9; color: #64748b; font-size: 12px; text-align: center; }
 .approve-comment-input { flex: 1; min-width: 220px; }
 
 .records-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }

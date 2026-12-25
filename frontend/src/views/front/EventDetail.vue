@@ -20,7 +20,7 @@
               <span>{{ event.eventType || '综合事件' }}</span><span>{{ event.region || '全球' }}</span>
             </div>
             <h1>{{ event.eventName }}</h1>
-            <p class="hero-progress"><b>最新进展</b>{{ event.latestProgress || '暂无最新进展' }}</p>
+            <div class="hero-progress"><b>最新进展</b><div class="progress-paragraphs"><p v-for="(paragraph, index) in progressParagraphs" :key="index">{{ paragraph }}</p></div></div>
             <div class="hero-meta">
               <span>开始：{{ formatTime(event.startTime) }}</span>
               <span v-if="event.endTime">结束：{{ formatTime(event.endTime) }}</span>
@@ -51,7 +51,7 @@
           <main class="event-main">
             <section class="content-panel">
               <div class="panel-head"><span class="line"></span><h2>事件背景</h2></div>
-              <p class="background-text">{{ event.description || '暂无事件背景说明' }}</p>
+              <div class="background-text"><p v-for="(paragraph, index) in backgroundParagraphs" :key="index">{{ paragraph }}</p></div>
               <figure v-if="event.imageCaption" class="caption-note"><figcaption>{{ event.imageCaption }} · {{ event.imageCredit || '资料图片' }}</figcaption></figure>
             </section>
 
@@ -156,6 +156,8 @@ const aiReport = ref(null)
 const reportLoading = ref(false)
 
 const canFollow = computed(() => ['USER','ANALYST'].includes(userStore.roleCode))
+const backgroundParagraphs = computed(() => splitParagraphs(event.value?.description))
+const progressParagraphs = computed(() => splitParagraphs(event.value?.latestProgress))
 const timelineNodes = computed(() => {
   if (event.value?.timeline?.length) return event.value.timeline
   return (event.value?.newsList || []).map((item) => ({
@@ -170,6 +172,9 @@ const reportSections = [
 ]
 
 function formatTime(value) { return formatDateTime(value) }
+function splitParagraphs(value) {
+  return String(value || '').split(/\r?\n+\s*/).map((item) => item.trim()).filter(Boolean)
+}
 function focusText(level) { return { high:'高度关注', watch:'重点关注', normal:'普通关注' }[level] || '相关事件' }
 function nodeTypeText(type) { return { background:'背景', progress:'进展', response:'响应', impact:'影响' }[type] || '进展' }
 function participantTypeText(type) { return { country:'国家', org:'机构', person:'人物' }[type] || '主体' }
@@ -256,8 +261,9 @@ onMounted(fetchDetail)
 .hero-tags .focus-badge { background: #c81e1e; color: #fff; font-weight: 700; }
 .focus-watch .focus-badge { background: #d97706; } .focus-normal .focus-badge { background: #475569; }
 .hero-content h1 { margin: 11px 0 10px; color: #14243b; font-size: clamp(25px,2.8vw,35px); line-height: 1.35; }
-.hero-progress { margin: 0 0 10px; padding: 10px 12px; border-radius: 7px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.7; }
-.hero-progress b { margin-right: 7px; color: #c81e1e; }
+.hero-progress { margin: 0 0 10px; padding: 10px 12px; border-radius: 7px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.7; }
+.hero-progress b { color: #c81e1e; }
+.progress-paragraphs p { margin: 0 0 6px; } .progress-paragraphs p:last-child { margin-bottom: 0; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 15px; color: #94a3b8; font-size: 10px; }
 .hero-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-report-btn { color: #fff; border: none; background: linear-gradient(135deg,#1d4ed8,#7c3aed); }
@@ -272,6 +278,7 @@ onMounted(fetchDetail)
 .panel-head h2 { margin: 0; color: #172b45; font-size: 17px; }
 .panel-head small { margin-left: auto; color: #94a3b8; font-size: 10px; }
 .background-text { margin: 0; color: #42526b; font-size: 15px; line-height: 1.9; }
+.background-text p { margin: 0 0 10px; text-indent: 2em; } .background-text p:last-child { margin-bottom: 0; }
 .caption-note { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
 .caption-note figcaption { color: #94a3b8; font-size: 10px; }
 

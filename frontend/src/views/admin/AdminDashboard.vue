@@ -84,7 +84,7 @@
             <el-tag size="small" effect="plain" type="info">{{ actionText(row.action) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="detail" label="详情" min-width="240" show-overflow-tooltip />
+        <el-table-column label="详情" min-width="280"><template #default="{ row }"><ExpandableText :text="row.detail" :lines="2" /></template></el-table-column>
         <template #empty>
           <el-empty description="暂无操作日志" />
         </template>
@@ -103,6 +103,7 @@ import { getCategoryList } from '@/api/category'
 import { getNewsPage } from '@/api/news'
 import { getEventList } from '@/api/event'
 import { getLogs } from '@/api/logs'
+import ExpandableText from '@/components/ExpandableText.vue'
 
 const router = useRouter()
 
