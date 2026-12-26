@@ -19,7 +19,8 @@ BASE = "photorealistic editorial news photograph, natural available light, reali
 AVOID = (
     "text, letters, words, numbers, captions, logo, brand mark, watermark, readable signage, "
     "license plate, insignia, emblem, illustration, painting, cartoon, CGI, low resolution, blur, "
-    "warped anatomy, duplicate objects, distorted hands"
+    "warped anatomy, extra limbs, fused fingers, distorted hands, duplicate objects, duplicate hoop, "
+    "duplicate barbell, dorsal fin, extra blades, garbled lettering"
 )
 
 PROMPTS: dict[str, str] = {
@@ -350,7 +351,51 @@ RETRY7_PROMPTS: dict[str, str] = {
     "news-069.webp": "close-up still life of traditional Chinese calligraphy brushes resting on a bamboo brush rack beside a carved inkstone and ink stick, blank rice paper blurred at the lower edge, wooden desk, no visible writing, characters, letters, seals, logos or text",
 }
 
-ALL_PROMPTS = {**PROMPTS, **EXTRA_PROMPTS, **RETRY_PROMPTS, **RETRY2_PROMPTS, **RETRY3_PROMPTS, **RETRY4_PROMPTS, **RETRY5_PROMPTS, **RETRY6_PROMPTS, **RETRY7_PROMPTS}
+AUDIT_FIX_PROMPTS: dict[str, str] = {
+    "news-007.webp": "distant freight train made of rectangular intermodal containers crossing golden farmland at sunset, pure dark silhouette, no visible surface detail or lettering",
+    "news-043.webp": "plain health insurance card with a deliberately blurred private face beside a stethoscope on a clinic desk, clean still life, no readable text or people",
+    "news-055.webp": "one orange basketball passing through exactly one basketball hoop seen from above, clean wooden court, no people and no second hoop",
+    "news-062.webp": "five Chinese people seated around one wooden table talking in a simple community meeting room, medium wide view from behind and side, blank pale walls",
+    "news-064.webp": "outdoor employment service event in a small Chinese town square, job seekers seen from behind speaking with advisers under plain white canopy tents, wide view",
+    "news-079.webp": "displaced families seen from behind carrying completely plain white food sacks through a dusty aid camp, workers far ahead, respectful wide view, no visible faces",
+    "news-089.webp": "female artistic gymnast in a plain red leotard performing a controlled graceful scale on a balance beam, full body side view, anatomically correct hands and limbs, simple gymnasium",
+    "news-098.webp": "weightlifter in a plain red singlet lifting a smooth blank black barbell overhead, medium wide side view, blurred arena, no engraved plates or logos",
+    "news-102.webp": "badminton player in a red shirt jumping to smash on a wooden indoor court, holding one racket, shuttlecock in air, natural limbs and proportions",
+    "news-110.webp": "finless porpoise in clear blue water, smooth rounded back with no dorsal fin, accurate natural side profile, no dolphin or shark fin",
+    "news-111.webp": "female diver in a plain red swimsuit in midair performing a straight dive, both arms visible and symmetrical, anatomically correct limbs, plain diving hall",
+    "news-115.webp": "two Olympic fencers in white protective jackets and black wire-mesh masks lunging with long thin fencing swords on a blue fencing strip, correct sports gear",
+    "news-119.webp": "recurve bow and several arrows lying on green grass at an outdoor archery range, targets softly blurred behind, clean still life, no people",
+    "news-123.webp": "content moderator seen from behind wearing headphones, monitor showing only neutral blurred landscape thumbnails and abstract interface, no faces or hands on screen, no readable text",
+    "news-130.webp": "one clean communications satellite with extended solar panels orbiting above Earth, peaceful space scene, no debris or explosion",
+    "news-131.webp": "one blue-white-yellow volleyball suspended above an indoor volleyball net in a plain gym, no people and no hands, realistic net geometry",
+    "news-141.webp": "white multi-rotor electric vertical takeoff and landing aircraft hovering over a plain city rooftop pad at sunset, several small propellers, no wings or jet engines",
+    "news-147.webp": "sports broadcast control room photographed from behind three operators wearing headsets, monitors showing blurred generic sports courts, no visible faces or readable text",
+    "news-152.webp": "large indoor live concert, one singer on a distant stage and a wide audience seen from behind, colorful stage lights, clean generic stage without conference desks",
+    "news-167.webp": "two steel high-voltage power pylons silhouetted against sunset, clean parallel continuous power lines, open countryside, simple symmetrical composition",
+    "news-174.webp": "one white wind turbine with exactly three blades on a green mountain ridge under an overcast sky, clean mechanical geometry",
+    "news-180.webp": "three rural Chinese elders seen from behind walking together along a village lane, plain jackets, stone houses and trees, natural posture, no faces visible",
+    "news-193.webp": "community public hearing hall seen from the back, rows of residents facing a small panel on a distant stage, only backs of heads, no raised hands or flags",
+    "news-197.webp": "wide distant warehouse aisle stacked with smooth completely plain white sacks, two workers seen only from behind far away, clean unmarked surfaces",
+    "news-204.webp": "medium distant container ship sailing at dusk, plain dark hull in shadow, stacked blank containers, wide sea, featureless hull without lettering",
+    "event-003.webp": "offshore wind farm in a calm blue-gray sea, every turbine has exactly three clean blades, consistent physical geometry, serene wide view",
+    "event-012.webp": "Chinese neighborhood residents seated in rows at a community meeting in a plain hall, photographed from behind and side, calm natural posture, no mass raised hands",
+    "event-018.webp": "realistic empty athletics stadium seen from track level, straight red running lanes in front and clean green field beside them, correct continuous geometry, daylight",
+    "event-019.webp": "older Chinese adults using simple outdoor community fitness equipment in a sunny park, medium wide scene with natural realistic faces and hands at moderate distance",
+    "event-021.webp": "humanitarian aid workers seen from behind handing water and blankets to displaced families in a dusty damaged Middle Eastern city, respectful wide scene, no visible faces",
+}
+
+ALL_PROMPTS = {
+    **PROMPTS,
+    **EXTRA_PROMPTS,
+    **RETRY_PROMPTS,
+    **RETRY2_PROMPTS,
+    **RETRY3_PROMPTS,
+    **RETRY4_PROMPTS,
+    **RETRY5_PROMPTS,
+    **RETRY6_PROMPTS,
+    **RETRY7_PROMPTS,
+    **AUDIT_FIX_PROMPTS,
+}
 
 
 def main() -> None:

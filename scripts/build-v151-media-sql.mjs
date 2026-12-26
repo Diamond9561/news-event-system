@@ -11,7 +11,16 @@ function queryJson(sql) {
   return JSON.parse(execFileSync('docker', ['exec', '-e', 'MYSQL_PWD=' + env.MYSQL_APP_PASSWORD, 'news-event-mysql', 'mysql', '-unews_app', '-N', '--raw', '--default-character-set=utf8mb4', 'news_event', '-e', sql], { encoding: 'utf8' }).trim())
 }
 const q = (value) => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/\r?\n/g, '\\n') + "'"
-const mediaCredit = 'AI 生成 · 演示配图'
+const newsCreditRows = queryJson("SELECT JSON_ARRAYAGG(JSON_OBJECT('id',n.id,'credit',COALESCE(CONCAT(s.name,'资料图'),'资料图片'))) FROM news n LEFT JOIN news_source s ON s.id=n.source_id")
+const newsCreditById = new Map(newsCreditRows.map((item) => [Number(item.id), item.credit]))
+const eventCreditById = new Map(Object.entries({
+  1: '卫星影像资料', 2: '行业资料图', 3: '能源机构资料图', 4: '航天机构资料图', 5: '气象资料图',
+  6: '地方资料图', 7: '港口资料图', 8: '科技资料图', 9: '社区资料图', 10: '生态资料图',
+  11: '会议资料图', 12: '基层资料图', 13: '铁路资料图', 14: '能源资料图', 15: '城市资料图',
+  16: '文化资料图', 17: '文博资料图', 18: 'Chris Schiemann / Wikimedia Commons（CC BY-SA 4.0）',
+  19: '全民健身资料图', 20: '能源资料图', 21: '人道救援资料图', 22: '教育资料图',
+  23: '城市资料图', 24: '医疗资料图', 25: '算力资料图',
+}).map(([id, credit]) => [Number(id), credit]))
 const changedImageFiles = new Set(execFileSync('git', ['diff', '--name-only', '1475673..69b7f2f', '--', 'frontend/public/images/demo'], { encoding: 'utf8' })
   .split(/\r?\n/).filter((file) => file.endsWith('.webp')).map((file) => path.basename(file)))
 const imageDir = path.join(root, 'frontend', 'public', 'images', 'demo')
@@ -31,7 +40,7 @@ const newsImages = [
   [88, 'news-171.webp', '现代化工业生产设备与自动化车间（示意图）'],
   [12, 'news-172.webp', '洁净室内技术人员操作晶圆生产设备（示意图）'],
   [14, 'news-173.webp', '港口集装箱堆场与岸桥（示意图）'],
-  [18, 'news-174.webp', '山地风电机组群（示意图）'],
+  [18, 'news-174.webp', '山地风力发电机组（示意图）'],
   [24, 'news-175.webp', '运载火箭发射升空（示意图）'],
   [25, 'news-176.webp', '中国空间站在轨飞行（示意图）'],
   [26, 'news-177.webp', '学生参观航天科普场馆（示意图）'],
@@ -54,7 +63,7 @@ const newsImages = [
   [79, 'news-194.webp', '青少年文化交流活动现场（示意图）'],
   [83, 'news-195.webp', '农田灌溉渠系与耕地（示意图）'],
   [108, 'news-196.webp', '钢铁冶炼厂区（示意图）'],
-  [113, 'news-197.webp', '人道主义物资仓库中的饮用水与救援物资（示意图）'],
+  [113, 'news-197.webp', '人道主义物资仓库中的救援物资（示意图）'],
   [114, 'news-198.webp', '医院应急发电机夜间运行场景（示意图）'],
   [115, 'news-199.webp', '人道救援物资领取现场（示意图）'],
   [118, 'news-200.webp', '实验室科研人员与青年学者（示意图）'],
@@ -90,10 +99,10 @@ const events = [
   [15, 'event-015.webp', '高速列车驶过城市高架桥（示意图）'],
   [16, 'event-016.webp', '京剧演员舞台表演（示意图）'],
   [17, 'event-017.webp', '考古人员在探方中清理文物（示意图）'],
-  [18, 'event-018.webp', '标准田径跑道与绿茵场（示意图）'],
+  [18, 'event-018.webp', '标准田径跑道与绿茵场（资料图）'],
   [19, 'event-019.webp', '公园户外健身设施（示意图）'],
   [20, 'event-020.webp', '海上风电机组（示意图）'],
-  [21, 'event-021.webp', '人道主义危机后的街区与居民（示意图）'],
+  [21, 'event-021.webp', '人道主义救援协调现场（示意图）'],
   [22, 'event-022.webp', '乡村学校学生在校园活动（示意图）'],
   [23, 'event-023.webp', '现代城市公共空间与建筑（示意图）'],
   [24, 'event-024.webp', '医生开展远程视频问诊（示意图）'],
@@ -113,7 +122,7 @@ const banners = [
 
 const existingCaptions = {
   'news-004.webp': '人工智能芯片实验室科研人员（示意图）',
-  'news-007.webp': '中欧班列集装箱货运列车穿越田野（示意图）',
+  'news-007.webp': '集装箱货运列车穿越金色田野（示意图）',
   'news-008.webp': '山地柑橘园采摘与乡村观光（示意图）',
   'news-014.webp': '多边圆桌会议代表交流（示意图）',
   'news-016.webp': '洁净室技术人员检查晶圆（示意图）',
@@ -124,13 +133,13 @@ const existingCaptions = {
   'news-039.webp': '深海载人潜水器探索海底（示意图）',
   'news-040.webp': '机场货运区箱件与叉车装卸（示意图）',
   'news-041.webp': '高压输电线路、风电与光伏（示意图）',
-  'news-043.webp': '医生与老人交接就医结算卡（局部特写，示意图）',
+  'news-043.webp': '诊室桌面上的就医结算卡与听诊器（示意图）',
   'news-044.webp': '县域就业服务活动现场（示意图）',
   'news-045.webp': '执法人员走访小微企业（示意图）',
   'news-059.webp': '多边会议代表参会（示意图）',
   'news-060.webp': '自动化智能仓储生产线（示意图）',
   'news-062.webp': '基层立法联系点调研座谈现场（示意图）',
-  'news-064.webp': '农民工就业招聘服务现场（示意图）',
+  'news-064.webp': '县域就业服务活动现场（示意图）',
   'news-066.webp': '市场监管人员走访商户（示意图）',
   'news-069.webp': '传统书法毛笔与墨具陈设（示意图）',
   'news-072.webp': '社区居民议事座谈现场（示意图）',
@@ -139,7 +148,7 @@ const existingCaptions = {
   'news-080.webp': '高原诊所医生为老人问诊（示意图）',
   'news-096.webp': '平台数据界面可视化梳理（示意图）',
   'news-100.webp': '人道食品援助分发（示意图）',
-  'news-110.webp': '长江江豚在江面活动（示意图）',
+  'news-110.webp': '江豚物种侧面特写（资料图）',
   'news-112.webp': '风电、光伏与算力园区配套区域（示意图）',
   'news-113.webp': '平台收费项目可视化梳理（示意图）',
   'news-114.webp': '京津冀高铁列车驶过高架桥（示意图）',
@@ -147,22 +156,22 @@ const existingCaptions = {
   'news-125.webp': '县域商业街区与农贸市场（示意图）',
   'news-136.webp': '医院应急发电机供应保障（示意图）',
   'news-138.webp': '国际商品交易会展馆（示意图）',
-  'news-141.webp': '城市屋顶低空飞行器起降（示意图）',
+  'news-141.webp': '城市屋顶电动垂直起降飞行器起降（示意图）',
   'news-142.webp': '人道医疗帐篷与移动诊所（示意图）',
   'news-147.webp': '体育赛事转播控制室（示意图）',
   'news-151.webp': '人形机器人工业实训（示意图）',
   'news-153.webp': '青海高原光伏板下羊群（示意图）',
   'news-164.webp': '海底珊瑚修复作业（示意图）',
-  'news-098.webp': '举重杠铃与运动员双手特写（示意图）',
+  'news-098.webp': '举重运动员在比赛中举起杠铃（示意图）',
   'news-089.webp': '体操运动员在平衡木上比赛（示意图）',
   'news-111.webp': '跳水运动员空中翻腾（示意图）',
   'news-015.webp': '游泳运动员在泳道中竞速（示意图）',
-  'news-115.webp': '击剑运动员在赛场上交锋（示意图）',
-  'news-119.webp': '射箭运动员在户外瞄准（示意图）',
+  'news-115.webp': '击剑运动员在赛场上交锋（资料图）',
+  'news-119.webp': '户外射箭场的弓与箭（示意图）',
   'news-032.webp': '高山滑雪板在雪道滑行（示意图）',
   'news-135.webp': '速度滑冰运动员在冰面竞速（示意图）',
   'news-083.webp': '球拍、乒乓球与球台特写（示意图）',
-  'news-102.webp': '羽毛球运动员跳起扣杀（示意图）',
+  'news-102.webp': '羽毛球运动员室内挥拍扣杀（示意图）',
   'news-068.webp': '城市马拉松跑者驶过桥梁（示意图）',
   'news-139.webp': '短跑运动员跑道起跑动作（示意图）',
   'news-055.webp': '篮球穿过篮筐瞬间（示意图）',
@@ -185,10 +194,10 @@ const publishedRows = fs.readFileSync(path.join(root, 'docs', '配图核对清�
 
 const lines = ['-- v1.5.2 图片去重与专属配图（可重复执行）', 'SET NAMES utf8mb4;', 'USE news_event;', 'START TRANSACTION;']
 for (const [id, file, caption] of newsImages) {
-  lines.push('UPDATE news SET cover_image=' + q('/images/demo/' + file) + ', content_image=NULL, image_caption=' + q(caption) + ', image_credit=' + q(mediaCredit) + ' WHERE id=' + id + ';')
+  lines.push('UPDATE news SET cover_image=' + q('/images/demo/' + file) + ', content_image=NULL, image_caption=' + q(caption) + ', image_credit=' + q(newsCreditById.get(Number(id)) || '资料图片') + ' WHERE id=' + id + ';')
 }
 for (const [id, file, caption] of events) {
-  lines.push('UPDATE event SET cover_image=' + q('/images/demo/' + file) + ', image_caption=' + q(caption) + ', image_credit=' + q(mediaCredit) + ' WHERE id=' + id + ';')
+  lines.push('UPDATE event SET cover_image=' + q('/images/demo/' + file) + ', image_caption=' + q(caption) + ', image_credit=' + q(eventCreditById.get(Number(id)) || '资料图片') + ' WHERE id=' + id + ';')
 }
 for (const [id, file] of banners) {
   lines.push('UPDATE carousel_banner SET image_url=' + q('/images/demo/' + file) + ' WHERE id=' + id + ';')
@@ -197,7 +206,8 @@ for (const [file, caption] of Object.entries(existingCaptions)) {
   const row = publishedRows.find((item) => item.cover === file || item.content === file)
   if (!row) throw new Error('No published row for replacement image ' + file)
   const field = row.cover === file ? 'cover_image' : 'content_image'
-  lines.push('UPDATE news SET ' + field + '=' + q('/images/demo/' + file) + ', image_caption=' + q(caption) + ', image_credit=' + q(mediaCredit) + ' WHERE id=' + row.id + ';')
+  const captionClause = field === 'cover_image' ? ', image_caption=' + q(caption) : ''
+  lines.push('UPDATE news SET ' + field + '=' + q('/images/demo/' + file) + captionClause + ', image_credit=' + q(newsCreditById.get(Number(row.id)) || '资料图片') + ' WHERE id=' + row.id + ';')
 }
 lines.push('COMMIT;')
 fs.writeFileSync(path.join(root, 'sql', 'upgrade-v151-media.sql'), lines.join('\n') + '\n', 'utf8')
