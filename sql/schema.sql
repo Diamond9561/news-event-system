@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS news (
   content TEXT NULL COMMENT '详细介绍',
   cover_image VARCHAR(255) DEFAULT NULL COMMENT '封面图',
   content_image VARCHAR(255) DEFAULT NULL COMMENT '正文配图',
+  content_image_caption VARCHAR(255) DEFAULT NULL COMMENT '正文配图说明',
+  content_image_credit VARCHAR(128) DEFAULT NULL COMMENT '正文配图署名',
   image_caption VARCHAR(255) DEFAULT NULL COMMENT '图片说明',
   image_credit VARCHAR(128) DEFAULT NULL COMMENT '图片署名',
   source_id BIGINT DEFAULT NULL COMMENT '信源ID',

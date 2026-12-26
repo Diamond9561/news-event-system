@@ -145,12 +145,12 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="图注" prop="imageCaption">
-              <el-input v-model="form.imageCaption" placeholder="统一标注示意图" />
+              <el-input v-model="form.imageCaption" placeholder="描述照片的实际画面" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="图片署名" prop="imageCredit">
-              <el-input v-model="form.imageCredit" placeholder="如：新华社发、资料图片" />
+              <el-input v-model="form.imageCredit" placeholder="如：Pexels · 摄影：作者" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -223,7 +223,7 @@
               <span><b>结束</b>{{ formatTime(detailEvent.endTime) }}</span>
               <span><b>更新</b>{{ formatTime(detailEvent.updateTime || detailEvent.latestUpdateTime) }}</span>
             </div>
-            <p v-if="detailEvent.imageCaption" class="detail-caption">{{ detailEvent.imageCaption }} · {{ detailEvent.imageCredit || '资料图片' }}</p>
+            <p v-if="detailEvent.imageCaption" class="detail-caption">{{ detailEvent.imageCaption }} · {{ detailEvent.imageCredit || '图片来源' }}</p>
           </div>
         </div>
 
@@ -322,7 +322,7 @@ const form = reactive({
   latestProgress: '',
   coverImage: '',
   imageCaption: '',
-  imageCredit: '资料图片',
+  imageCredit: '',
   focusLevel: 'normal',
   status: 'tracking',
   startTime: '',
@@ -412,7 +412,7 @@ function resetForm() {
   form.latestProgress = ''
   form.coverImage = ''
   form.imageCaption = ''
-  form.imageCredit = '资料图片'
+  form.imageCredit = ''
   form.focusLevel = 'normal'
   form.status = 'tracking'
   form.startTime = ''
@@ -434,7 +434,7 @@ function openEdit(row) {
   form.latestProgress = row.latestProgress || ''
   form.coverImage = row.coverImage || ''
   form.imageCaption = row.imageCaption || ''
-  form.imageCredit = row.imageCredit || '资料图片'
+  form.imageCredit = row.imageCredit || ''
   form.focusLevel = row.focusLevel || 'normal'
   form.status = row.status || 'tracking'
   form.startTime = row.startTime ? String(row.startTime).replace('T', ' ').slice(0, 19) : ''

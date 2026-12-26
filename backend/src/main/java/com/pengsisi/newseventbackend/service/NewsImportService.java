@@ -48,23 +48,11 @@ public class NewsImportService {
     );
 
     private static final Set<String> ALLOWED_IMAGES = Set.of(
-            "/images/demo/hero-aerospace.webp",
-            "/images/demo/hero-high-speed-rail.webp",
-            "/images/demo/hero-green-ecology.webp",
-            "/images/demo/hero-tech-innovation.webp",
-            "/images/demo/category-politics.webp",
-            "/images/demo/category-economy.webp",
-            "/images/demo/category-culture.webp",
-            "/images/demo/category-rural.webp",
-            "/images/demo/category-sports.webp",
-            "/images/demo/category-livelihood.webp",
-            "/images/demo/category-climate.webp",
-            "/images/demo/category-international-shipping.webp",
             "/images/demo/fallback.svg"
     );
 
     private boolean allowedImage(String path) {
-        return ALLOWED_IMAGES.contains(path) || path.matches("^/images/demo/news-\\d{3}\\.webp$");
+        return ALLOWED_IMAGES.contains(path) || path.matches("^/images/demo/news-(?:0(?:0[1-9]|[1-9]\\d)|1\\d{2}|2(?:0\\d|1[0-2]))\\.webp$");
     }
 
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -93,8 +81,8 @@ public class NewsImportService {
                 "中国元首外交与全球治理",
                 "/images/demo/news-001.webp",
                 "/images/demo/news-002.webp",
-                "新闻配图（示意图）",
-                "资料图片",
+                "新闻配图",
+                "图片来源",
                 "时政|中国"
         };
         StringBuilder sb = new StringBuilder();
@@ -362,8 +350,8 @@ public class NewsImportService {
             req.setEventId(event != null ? event.getId() : null);
             req.setCoverImage(row.get("封面图"));
             req.setContentImage(row.get("正文配图"));
-            req.setImageCaption(StringUtils.hasText(row.get("图注")) ? row.get("图注") : "新闻配图（示意图）");
-            req.setImageCredit(StringUtils.hasText(row.get("图片署名")) ? row.get("图片署名") : "资料图片");
+            req.setImageCaption(StringUtils.hasText(row.get("图注")) ? row.get("图注") : "新闻配图");
+            req.setImageCredit(StringUtils.hasText(row.get("图片署名")) ? row.get("图片署名") : "图片来源");
             req.setTagIds(tagIds);
 
             if (commit) {

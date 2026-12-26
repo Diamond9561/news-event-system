@@ -1,10 +1,11 @@
-# 国际新闻事件管理系统（v1.5.2 综合改造版）
+# 国际新闻事件管理系统（v1.6.4 真实照片与图片灯箱版）
 
 基于 Spring Boot 3 + MyBatis-Plus + MySQL + Vue 3 + Element Plus + ECharts 的国际新闻事件管理系统，用于课程项目演示。系统以**中国主题为主、国际主题为辅**，覆盖新闻采编、审核发布、事件追踪、分类主题页、个人关注与收藏、消息通知、批量导入、研判统计和五类角色个人中心。
 
 > 说明：仓库中的 `国际新闻事件管理系统-项目完成情况汇总.docx` 是阶段性汇总记录，不是当前完整功能说明。当前功能、数据规模、升级方式和测试结果以本 README、SQL 脚本和测试集为准。
 >
-> **v1.5.2 当前版本**：在 v1.5.1 基础上统一可点击标题为普通正文色与悬停下划线，返回上一页固定在页面右上角顶栏，长页面右下角增加回顶按钮；研判工作台高度关注事件可进入详情，图表卡片可查看明细。用本地 RealVisXL Lightning 重制 140 张 1280×720 专属图片（81 张缺口图与 59 张原图问题项），130 张新闻封面、已发布 164 张专属图、25 张事件封面和 8 张轮播图共 245 个引用，245 个路径与 245 个 MD5 全部唯一；全量核对结果见 `docs/v1.5.2全量图片核对清单.md`。升级步骤见 [v1.4 部署升级步骤](#v14-部署升级步骤)，AI 配置与演示见 [AI 功能](#ai-功能)。
+> **v1.6.4 当前版本**：245 张旧 AI 配图全部替换为 Pexels 真实照片，统一为 1280×720 WebP，245 个路径和 245 个 MD5 全部唯一；未使用新闻原文照片。删除全部旧 AI 文件和未引用图片，仓库仅保留 245 张在用照片。新闻正文新增独立图注与署名，详情页封面图和正文图均可点击进入灯箱，支持放大、左右切换、关闭、键盘操作以及手机双指缩放与拖动。核对与验收见 `docs/v1.5.2全量图片核对清单.md`、`docs/图片问题整改与更换前后对照清单.md`。
+> **v1.5.2 历史版本**：在 v1.5.1 基础上统一可点击标题为普通正文色与悬停下划线，返回上一页固定在页面右上角顶栏，长页面右下角增加回顶按钮；研判工作台高度关注事件可进入详情，图表卡片可查看明细。该版本曾使用本地 RealVisXL Lightning 重制 140 张专属图片，这些旧 AI 图片已在 v1.6.4 中全部替换。升级步骤见 [v1.4 部署升级步骤](#v14-部署升级步骤)，AI 配置与演示见 [AI 功能](#ai-功能)。
 > **v1.4 补充完善**：账号安全概览与弹框改密、数据库驱动后台图标菜单、完整审核链与左右原文对照、事件多状态、完整公告、真实导入报告、通知详情、运营八标签页详情操作、可拖动 AI 悬浮按钮。补充验证脚本为 `sql/upgrade-v14-enhance.sql`。
 
 ## 项目定位
@@ -15,7 +16,7 @@
 - 国际主题保留红海航运、全球芯片供应链、欧洲能源转型、全球气候应对、加沙人道主义救援等对照内容，中东内容保留但不占主体。
 - 信源以中国国内权威媒体为主：央视网、新华社、人民网、中国新闻网、中国政府网、光明网、经济日报、中国日报、中国青年报；国际信源保留路透社、BBC、半岛电视台少量对照。
 - 原文链接以中国国内站点为主；演示数据使用“信源主页 + `#demo-news-<id>` 定位片段”的可访问地址，不代表具体文章原文，详情页保留原文入口但注明演示数据性质。
-- 不引入 Spring Security、Redis、消息队列、自动爬虫；不批量复制外站全文、图片和视频；页面图片均为示意配图，不热链外站图片。
+- 不引入 Spring Security、Redis、消息队列、自动爬虫；不批量复制外站全文和视频；页面图片均保存为本地 Pexels 实拍照片，不热链外站图片。
 
 ## 技术栈
 
@@ -1055,8 +1056,9 @@ AI_MODEL=qwen-plus
 - **AI 拖动**：悬浮按钮支持指针/触摸拖动、边缘吸附、位置写入 `localStorage`、双击和面板内按钮恢复右下角；聊天面板根据按钮位置自动避让屏幕边界。
 - **v1.4.5 细节修复**：AI 问答面板标题栏可拖动并记忆位置，移动端全屏不拖动；个人中心意见反馈改为概览、记录列表、提交弹框和详情弹框；四个后台角色菜单统一 12px 图标文字间距；新闻管理可查看完整内容、2-5 个历史版本快照与差异及附件；事件背景/进展均为 4/3 段专属内容；我的稿件四个状态均先预览再操作；导入报告、评论和后台表格长文本改为点击展开或详情弹框。
 - **v1.5 细节修复**：后台事件名称可打开完整详情抽屉，关联新闻跳转后返回可恢复事件详情；所有后台角色顶部增加“回到首页”，后台与主要前台目的地统一提供“返回上一页”；个人中心菜单/稿件标签、运营标签与评论筛选、新闻检索和事件筛选写入查询参数，返回时恢复来源标签、筛选和滚动位置；48 条草稿/待审/驳回/下线新闻封面逐张核对并同步图注署名；运营管理举报、公告、轮播、反馈、敏感词、字典和备份均支持标题查看详情，反馈长内容可单行截断并展开；首页最新评论可点击查看 200 字以上长评论全文并跳转所属新闻。
-- **v1.5.2 当前版本**：个人中心和后台列表可点击标题统一为同色同字重，悬停时出现底部下划线；返回上一页从前台内容区移到粘性顶栏右侧，后台顶栏右侧同步固定，滚动任意位置可点；新增右下角回顶按钮，位于 AI 悬浮按钮上方且面板展开时自动避让；研判工作台高度关注事件跳转事件详情，7 类图表明细可查看。新闻、事件和轮播图资产统一重整，新增文件 `news-165.webp` 至 `news-212.webp`、`event-001.webp` 至 `event-025.webp`、`banner-001.webp` 至 `banner-008.webp`，245 个图片引用、路径和 MD5 全部唯一；全部新图逐张打开原文件复核。修复 AI 问答面板打开时 scoped CSS 误将 `body.ai-chat-open` 整体透明度设为零导致的全站白屏。
+- **v1.5.2 历史版本**：个人中心和后台列表可点击标题统一为同色同字重，悬停时出现底部下划线；返回上一页从前台内容区移到粘性顶栏右侧，后台顶栏右侧同步固定，滚动任意位置可点；新增右下角回顶按钮，位于 AI 悬浮按钮上方且面板展开时自动避让；研判工作台高度关注事件跳转事件详情，7 类图表明细可查看。新闻、事件和轮播图资产统一重整，新增文件 `news-165.webp` 至 `news-212.webp`、`event-001.webp` 至 `event-025.webp`、`banner-001.webp` 至 `banner-008.webp`，245 个图片引用、路径和 MD5 全部唯一；该版本图片已在 v1.6.4 全量替换为 Pexels 实拍照片。修复 AI 问答面板打开时 scoped CSS 误将 `body.ai-chat-open` 整体透明度设为零导致的全站白屏。
 - **全量图片复核整改**：逐张打开 245 张原文件，替换 30 张存在畸形手、变形脸、多指、肢体扭曲、物种/器械错误、几何错乱或图文不符的问题图片；`image_credit` 按信源与题材保持多样化，页面不再出现“AI 生成”署名。更新全量 MD5 清单及更换前后对照清单；旧库追加执行 `sql/upgrade-v152-media-audit.sql`。
+- **v1.6.4 真实照片与灯箱**：245 张旧 AI 配图全部替换为 Pexels 真实照片（1280×720 WebP，路径与 MD5 全部唯一），删除旧 AI 文件、未引用分类/头部图和历史补图；`news` 新增 `content_image_caption`、`content_image_credit` 并同步 `schema.sql`、`seed.sql`、`upgrade-v164-real-photos.sql`。新闻详情页图片支持灯箱放大、拖动、左右切换、键盘控制、关闭返回和移动端双指缩放。旧库执行 `sql/upgrade-v164-real-photos.sql` 后再执行最新 `sql/seed.sql`，历史媒体脚本不要在其后重复执行。
 
 ### 1. 确认当前数据库连接
 
@@ -1083,27 +1085,29 @@ docker cp sql\upgrade-v13-1.sql news-event-mysql:/tmp/upgrade-v13-1.sql
 docker cp sql\upgrade-v13-1-data.sql news-event-mysql:/tmp/upgrade-v13-1-data.sql
 docker cp sql\upgrade-v14.sql news-event-mysql:/tmp/upgrade-v14.sql
 docker cp sql\upgrade-v14-data.sql news-event-mysql:/tmp/upgrade-v14-data.sql
-docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
 docker cp sql\upgrade-v14-enhance.sql news-event-mysql:/tmp/upgrade-v14-enhance.sql
 docker cp sql\upgrade-v14-polish.sql news-event-mysql:/tmp/upgrade-v14-polish.sql
 docker cp sql\upgrade-v15-polish.sql news-event-mysql:/tmp/upgrade-v15-polish.sql
 docker cp sql\upgrade-v151-media.sql news-event-mysql:/tmp/upgrade-v151-media.sql
 docker cp sql\upgrade-v152-media-audit.sql news-event-mysql:/tmp/upgrade-v152-media-audit.sql
+docker cp sql\upgrade-v164-real-photos.sql news-event-mysql:/tmp/upgrade-v164-real-photos.sql
+docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
 
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1-data.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-data.sql;"
-docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-enhance.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v14-polish.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v15-polish.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v151-media.sql;"
 docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v152-media-audit.sql;"
+docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/upgrade-v164-real-photos.sql;"
+docker exec -e MYSQL_PWD=$env:MYSQL_ROOT_PASSWORD news-event-mysql mysql -uroot --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
 ```
 
-本机使用 PowerShell 时，可从 `deploy/.env` 读取 `MYSQL_APP_PASSWORD`、`MYSQL_ROOT_PASSWORD`，不要把真实密码写入脚本或提交仓库。全新环境直接执行 `schema.sql` + `seed.sql` 即可得到 v1.5.2 的 40 张表与演示数据。
+本机使用 PowerShell 时，可从 `deploy/.env` 读取 `MYSQL_APP_PASSWORD`、`MYSQL_ROOT_PASSWORD`，不要把真实密码写入脚本或提交仓库。全新环境直接执行 `schema.sql` + `seed.sql` 即可得到 v1.6.4 的 40 张表、245 张实拍配图与演示数据；已有数据库执行 `upgrade-v164-real-photos.sql` 后再执行最新 `seed.sql`。
 
 ### 3. 验证数据库
 

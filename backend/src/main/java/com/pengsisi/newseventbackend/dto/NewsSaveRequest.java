@@ -24,6 +24,10 @@ public class NewsSaveRequest {
 
     private String contentImage;
 
+    private String contentImageCaption;
+
+    private String contentImageCredit;
+
     private String imageCaption;
 
     private String imageCredit;

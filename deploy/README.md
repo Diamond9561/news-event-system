@@ -185,14 +185,14 @@ docker exec news-event-mysql mysqldump -uroot -p<root密码> --default-character
 ### 2. 执行升级脚本
 
 ```powershell
-$files = @('upgrade-v13.sql','upgrade-v13-1.sql','upgrade-v13-1-data.sql','upgrade-v14.sql','upgrade-v14-data.sql','seed.sql','upgrade-v14-enhance.sql','upgrade-v14-polish.sql','upgrade-v15-polish.sql','upgrade-v151-media.sql','upgrade-v152-media-audit.sql')
+$files = @('upgrade-v13.sql','upgrade-v13-1.sql','upgrade-v13-1-data.sql','upgrade-v14.sql','upgrade-v14-data.sql','upgrade-v14-enhance.sql','upgrade-v14-polish.sql','upgrade-v15-polish.sql','upgrade-v151-media.sql','upgrade-v152-media-audit.sql','upgrade-v164-real-photos.sql','seed.sql')
 foreach ($file in $files) {
   docker cp "sql\$file" "news-event-mysql:/tmp/$file"
   docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/$file;"
 }
 ```
 
-`upgrade-v14.sql` 创建 18-40 号新表并补充 `news.view_count`；`upgrade-v14-data.sql` 写入新表演示数据并校验积分余额；`upgrade-v14-enhance.sql` 补充账号安全字段、完整审核链、事件多状态、公告全文、图片署名、评论/举报/敏感词/反馈/导入报告等数据；`upgrade-v14-polish.sql` 同步 514 条多样化审核记录、393 条新闻版本、18 条附件和 25 个事件的长背景/进展；`upgrade-v15-polish.sql` 同步 48 条非已发布新闻配图、两条 200 字以上首页长评论和两条长反馈；`upgrade-v151-media.sql` 为 130 条新闻、25 个事件和 8 条轮播写入 245 个唯一图片引用；`upgrade-v152-media-audit.sql` 同步全量逐张复核后的 30 张问题图图注、多样化署名及封面图注修复；`seed.sql` 已同步全部补充数据，可重复执行。
+`upgrade-v14.sql` 创建 18-40 号新表并补充 `news.view_count`；`upgrade-v14-data.sql` 写入新表演示数据并校验积分余额；`upgrade-v14-enhance.sql` 补充账号安全字段、完整审核链、事件多状态、公告全文、图片署名、评论/举报/敏感词/反馈/导入报告等数据；`upgrade-v14-polish.sql` 同步 514 条多样化审核记录、393 条新闻版本、18 个附件和 25 个事件的长背景/进展；`upgrade-v15-polish.sql` 同步 48 条非已发布新闻配图、两条 200 字以上首页长评论和两条长反馈；`upgrade-v151-media.sql` 与 `upgrade-v152-media-audit.sql` 是历史媒体整改脚本；`upgrade-v164-real-photos.sql` 增加独立正文图注/署名并同步 245 张 Pexels 真实照片的图注与署名；最新 `seed.sql` 已同步全部补充数据，可重复执行。不要在 v1.6.4 迁移和最新 `seed.sql` 之后再次执行历史媒体脚本。
 
 ### 3. AI 环境变量
 

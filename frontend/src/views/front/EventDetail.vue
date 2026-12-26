@@ -52,7 +52,7 @@
             <section class="content-panel">
               <div class="panel-head"><span class="line"></span><h2>事件背景</h2></div>
               <div class="background-text"><p v-for="(paragraph, index) in backgroundParagraphs" :key="index">{{ paragraph }}</p></div>
-              <figure v-if="event.imageCaption" class="caption-note"><figcaption>{{ event.imageCaption }} · {{ event.imageCredit || '资料图片' }}</figcaption></figure>
+              <figure v-if="event.imageCaption" class="caption-note"><figcaption>{{ event.imageCaption }} · {{ event.imageCredit || '图片来源' }}</figcaption></figure>
             </section>
 
             <section class="timeline-panel">

@@ -287,13 +287,26 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="图注" prop="imageCaption">
-              <el-input v-model="form.imageCaption" placeholder="统一标注示意图" />
+            <el-form-item label="封面图注" prop="imageCaption">
+              <el-input v-model="form.imageCaption" placeholder="描述封面照片的实际画面" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="图片署名" prop="imageCredit">
-              <el-input v-model="form.imageCredit" placeholder="如：新华社发、资料图片" />
+            <el-form-item label="封面署名" prop="imageCredit">
+              <el-input v-model="form.imageCredit" placeholder="如：Pexels · 摄影：作者" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="正文图注" prop="contentImageCaption">
+              <el-input v-model="form.contentImageCaption" placeholder="描述正文照片的实际画面" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="正文署名" prop="contentImageCredit">
+              <el-input v-model="form.contentImageCredit" placeholder="如：Pexels · 摄影：作者" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -346,10 +359,10 @@
           <div><span>阅读量</span><strong>{{ Number(detailNews.readCount || detailNews.viewCount || 0).toLocaleString() }}</strong></div>
         </div>
         <img v-if="detailNews.coverImage" class="news-detail-cover" :src="detailNews.coverImage" :alt="detailNews.title" @error="imageFallback" />
-        <div v-if="detailNews.imageCaption" class="news-detail-caption">{{ detailNews.imageCaption }} · {{ detailNews.imageCredit || '资料图片' }}</div>
+        <div v-if="detailNews.imageCaption" class="news-detail-caption">封面：{{ detailNews.imageCaption }} · {{ detailNews.imageCredit || '图片来源' }}</div>
         <section class="news-detail-block"><h4>摘要</h4><p>{{ detailNews.summary || '暂无摘要' }}</p></section>
         <section v-if="detailNews.keyPoints" class="news-detail-block"><h4>要点摘录</h4><p class="pre-line">{{ detailNews.keyPoints }}</p></section>
-        <section class="news-detail-block"><h4>正文</h4><p v-for="(paragraph, index) in detailParagraphs" :key="index">{{ paragraph }}</p><p v-if="!detailParagraphs.length">暂无正文内容</p></section>
+        <section class="news-detail-block"><h4>正文</h4><img v-if="detailNews.contentImage" class="news-detail-cover" :src="detailNews.contentImage" :alt="detailNews.contentImageCaption || detailNews.title" @error="imageFallback" /><div v-if="detailNews.contentImageCaption" class="news-detail-caption">正文：{{ detailNews.contentImageCaption }} · {{ detailNews.contentImageCredit || '图片来源' }}</div><p v-for="(paragraph, index) in detailParagraphs" :key="index">{{ paragraph }}</p><p v-if="!detailParagraphs.length">暂无正文内容</p></section>
         <section class="news-detail-block"><h4>原文链接</h4><a v-if="detailNews.sourceUrl" :href="detailNews.sourceUrl" target="_blank" rel="noopener noreferrer">{{ detailNews.sourceUrl }}</a><span v-else>未填写原文链接</span></section>
       </div>
       <template #footer>
@@ -507,8 +520,10 @@ const form = reactive({
   categoryId: null,
   coverImage: '',
   contentImage: '',
+  contentImageCaption: '',
+  contentImageCredit: '',
   imageCaption: '',
-  imageCredit: '资料图片',
+  imageCredit: '',
   sourceId: null,
   sourceUrl: '',
   publishTime: '',
@@ -667,8 +682,10 @@ function resetForm() {
   form.categoryId = null
   form.coverImage = ''
   form.contentImage = ''
+  form.contentImageCaption = ''
+  form.contentImageCredit = ''
   form.imageCaption = ''
-  form.imageCredit = '资料图片'
+  form.imageCredit = ''
   form.sourceId = null
   form.sourceUrl = ''
   form.publishTime = ''
@@ -698,8 +715,10 @@ function openEdit(row) {
   form.categoryId = row.categoryId || null
   form.coverImage = row.coverImage || ''
   form.contentImage = row.contentImage || ''
+  form.contentImageCaption = row.contentImageCaption || ''
+  form.contentImageCredit = row.contentImageCredit || ''
   form.imageCaption = row.imageCaption || ''
-  form.imageCredit = row.imageCredit || '资料图片'
+  form.imageCredit = row.imageCredit || ''
   form.sourceId = row.sourceId || null
   form.sourceUrl = row.sourceUrl || ''
   form.publishTime = row.publishTime ? String(row.publishTime).replace('T', ' ').slice(0, 19) : ''
@@ -880,6 +899,8 @@ async function handleSave() {
       categoryId: form.categoryId,
       coverImage: form.coverImage,
       contentImage: form.contentImage,
+      contentImageCaption: form.contentImageCaption,
+      contentImageCredit: form.contentImageCredit,
       imageCaption: form.imageCaption,
       imageCredit: form.imageCredit,
       sourceId: form.sourceId,

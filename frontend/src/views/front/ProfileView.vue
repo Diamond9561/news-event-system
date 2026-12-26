@@ -984,7 +984,7 @@
           <ReviewTimeline :records="workPreviewRecords" compact />
         </section>
         <img v-if="workPreviewRow.coverImage" :src="workPreviewRow.coverImage || FALLBACK_IMAGE" class="work-preview-cover" :alt="workPreviewRow.title" @error="imageFallback" />
-        <div v-if="workPreviewRow.imageCaption" class="work-preview-caption">{{ workPreviewRow.imageCaption }} · {{ workPreviewRow.imageCredit || '资料图片' }}</div>
+        <div v-if="workPreviewRow.imageCaption" class="work-preview-caption">{{ workPreviewRow.imageCaption }} · {{ workPreviewRow.imageCredit || '图片来源' }}</div>
         <section class="work-preview-block"><h4>摘要</h4><p>{{ workPreviewRow.summary || '暂无摘要' }}</p></section>
         <section class="work-preview-block"><h4>正文</h4><p v-for="(paragraph, index) in workPreviewParagraphs" :key="index">{{ paragraph }}</p><p v-if="!workPreviewParagraphs.length">暂无正文内容</p></section>
         <section class="work-preview-block work-source-block"><h4>信源与原文链接</h4><p>{{ workPreviewRow.sourceName || '未填写信源' }}</p><a v-if="workPreviewRow.sourceUrl" :href="workPreviewRow.sourceUrl" target="_blank" rel="noopener noreferrer">{{ workPreviewRow.sourceUrl }}</a><span v-else>未填写原文链接</span></section>

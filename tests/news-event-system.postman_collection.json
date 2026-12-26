@@ -223,7 +223,7 @@
             "url": "{{baseUrl}}/news",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"{{draftATitle}}\",\n  \"summary\": \"自动化接口测试草稿 A\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftAUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": [],\n  \"content\": \"自动化接口测试草稿 A 的详细介绍第一段。\\n\\n第二段测试内容。\",\n  \"categoryId\": 1,\n  \"coverImage\": \"/images/demo/category-politics.webp\",\n  \"contentImage\": \"/images/demo/category-politics.webp\",\n  \"imageCaption\": \"新闻配图（示意图）\",\n  \"imageCredit\": \"资料图片\"\n}",
+              "raw": "{\n  \"title\": \"{{draftATitle}}\",\n  \"summary\": \"自动化接口测试草稿 A\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftAUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": [],\n  \"content\": \"自动化接口测试草稿 A 的详细介绍第一段。\\n\\n第二段测试内容。\",\n  \"categoryId\": 1,\n  \"coverImage\": \"/images/demo/news-001.webp\",\n  \"contentImage\": \"/images/demo/news-001.webp\",\n  \"imageCaption\": \"测试新闻配图\",\n  \"imageCredit\": \"Pexels 测试来源\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -277,7 +277,7 @@
             "url": "{{baseUrl}}/news",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"{{draftBTitle}}\",\n  \"summary\": \"自动化接口测试草稿 B\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftBUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": [],\n  \"content\": \"自动化接口测试草稿 B 的详细介绍第一段。\\n\\n第二段测试内容。\",\n  \"categoryId\": 1,\n  \"coverImage\": \"/images/demo/category-politics.webp\",\n  \"contentImage\": \"/images/demo/category-politics.webp\",\n  \"imageCaption\": \"新闻配图（示意图）\",\n  \"imageCredit\": \"资料图片\"\n}",
+              "raw": "{\n  \"title\": \"{{draftBTitle}}\",\n  \"summary\": \"自动化接口测试草稿 B\",\n  \"sourceId\": 1,\n  \"sourceUrl\": \"{{draftBUrl}}\",\n  \"publishTime\": null,\n  \"eventId\": 1,\n  \"region\": \"测试地区\",\n  \"tagIds\": [],\n  \"content\": \"自动化接口测试草稿 B 的详细介绍第一段。\\n\\n第二段测试内容。\",\n  \"categoryId\": 1,\n  \"coverImage\": \"/images/demo/news-001.webp\",\n  \"contentImage\": \"/images/demo/news-001.webp\",\n  \"imageCaption\": \"测试新闻配图\",\n  \"imageCredit\": \"Pexels 测试来源\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1065,7 +1065,7 @@
                   "  pm.expect(detail.relatedEvents).to.be.an('array').with.lengthOf(3);",
                   "  pm.expect(detail.coverImage).to.be.a('string').and.not.empty;",
                   "  pm.expect(detail.imageCaption).to.be.a('string').and.not.empty;",
-                  "  pm.expect(detail.imageCredit).to.eql('资料图片');",
+                  "  pm.expect(detail.imageCredit).to.eql('Pexels 测试来源');",
                   "  pm.expect(detail.newsList).to.be.an('array').and.not.empty;",
                   "  pm.expect(detail.newsList.every(function (item) { return item.coverImage && item.coverImage.indexOf('/images/demo/') === 0; })).to.be.true;",
                   "});"
@@ -1271,7 +1271,7 @@
                   "  pm.expect(detail.coverImage).to.be.a('string').and.not.empty;",
                   "  pm.expect(detail.contentImage).to.be.a('string').and.not.empty;",
                   "  pm.expect(detail.imageCaption).to.be.a('string').and.not.empty;",
-                  "  pm.expect(detail.imageCredit).to.eql('资料图片');",
+                  "  pm.expect(detail.imageCredit).to.eql('Pexels 测试来源');",
                   "  pm.expect(detail.relatedNews).to.be.an('array').and.not.empty;",
                   "});"
                 ]

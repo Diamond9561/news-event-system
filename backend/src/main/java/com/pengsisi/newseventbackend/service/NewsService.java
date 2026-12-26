@@ -328,6 +328,8 @@ public class NewsService {
         news.setContent(req.getContent());
         news.setCoverImage(req.getCoverImage());
         news.setContentImage(req.getContentImage());
+        news.setContentImageCaption(req.getContentImageCaption());
+        news.setContentImageCredit(req.getContentImageCredit());
         news.setImageCaption(req.getImageCaption());
         news.setImageCredit(req.getImageCredit());
         news.setSourceId(req.getSourceId());
@@ -375,6 +377,8 @@ public class NewsService {
         news.setContent(req.getContent());
         news.setCoverImage(req.getCoverImage());
         news.setContentImage(req.getContentImage());
+        news.setContentImageCaption(req.getContentImageCaption());
+        news.setContentImageCredit(req.getContentImageCredit());
         news.setImageCaption(req.getImageCaption());
         news.setImageCredit(req.getImageCredit());
         news.setSourceId(req.getSourceId());
@@ -458,6 +462,8 @@ public class NewsService {
         vo.setContent(news.getContent());
         vo.setCoverImage(news.getCoverImage());
         vo.setContentImage(news.getContentImage());
+        vo.setContentImageCaption(news.getContentImageCaption());
+        vo.setContentImageCredit(news.getContentImageCredit());
         vo.setImageCaption(news.getImageCaption());
         vo.setImageCredit(news.getImageCredit());
         vo.setSourceId(news.getSourceId());

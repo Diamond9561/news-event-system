@@ -18,6 +18,8 @@ public class NewsVO {
     private String content;
     private String coverImage;
     private String contentImage;
+    private String contentImageCaption;
+    private String contentImageCredit;
     private String imageCaption;
     private String imageCredit;
     private Long sourceId;

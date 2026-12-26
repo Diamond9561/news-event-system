@@ -34,8 +34,11 @@
               </header>
 
               <figure class="article-figure">
-                <img :src="news.coverImage || FALLBACK_IMAGE" :alt="news.imageCaption || news.title" @error="imageFallback" />
-                <figcaption>{{ news.imageCaption || '新闻配图（示意图）' }}<span>{{ news.imageCredit || '资料图片' }}</span></figcaption>
+                <button type="button" class="article-image-button" aria-label="放大查看新闻封面图" @click="openImageLightbox('cover')">
+                  <img :src="news.coverImage || FALLBACK_IMAGE" :alt="news.imageCaption || news.title" @error="imageFallback" />
+                  <span class="image-zoom-hint">点击放大</span>
+                </button>
+                <figcaption>{{ news.imageCaption || '新闻配图' }}<span>{{ news.imageCredit || '图片来源' }}</span></figcaption>
               </figure>
 
               <div class="interaction-bar">
@@ -69,8 +72,11 @@
                     <template v-for="(paragraph, idx) in contentParagraphs" :key="idx">
                       <p>{{ paragraph }}</p>
                       <figure v-if="idx === Math.min(1, contentParagraphs.length - 1)" class="content-figure">
-                        <img :src="news.contentImage || FALLBACK_IMAGE" :alt="news.title" @error="imageFallback" />
-                        <figcaption>正文配图（示意图）<span>{{ news.imageCredit || '资料图片' }}</span></figcaption>
+                        <button type="button" class="content-image-button" aria-label="放大查看新闻正文配图" @click="openImageLightbox('content')">
+                          <img :src="news.contentImage || FALLBACK_IMAGE" :alt="news.contentImageCaption || news.title" @error="imageFallback" />
+                          <span class="image-zoom-hint">点击放大</span>
+                        </button>
+                        <figcaption>{{ news.contentImageCaption || '正文配图' }}<span>{{ news.contentImageCredit || '图片来源' }}</span></figcaption>
                       </figure>
                     </template>
                   </template>
@@ -179,6 +185,13 @@
           </el-form>
           <template #footer><el-button @click="reportVisible=false">取消</el-button><el-button type="danger" :loading="reportSubmitting" @click="submitReportForm">提交举报</el-button></template>
         </el-dialog>
+
+        <ImageLightbox
+          :visible="lightboxVisible"
+          :images="newsImages"
+          :initial-index="lightboxIndex"
+          @update:visible="lightboxVisible = $event"
+        />
       </template>
     </div>
   </FrontLayout>
@@ -189,6 +202,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
+import ImageLightbox from '@/components/ImageLightbox.vue'
 import { getNewsDetail } from '@/api/news'
 import { addFollow, checkFollow, removeFollow } from '@/api/follow'
 import { createComment, deleteComment, getComments, getLikeState, submitReport, toggleLike } from '@/api/v14'
@@ -213,6 +227,8 @@ const likeState = reactive({ liked: false, count: 0 })
 const newsFollow = reactive({ followed: false, id: null })
 const reportVisible = ref(false)
 const reportSubmitting = ref(false)
+const lightboxVisible = ref(false)
+const lightboxIndex = ref(0)
 const reportForm = reactive({ targetType: '', targetId: null, targetTitle: '', reasonType: 'FALSE', description: '' })
 let detailRequestId = 0
 
@@ -220,10 +236,19 @@ const categoryCodeByName = { 时政:'politics', 外交:'diplomacy', 国际:'inte
 const themeStyle = computed(() => { const t = categoryTheme(categoryCodeByName[news.value?.categoryName] || 'news'); return { '--theme': t.primary, '--theme-soft': t.soft, '--theme-accent': t.accent } })
 const keyPointsList = computed(() => String(news.value?.keyPoints || '').split(/\r?\n+/).map((s) => s.replace(/^[-*•\d.、)\s]+/, '').trim()).filter(Boolean))
 const contentParagraphs = computed(() => String(news.value?.content || '').split(/\r?\n+/).map((s) => s.trim()).filter(Boolean))
+const newsImages = computed(() => {
+  const current = news.value
+  if (!current) return []
+  const items = []
+  if (current.coverImage) items.push({ key: 'cover', src: current.coverImage, alt: current.imageCaption || current.title, caption: current.imageCaption || '新闻封面', credit: current.imageCredit || '图片来源' })
+  if (current.contentImage) items.push({ key: 'content', src: current.contentImage, alt: current.contentImageCaption || current.title, caption: current.contentImageCaption || '正文配图', credit: current.contentImageCredit || '图片来源' })
+  return items
+})
 
 function statusText(status) { return { draft:'草稿', pending:'待审核', published:'已发布', rejected:'已驳回', offline:'已下线' }[status] || status }
 function formatTime(value) { return formatDateTime(value) }
 function formatFileSize(size) { const n = Number(size) || 0; return n > 1024 * 1024 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB` }
+function openImageLightbox(key) { const index = newsImages.value.findIndex((item) => item.key === key); if (index < 0) return; lightboxIndex.value = index; lightboxVisible.value = true }
 function goLogin() { router.push({ path:'/login', query:{ redirect:route.fullPath } }) }
 function canDelete(comment) { return userStore.isLoggedIn && (Number(comment.userId) === Number(userStore.userInfo?.id) || ['ADMIN','REVIEWER'].includes(userStore.roleCode)) }
 
@@ -231,6 +256,7 @@ async function fetchDetail() {
   const requestId = ++detailRequestId
   const newsId = route.params.id
   loading.value = true; notFound.value = false; errorMessage.value = ''
+  lightboxVisible.value = false
   news.value = null
   attachments.value = []
   comments.value = []
@@ -377,6 +403,12 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 .article-head h1 { margin: 15px 0 14px; color: #12233c; font-size: clamp(27px, 3vw, 38px); line-height: 1.34; letter-spacing: -.4px; }
 .article-meta { display: flex; flex-wrap: wrap; gap: 7px 16px; color: #7b8798; font-size: 11px; }
 .article-figure { margin: 0; padding: 0 29px; }
+.article-image-button, .content-image-button { position: relative; width: 100%; padding: 0; display: block; overflow: hidden; border: 0; border-radius: 8px; background: #eef2f7; cursor: zoom-in; }
+.article-image-button:focus-visible, .content-image-button:focus-visible { outline: 3px solid rgba(37, 99, 235, .45); outline-offset: 3px; }
+.article-figure img, .content-figure img { transition: transform .28s ease; }
+.article-image-button:hover img, .content-image-button:hover img { transform: scale(1.018); }
+.image-zoom-hint { position: absolute; right: 11px; bottom: 11px; padding: 5px 9px; border: 1px solid rgba(255, 255, 255, .34); border-radius: 999px; color: #fff; background: rgba(15, 23, 42, .66); backdrop-filter: blur(5px); font-size: 11px; line-height: 1; opacity: .9; transition: opacity .18s, background .18s; }
+.article-image-button:hover .image-zoom-hint, .content-image-button:hover .image-zoom-hint { background: rgba(15, 23, 42, .86); opacity: 1; }
 .article-figure img { width: 100%; max-height: 540px; object-fit: cover; display: block; border-radius: 8px; background: #eef2f7; }
 .article-figure figcaption, .content-figure figcaption { padding: 8px 2px 0; display: flex; justify-content: space-between; gap: 12px; color: #7b8798; font-size: 11px; }
 .article-figure figcaption span, .content-figure figcaption span { color: #a0aaba; }
