@@ -40,11 +40,3 @@ onBeforeUnmount(() => window.removeEventListener('scroll', updateVisible))
 .back-top-fade-enter-from, .back-top-fade-leave-to { opacity: 0; transform: translateY(8px); }
 @media (max-width: 640px) { .back-to-top { right: 14px; bottom: 74px; width: 40px; height: 40px; } }
 </style>
-
-<style>
-body.ai-chat-open .back-to-top {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(8px);
-}
-</style>

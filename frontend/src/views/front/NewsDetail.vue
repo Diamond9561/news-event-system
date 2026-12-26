@@ -185,7 +185,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import FrontLayout from '@/components/FrontLayout.vue'
@@ -214,6 +214,7 @@ const newsFollow = reactive({ followed: false, id: null })
 const reportVisible = ref(false)
 const reportSubmitting = ref(false)
 const reportForm = reactive({ targetType: '', targetId: null, targetTitle: '', reasonType: 'FALSE', description: '' })
+let detailRequestId = 0
 
 const categoryCodeByName = { 时政:'politics', 外交:'diplomacy', 国际:'international', 经济:'economy', 科技:'technology', 社会:'society', 文化:'culture', 体育:'sports', 生态:'ecology' }
 const themeStyle = computed(() => { const t = categoryTheme(categoryCodeByName[news.value?.categoryName] || 'news'); return { '--theme': t.primary, '--theme-soft': t.soft, '--theme-accent': t.accent } })
@@ -227,22 +228,42 @@ function goLogin() { router.push({ path:'/login', query:{ redirect:route.fullPat
 function canDelete(comment) { return userStore.isLoggedIn && (Number(comment.userId) === Number(userStore.userInfo?.id) || ['ADMIN','REVIEWER'].includes(userStore.roleCode)) }
 
 async function fetchDetail() {
+  const requestId = ++detailRequestId
+  const newsId = route.params.id
   loading.value = true; notFound.value = false; errorMessage.value = ''
+  news.value = null
+  attachments.value = []
+  comments.value = []
+  replyTarget.value = null
   try {
-    const res = await getNewsDetail(route.params.id)
+    const res = await getNewsDetail(newsId)
+    if (requestId !== detailRequestId || String(route.params.id) !== String(newsId)) return
     news.value = res.result || null
     if (!news.value) { notFound.value = true; return }
     attachments.value = news.value.attachments || []
-    await Promise.all([fetchComments(), fetchLike(), checkNewsFollow()])
+    await Promise.all([
+      fetchComments(newsId, requestId),
+      fetchLike(newsId, requestId),
+      checkNewsFollow(newsId, requestId),
+    ])
   } catch (e) {
+    if (requestId !== detailRequestId || String(route.params.id) !== String(newsId)) return
     if (e.response?.status === 404) notFound.value = true
     else errorMessage.value = e.response?.data?.message || e.message || '网络异常'
-  } finally { loading.value = false }
+  } finally {
+    if (requestId === detailRequestId) loading.value = false
+  }
 }
 
-async function fetchComments() {
-  try { const res = await getComments(route.params.id); comments.value = res.result || [] }
-  catch (e) { comments.value = [] }
+function isCurrentDetail(newsId, requestId) {
+  return requestId === detailRequestId && String(route.params.id) === String(newsId)
+}
+
+async function fetchComments(newsId = route.params.id, requestId = detailRequestId) {
+  let nextComments = []
+  try { const res = await getComments(newsId); nextComments = res.result || [] } catch (e) { nextComments = [] }
+  if (!isCurrentDetail(newsId, requestId)) return
+  comments.value = nextComments
   if (highlightCommentId.value) {
     await nextTick()
     const target = document.querySelector(`[data-comment-id="${highlightCommentId.value}"]`)
@@ -250,15 +271,20 @@ async function fetchComments() {
   }
 }
 
-async function fetchLike() {
-  try { const res = await getLikeState('NEWS', route.params.id); Object.assign(likeState, res.result || { liked:false, count:0 }) }
-  catch (e) { Object.assign(likeState, { liked:false, count: news.value?.likeCount || 0 }) }
+async function fetchLike(newsId = route.params.id, requestId = detailRequestId) {
+  try { const res = await getLikeState('NEWS', newsId); if (isCurrentDetail(newsId, requestId)) Object.assign(likeState, res.result || { liked:false, count:0 }) }
+  catch (e) { if (isCurrentDetail(newsId, requestId)) Object.assign(likeState, { liked:false, count: news.value?.likeCount || 0 }) }
 }
 
-async function checkNewsFollow() {
+async function checkNewsFollow(newsId = route.params.id, requestId = detailRequestId) {
   if (!userStore.isLoggedIn) return
-  try { const res = await checkFollow('NEWS', route.params.id); newsFollow.followed = Boolean(res.result?.followed); newsFollow.id = res.result?.id || null }
-  catch (e) { newsFollow.followed = false; newsFollow.id = null }
+  try {
+    const res = await checkFollow('NEWS', newsId)
+    if (!isCurrentDetail(newsId, requestId)) return
+    newsFollow.followed = Boolean(res.result?.followed); newsFollow.id = res.result?.id || null
+  } catch (e) {
+    if (isCurrentDetail(newsId, requestId)) { newsFollow.followed = false; newsFollow.id = null }
+  }
 }
 
 async function toggleNewsLike() {
@@ -331,7 +357,7 @@ async function submitReportForm() {
   finally { reportSubmitting.value = false }
 }
 
-onMounted(fetchDetail)
+watch(() => route.params.id, fetchDetail, { immediate: true })
 </script>
 
 <style scoped>

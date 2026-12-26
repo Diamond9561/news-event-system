@@ -193,7 +193,8 @@ const panelDragging = ref(false)
 const POSITION_KEY = 'ai_chat_button_position'
 const PANEL_POSITION_KEY = 'ai_chat_panel_position'
 const EDGE_MARGIN = 14
-const DEFAULT_EDGE = 90
+const BUTTON_WIDTH = 110
+const BUTTON_HEIGHT = 54
 const SNAP_THRESHOLD = 30
 const viewport = reactive({ width: typeof window === 'undefined' ? 1440 : window.innerWidth, height: typeof window === 'undefined' ? 900 : window.innerHeight })
 const position = reactive({ x: 0, y: 0 })
@@ -228,8 +229,7 @@ function key() {
 }
 
 function buttonSize() {
-  const rect = floatingButtonRef.value?.getBoundingClientRect()
-  return { width: rect?.width || 106, height: rect?.height || 54 }
+  return { width: BUTTON_WIDTH, height: BUTTON_HEIGHT }
 }
 
 function panelSize() {
@@ -290,10 +290,23 @@ function ensureInitialPanelPosition() {
 }
 
 function clampButtonPosition(x, y, width = buttonSize().width, height = buttonSize().height) {
+  const safeWidth = Math.min(width, Math.max(0, viewport.width - EDGE_MARGIN * 2))
+  const safeHeight = Math.min(height, Math.max(0, viewport.height - EDGE_MARGIN * 2))
   return {
-    x: Math.min(Math.max(EDGE_MARGIN, x), Math.max(EDGE_MARGIN, viewport.width - width - EDGE_MARGIN)),
-    y: Math.min(Math.max(EDGE_MARGIN, y), Math.max(EDGE_MARGIN, viewport.height - height - EDGE_MARGIN)),
+    x: Math.min(Math.max(EDGE_MARGIN, x), Math.max(EDGE_MARGIN, viewport.width - safeWidth - EDGE_MARGIN)),
+    y: Math.min(Math.max(EDGE_MARGIN, y), Math.max(EDGE_MARGIN, viewport.height - safeHeight - EDGE_MARGIN)),
   }
+}
+
+function defaultButtonPosition() {
+  const compact = viewport.width <= 640
+  const backToTop = compact
+    ? { right: 14, bottom: 74, size: 40, gap: 16 }
+    : { right: 22, bottom: 86, size: 42, gap: 24 }
+  return clampButtonPosition(
+    viewport.width - backToTop.right - backToTop.size - backToTop.gap - BUTTON_WIDTH,
+    viewport.height - backToTop.bottom - backToTop.size - backToTop.gap - BUTTON_HEIGHT,
+  )
 }
 
 function applyPosition(x, y, persist = false) {
@@ -304,8 +317,8 @@ function applyPosition(x, y, persist = false) {
 }
 
 function resetPosition(showMessage = true) {
-  const size = buttonSize()
-  applyPosition(viewport.width - size.width - DEFAULT_EDGE, viewport.height - size.height - DEFAULT_EDGE, true)
+  const next = defaultButtonPosition()
+  applyPosition(next.x, next.y, true)
   panelPosition.x = null
   panelPosition.y = null
   localStorage.removeItem(PANEL_POSITION_KEY)
@@ -435,20 +448,12 @@ function handleResize() {
 async function toggleOpen() {
   viewport.width = window.innerWidth
   viewport.height = window.innerHeight
-  const beforeSize = buttonSize()
-  const rightGap = viewport.width - position.x - beforeSize.width
-  const bottomGap = viewport.height - position.y - beforeSize.height
+  applyPosition(position.x, position.y, false)
   const opening = !open.value
   open.value = opening
-  await nextTick()
-  const afterSize = buttonSize()
-  applyPosition(
-    viewport.width - rightGap - afterSize.width,
-    viewport.height - bottomGap - afterSize.height,
-    true,
-  )
   if (opening) {
     await aiStore.restore(userStore)
+    await nextTick()
     nextTick(() => {
       ensureInitialPanelPosition()
       scrollBottom()
@@ -645,9 +650,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.ai-chat-root { position: fixed; z-index: 1800; width: auto; height: auto; }
+.ai-chat-root { position: fixed; z-index: 1800; width: 110px; height: 54px; }
 .floating-btn {
   position: relative; z-index: 1;
+  width: 110px;
   min-width: 62px;
   height: 54px;
   padding: 0 18px;
