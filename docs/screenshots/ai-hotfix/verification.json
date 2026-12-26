@@ -49,6 +49,22 @@
           "status": 200
         },
         {
+          "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
           "url": "http://localhost:18080/api/ai/chat/stream",
           "status": 200
         },
@@ -58,6 +74,54 @@
         },
         {
           "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
           "status": 200
         },
         {
@@ -116,7 +180,7 @@
         },
         {
           "route": "/admin/dashboard",
-          "textLength": 502,
+          "textLength": 500,
           "bodyOpacity": "1",
           "bodyVisibility": "visible",
           "appChildren": 1,
@@ -132,7 +196,7 @@
         },
         {
           "route": "/admin/logs",
-          "textLength": 875,
+          "textLength": 863,
           "bodyOpacity": "1",
           "bodyVisibility": "visible",
           "appChildren": 1,
@@ -156,7 +220,7 @@
         },
         {
           "route": "/admin/ai-stats",
-          "textLength": 3101,
+          "textLength": 3124,
           "bodyOpacity": "1",
           "bodyVisibility": "visible",
           "appChildren": 1,
@@ -209,6 +273,22 @@
           "status": 200
         },
         {
+          "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/11/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
           "url": "http://localhost:18080/api/ai/chat/stream",
           "status": 200
         },
@@ -218,6 +298,14 @@
         },
         {
           "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/17/messages",
           "status": 200
         }
       ],
@@ -277,6 +365,22 @@
           "status": 200
         },
         {
+          "url": "http://localhost:18080/api/ai/chat/sessions/17/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/12/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
           "url": "http://localhost:18080/api/ai/chat/stream",
           "status": 200
         },
@@ -286,6 +390,14 @@
         },
         {
           "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/18/messages",
           "status": 200
         }
       ],
@@ -337,6 +449,22 @@
           "status": 200
         },
         {
+          "url": "http://localhost:18080/api/ai/chat/sessions/18/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/15/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
           "url": "http://localhost:18080/api/ai/chat/stream",
           "status": 200
         },
@@ -346,6 +474,14 @@
         },
         {
           "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/19/messages",
           "status": 200
         }
       ],
@@ -389,6 +525,22 @@
           "status": 200
         },
         {
+          "url": "http://localhost:18080/api/ai/chat/sessions/19/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/14/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
           "url": "http://localhost:18080/api/ai/chat/stream",
           "status": 200
         },
@@ -398,6 +550,62 @@
         },
         {
           "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
           "status": 200
         }
       ],
@@ -461,6 +669,128 @@
       ]
     }
   ],
+  "sessionFlow": {
+    "questionState": {
+      "question": "最近有哪些新能源相关新闻？",
+      "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+      "citations": 5,
+      "sessionStorage": [
+        [
+          "ai_chat_active_session:user:1",
+          "21"
+        ]
+      ]
+    },
+    "afterFirstJump": {
+      "messages": 2,
+      "citations": 5,
+      "question": "最近有哪些新能源相关新闻？"
+    },
+    "afterRefresh": {
+      "messages": 2,
+      "citations": 5,
+      "question": "最近有哪些新能源相关新闻？"
+    },
+    "historyDrawer": {
+      "items": 3,
+      "x": 937,
+      "y": 72,
+      "width": 278,
+      "height": 697,
+      "vertical": true,
+      "insidePanel": true
+    },
+    "historySelected": {
+      "messages": 2,
+      "citations": 5,
+      "drawerClosed": true
+    },
+    "citations": {
+      "first": {
+        "path": "/news/129",
+        "title": "数据资源“入表”：制造与能源数据可按规定计入资产"
+      },
+      "second": {
+        "path": "/news/105",
+        "title": "数据资源“入表”：制造与能源数据可按规定计入资产"
+      },
+      "different": true
+    },
+    "newTopicLayout": {
+      "text": "＋ 新对话",
+      "rightOfChips": true,
+      "aboveInput": true
+    },
+    "newTopic": {
+      "messages": 0,
+      "welcome": true,
+      "newTopicPending": true
+    },
+    "newTopicAfterRefresh": {
+      "messages": 0,
+      "welcome": true
+    },
+    "guestAfterRefresh": {
+      "messages": 2,
+      "citations": 5,
+      "guestStorage": true
+    },
+    "guestCitations": {
+      "first": "/news/129",
+      "second": "/news/105",
+      "different": true
+    },
+    "layout": {
+      "defaultButton": {
+        "rightGap": 90,
+        "bottomGap": 90,
+        "left": 1240.296875,
+        "top": 756,
+        "width": 109.703125,
+        "height": 54
+      },
+      "topButtonSpacing": {
+        "aiRight": 1350,
+        "backLeft": 1376,
+        "gap": 26,
+        "overlap": false
+      },
+      "inputLayout": {
+        "inputHeight": 36,
+        "sendHeight": 36,
+        "inputCenter": 713,
+        "sendCenter": 713,
+        "shellCenter": 713,
+        "paddingTop": "8px",
+        "paddingBottom": "8px",
+        "lineHeight": "20px"
+      },
+      "restoredOpen": {
+        "rightGap": 90,
+        "bottomGap": 90
+      },
+      "resized": {
+        "viewport": {
+          "w": 900,
+          "h": 640
+        },
+        "button": {
+          "left": 838,
+          "right": 886,
+          "top": 578,
+          "bottom": 626
+        },
+        "panel": {
+          "left": 460,
+          "right": 890,
+          "top": 10,
+          "bottom": 554
+        },
+        "buttonInside": true,
+        "panelInside": true
+      }
+    }
+  },
   "errors": [],
   "requests": [],
   "apiResponses": [
@@ -469,7 +799,15 @@
       "status": 200
     },
     {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
       "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
       "status": 200
     },
     {
@@ -478,6 +816,78 @@
     },
     {
       "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/10/messages",
       "status": 200
     },
     {
@@ -494,6 +904,54 @@
     },
     {
       "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
       "status": 200
     },
     {
@@ -505,6 +963,62 @@
       "status": 200
     },
     {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/11/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/17/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/17/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/12/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
       "url": "http://localhost:18080/api/ai/chat/stream",
       "status": 200
     },
@@ -521,6 +1035,30 @@
       "status": 200
     },
     {
+      "url": "http://localhost:18080/api/ai/chat/sessions/18/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/18/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/15/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
       "url": "http://localhost:18080/api/ai/chat/stream",
       "status": 200
     },
@@ -537,7 +1075,151 @@
       "status": 200
     },
     {
+      "url": "http://localhost:18080/api/ai/chat/sessions/19/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/19/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/14/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
       "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/20/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/16/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/21/messages",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions/21/messages",
       "status": 200
     },
     {

@@ -30,21 +30,34 @@
           </div>
         </header>
 
-        <div v-if="showHistory" class="history-panel">
-          <div class="history-title">历史会话</div>
-          <div v-if="!sessions.length" class="history-empty">暂无历史会话</div>
-          <button
-            v-for="item in sessions"
-            :key="item.id"
-            class="history-item"
-            :class="{ active: item.id === sessionId }"
-            @click="loadSession(item)"
-          >
-            <span>{{ item.title }}</span>
-            <small>{{ formatTime(item.lastMessageTime) }}</small>
-          </button>
-          <button class="new-chat-btn" @click="newChat">＋ 开始新对话</button>
-        </div>
+        <transition name="history-mask">
+          <div v-if="showHistory" class="history-mask" @click="showHistory = false"></div>
+        </transition>
+        <transition name="history-drawer">
+          <aside v-if="showHistory" class="history-panel" aria-label="历史会话">
+            <div class="history-title-row">
+              <div>
+                <div class="history-title">历史会话</div>
+                <small>选择后继续刚才的问答</small>
+              </div>
+              <button class="history-close" title="收起历史会话" @click="showHistory = false">×</button>
+            </div>
+            <div class="history-list">
+              <div v-if="!sessions.length" class="history-empty">暂无历史会话</div>
+              <button
+                v-for="item in sessions"
+                :key="item.id"
+                class="history-item"
+                :class="{ active: item.id === sessionId }"
+                @click="loadSession(item)"
+              >
+                <span>{{ item.title }}</span>
+                <small>{{ formatTime(item.lastMessageTime) }}</small>
+              </button>
+            </div>
+            <button class="new-chat-btn" @click="newChat">＋ 开启新对话</button>
+          </aside>
+        </transition>
 
         <div ref="messageListRef" class="chat-body">
           <div v-if="!messages.length" class="welcome">
@@ -114,8 +127,11 @@
         </div>
 
         <footer class="chat-footer">
-          <div v-if="messages.length" class="footer-chips">
-            <button v-for="q in followQuestions" :key="q" :disabled="loading" @click="send(q)">{{ q }}</button>
+          <div class="quick-bar">
+            <div v-if="messages.length" class="footer-chips">
+              <button v-for="q in followQuestions" :key="q" :disabled="loading" @click="send(q)">{{ q }}</button>
+            </div>
+            <button class="new-topic-btn" title="开启新对话" @click="newChat">＋ 新对话</button>
           </div>
           <div class="input-shell">
             <textarea
@@ -153,22 +169,21 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import AiBadge from '@/components/AiBadge.vue'
-import {
-  clearAiSession, feedbackAiMessage, getAiSessionMessages, getAiSessions, streamAiChat,
-} from '@/api/ai'
+import { feedbackAiMessage, streamAiChat } from '@/api/ai'
+import { useAiChatStore } from '@/stores/aiChat'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const userStore = useUserStore()
+const aiStore = useAiChatStore()
+const { messages, sessionId, sessions } = storeToRefs(aiStore)
 const open = ref(false)
 const input = ref('')
 const loading = ref(false)
-const messages = ref([])
-const sessionId = ref(null)
-const sessions = ref([])
 const showHistory = ref(false)
 const messageListRef = ref(null)
 const floatingButtonRef = ref(null)
@@ -178,6 +193,7 @@ const panelDragging = ref(false)
 const POSITION_KEY = 'ai_chat_button_position'
 const PANEL_POSITION_KEY = 'ai_chat_panel_position'
 const EDGE_MARGIN = 14
+const DEFAULT_EDGE = 90
 const SNAP_THRESHOLD = 30
 const viewport = reactive({ width: typeof window === 'undefined' ? 1440 : window.innerWidth, height: typeof window === 'undefined' ? 900 : window.innerHeight })
 const position = reactive({ x: 0, y: 0 })
@@ -194,17 +210,8 @@ const panelStyle = computed(() => {
     const next = clampPanelPosition(panelPosition.x, panelPosition.y, panelWidth, panelHeight)
     return { left: `${next.x}px`, top: `${next.y}px`, right: 'auto', bottom: 'auto' }
   }
-  const buttonSize = 54
-  let left = position.x + buttonSize + 8 + panelWidth > viewport.width - 10
-    ? position.x - panelWidth - 8
-    : position.x + buttonSize + 8
-  if (position.x + buttonSize / 2 > viewport.width / 2) left = position.x - panelWidth + buttonSize
-  left = Math.min(Math.max(10, left), Math.max(10, viewport.width - panelWidth - 10))
-  let top = position.y + panelHeight + 70 > viewport.height
-    ? position.y - panelHeight - 10
-    : position.y + buttonSize + 10
-  top = Math.min(Math.max(10, top), Math.max(10, viewport.height - panelHeight - 10))
-  return { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' }
+  const next = defaultPanelPosition(panelWidth, panelHeight)
+  return { left: `${next.left}px`, top: `${next.top}px`, right: 'auto', bottom: 'auto' }
 })
 
 const quickQuestions = [
@@ -238,6 +245,18 @@ function clampPanelPosition(x, y, width = panelSize().width, height = panelSize(
   }
 }
 
+function defaultPanelPosition(width, height) {
+  const size = buttonSize()
+  const gap = 12
+  let left = position.x - width - gap
+  if (left < 10) left = position.x + size.width + gap
+  left = Math.min(Math.max(10, left), Math.max(10, viewport.width - width - 10))
+  let top = position.y - height - gap
+  if (top < 10) top = 10
+  top = Math.min(Math.max(10, top), Math.max(10, viewport.height - height - 10))
+  return { left, top }
+}
+
 function applyPanelPosition(x, y, persist = false) {
   const next = clampPanelPosition(x, y)
   panelPosition.x = next.x
@@ -266,12 +285,8 @@ function ensureInitialPanelPosition() {
   }
   const panelWidth = Math.min(430, viewport.width - 20)
   const panelHeight = Math.min(760, viewport.height - 20)
-  const buttonWidth = 54
-  let left = position.x - panelWidth + buttonWidth
-  if (left < 10) left = position.x + buttonWidth + 8
-  let top = position.y - panelHeight - 10
-  if (top < 10) top = position.y + buttonWidth + 10
-  applyPanelPosition(left, top, false)
+  const next = defaultPanelPosition(panelWidth, panelHeight)
+  applyPanelPosition(next.left, next.top, false)
 }
 
 function clampButtonPosition(x, y, width = buttonSize().width, height = buttonSize().height) {
@@ -290,7 +305,7 @@ function applyPosition(x, y, persist = false) {
 
 function resetPosition(showMessage = true) {
   const size = buttonSize()
-  applyPosition(viewport.width - size.width - EDGE_MARGIN, viewport.height - size.height - EDGE_MARGIN, true)
+  applyPosition(viewport.width - size.width - DEFAULT_EDGE, viewport.height - size.height - DEFAULT_EDGE, true)
   panelPosition.x = null
   panelPosition.y = null
   localStorage.removeItem(PANEL_POSITION_KEY)
@@ -417,24 +432,33 @@ function handleResize() {
   if (open.value && panelPosition.x !== null) applyPanelPosition(panelPosition.x, panelPosition.y, false)
 }
 
-function toggleOpen() {
-  open.value = !open.value
-  if (open.value) {
-    viewport.width = window.innerWidth
-    viewport.height = window.innerHeight
-    nextTick(ensureInitialPanelPosition)
-    if (userStore.isLoggedIn) loadSessions()
+async function toggleOpen() {
+  viewport.width = window.innerWidth
+  viewport.height = window.innerHeight
+  const beforeSize = buttonSize()
+  const rightGap = viewport.width - position.x - beforeSize.width
+  const bottomGap = viewport.height - position.y - beforeSize.height
+  const opening = !open.value
+  open.value = opening
+  await nextTick()
+  const afterSize = buttonSize()
+  applyPosition(
+    viewport.width - rightGap - afterSize.width,
+    viewport.height - bottomGap - afterSize.height,
+    true,
+  )
+  if (opening) {
+    await aiStore.restore(userStore)
+    nextTick(() => {
+      ensureInitialPanelPosition()
+      scrollBottom()
+    })
+    if (userStore.isLoggedIn) aiStore.loadSessions(userStore)
   }
 }
 
 async function loadSessions() {
-  if (!userStore.isLoggedIn) return
-  try {
-    const res = await getAiSessions()
-    sessions.value = res.result || []
-  } catch (e) {
-    sessions.value = []
-  }
+  await aiStore.loadSessions(userStore)
 }
 
 function toggleHistory() {
@@ -443,42 +467,18 @@ function toggleHistory() {
 }
 
 function newChat() {
-  sessionId.value = null
-  messages.value = []
+  aiStore.startNewTopic(userStore)
+  input.value = ''
   showHistory.value = false
 }
 
 async function loadSession(session) {
   try {
-    const res = await getAiSessionMessages(session.id)
-    sessionId.value = session.id
-    messages.value = (res.result || []).map((item) => ({
-      key: `m-${item.id}`,
-      messageId: item.id,
-      role: item.role,
-      content: item.content,
-      citations: parseJson(item.citationsJson),
-      chart: parseJson(item.chartJson),
-      mode: item.mode,
-      model: item.mode === 'MODEL' ? '在线模型' : 'local-v1',
-      feedback: item.feedback || 0,
-      streaming: false,
-    }))
+    await aiStore.loadSession(session.id, userStore)
     showHistory.value = false
     await scrollBottom()
   } catch (e) {
     ElMessage.error(e.response?.data?.message || '历史会话加载失败')
-  }
-}
-
-function parseJson(value) {
-  if (!value) return []
-  if (Array.isArray(value)) return value
-  try {
-    const parsed = JSON.parse(value)
-    return Array.isArray(parsed) ? parsed : []
-  } catch (e) {
-    return []
   }
 }
 
@@ -488,7 +488,7 @@ async function send(preset) {
   input.value = ''
   loading.value = true
   showHistory.value = false
-  messages.value.push({ key: key(), role: 'user', content: question })
+  aiStore.appendMessage({ key: key(), role: 'user', content: question }, userStore)
   const assistant = {
     key: key(),
     role: 'assistant',
@@ -504,34 +504,39 @@ async function send(preset) {
     retryQuestion: question,
     noRelevantNews: false,
   }
-  messages.value.push(assistant)
+  aiStore.appendMessage(assistant, userStore)
   const target = messages.value[messages.value.length - 1]
   await scrollBottom()
   try {
     await streamAiChat({ question, sessionId: sessionId.value || undefined }, {
       onMeta(meta) {
-        if (meta.sessionId) sessionId.value = meta.sessionId
+        if (meta.sessionId) aiStore.registerBackendSession(meta.sessionId, userStore)
         target.messageId = meta.messageId || 0
         target.citations = meta.citations || []
         target.chart = meta.chart || []
         target.mode = meta.mode
         target.model = meta.model
         target.noRelevantNews = Boolean(meta.noRelevantNews)
+        aiStore.persist(userStore)
       },
       onDelta(delta) {
         target.content += delta
+        if (!userStore.isLoggedIn) aiStore.persist(userStore)
         scrollBottom()
       },
       onDone() {
         target.streaming = false
+        aiStore.persist(userStore)
       },
     })
     target.streaming = false
     if (!target.content) target.content = '本次未生成有效回答，请重试。'
-    if (userStore.isLoggedIn) loadSessions()
+    aiStore.persist(userStore)
+    if (userStore.isLoggedIn) aiStore.loadSessions(userStore)
   } catch (e) {
     target.streaming = false
     target.error = e.message || '网络异常，请稍后重试'
+    aiStore.persist(userStore)
   } finally {
     loading.value = false
     await scrollBottom()
@@ -548,11 +553,7 @@ function retryMessage(index) {
 
 async function clearChat() {
   try {
-    if (sessionId.value && userStore.isLoggedIn) {
-      await clearAiSession(sessionId.value)
-    }
-    messages.value = []
-    sessionId.value = null
+    await aiStore.clearCurrent(userStore)
     showHistory.value = false
     ElMessage.success('对话已清空')
   } catch (e) {
@@ -586,7 +587,9 @@ async function setFeedback(message, value) {
 
 function goNews(id) {
   if (!id) return
+  showHistory.value = false
   open.value = false
+  aiStore.persist(userStore)
   router.push(`/news/${id}`)
 }
 
@@ -626,6 +629,7 @@ watch(open, (value) => {
 
 onMounted(() => {
   nextTick(restorePosition)
+  aiStore.restore(userStore)
   window.addEventListener('resize', handleResize)
   window.addEventListener('keydown', handleEscape)
 })
@@ -643,7 +647,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .ai-chat-root { position: fixed; z-index: 1800; width: auto; height: auto; }
 .floating-btn {
-  position: relative;
+  position: relative; z-index: 1;
   min-width: 62px;
   height: 54px;
   padding: 0 18px;
@@ -673,7 +677,7 @@ onBeforeUnmount(() => {
 @keyframes pulse { 0% { transform: scale(.94); opacity: .9; } 70% { transform: scale(1.12); opacity: 0; } 100% { opacity: 0; } }
 
 .ai-panel {
-  position: fixed;
+  position: fixed; z-index: 2;
   right: auto;
   bottom: auto;
   width: min(430px, calc(100vw - 32px));
@@ -687,6 +691,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
 }
 .chat-head {
+  position: relative; z-index: 6;
   flex-shrink: 0; padding: 14px 14px 12px 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   color: #fff; background: linear-gradient(120deg, #172554, #1d4ed8 58%, #6d28d9);
@@ -704,19 +709,35 @@ onBeforeUnmount(() => {
 .icon-btn:hover, .icon-btn.active { background: rgba(255,255,255,.16); color: #fff; }
 .icon-btn svg { width: 18px; height: 18px; }
 
-.history-panel {
-  flex-shrink: 0; max-height: 190px; overflow-y: auto; padding: 10px 12px;
-  background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+.history-mask {
+  position: absolute; z-index: 4; top: 61px; right: 0; bottom: 0; left: 0;
+  background: rgba(15, 23, 42, .28); backdrop-filter: blur(1px);
 }
-.history-title { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 7px; }
+.history-panel {
+  position: absolute; z-index: 5; top: 61px; bottom: 0; left: 0;
+  width: min(278px, 78%); padding: 12px; display: flex; flex-direction: column;
+  background: #f8fafc; border-right: 1px solid #dbe2ef;
+  box-shadow: 14px 0 34px rgba(15, 23, 42, .18);
+}
+.history-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.history-title { font-size: 13px; font-weight: 800; color: #334155; }
+.history-title-row small { display: block; margin-top: 3px; color: #94a3b8; font-size: 10px; }
+.history-close { width: 26px; height: 26px; border: none; border-radius: 8px; background: #e2e8f0; color: #475569; font-size: 18px; line-height: 1; cursor: pointer; }
+.history-close:hover { background: #cbd5e1; color: #0f172a; }
+.history-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .history-empty { padding: 12px; color: #94a3b8; font-size: 12px; text-align: center; }
 .history-item { width: 100%; border: none; background: transparent; padding: 8px 9px; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; color: #334155; }
 .history-item:hover, .history-item.active { background: #e0e7ff; color: #3730a3; }
 .history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .history-item small { flex-shrink: 0; color: #94a3b8; font-size: 10px; }
-.new-chat-btn { width: 100%; margin-top: 6px; padding: 8px; border: 1px dashed #818cf8; border-radius: 8px; background: #fff; color: #4f46e5; font-weight: 600; cursor: pointer; }
+.new-chat-btn { width: 100%; margin-top: 10px; padding: 9px; border: 1px dashed #818cf8; border-radius: 9px; background: #fff; color: #4f46e5; font-weight: 700; cursor: pointer; }
+.new-chat-btn:hover { background: #eef2ff; }
+.history-drawer-enter-active, .history-drawer-leave-active { transition: transform .24s ease; }
+.history-drawer-enter-from, .history-drawer-leave-to { transform: translateX(-105%); }
+.history-mask-enter-active, .history-mask-leave-active { transition: opacity .2s ease; }
+.history-mask-enter-from, .history-mask-leave-to { opacity: 0; }
 
-.chat-body { flex: 1; overflow-y: auto; padding: 16px 14px 8px; background: linear-gradient(180deg, #f8faff 0%, #f5f3ff 100%); }
+.chat-body { position: relative; z-index: 1; flex: 1; overflow-y: auto; padding: 16px 14px 8px; background: linear-gradient(180deg, #f8faff 0%, #f5f3ff 100%); }
 .welcome { padding: 25px 8px 12px; text-align: center; }
 .welcome-badge { display: flex; justify-content: center; margin-bottom: 12px; }
 .welcome h3 { margin: 0 0 8px; color: #1e293b; font-size: 18px; }
@@ -772,13 +793,17 @@ onBeforeUnmount(() => {
 .action-right button:hover, .action-right button.chosen { background: #eef2ff; color: #4338ca; }
 
 .chat-footer { flex-shrink: 0; padding: 9px 12px 10px; background: #fff; border-top: 1px solid #e2e8f0; }
-.footer-chips { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 7px; scrollbar-width: none; }
+.quick-bar { min-height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-bottom: 7px; }
+.footer-chips { flex: 1; min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
 .footer-chips::-webkit-scrollbar { display: none; }
 .footer-chips button { flex-shrink: 0; padding: 4px 8px; font-size: 10px; }
-.input-shell { display: flex; align-items: flex-end; gap: 7px; padding: 7px 7px 7px 11px; border: 1px solid #cbd5e1; border-radius: 14px; background: #f8fafc; }
+.new-topic-btn { flex-shrink: 0; height: 28px; padding: 0 10px; border: 1px solid #a5b4fc; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 10px; font-weight: 700; cursor: pointer; }
+.new-topic-btn:hover { border-color: #6366f1; background: #e0e7ff; }
+.input-shell { min-height: 52px; display: flex; align-items: center; gap: 7px; padding: 7px 7px 7px 14px; border: 1px solid #cbd5e1; border-radius: 14px; background: #f8fafc; }
 .input-shell:focus-within { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
-.input-shell textarea { flex: 1; max-height: 90px; border: none; outline: none; resize: none; background: transparent; color: #1e293b; font: inherit; font-size: 13px; line-height: 1.5; }
-.send-btn { flex-shrink: 0; min-width: 58px; height: 34px; border: none; border-radius: 10px; color: #fff; background: linear-gradient(135deg,#2563eb,#7c3aed); font-weight: 700; cursor: pointer; }
+.input-shell textarea { flex: 1; display: block; height: 36px; min-height: 36px; max-height: 90px; margin: 0; padding: 8px 0; border: none; outline: none; resize: none; background: transparent; color: #1e293b; font: inherit; font-size: 13px; line-height: 20px; box-sizing: border-box; }
+.input-shell textarea::placeholder { color: #94a3b8; line-height: 20px; }
+.send-btn { flex-shrink: 0; min-width: 58px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 10px; color: #fff; background: linear-gradient(135deg,#2563eb,#7c3aed); font-weight: 700; cursor: pointer; }
 .send-btn:disabled { opacity: .45; cursor: not-allowed; }
 .loader { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -794,7 +819,7 @@ onBeforeUnmount(() => {
     border-radius: 0; border: none;
   }
   .floating-btn { height: 50px; }
-  .ai-chat-root.is-open .floating-btn { position: fixed; right: 14px; bottom: 14px; z-index: 2; }
+  .ai-chat-root.is-open .floating-btn { position: fixed; right: 14px; bottom: 14px; z-index: 3; }
   .chat-body { padding-bottom: 70px; }
   .footer-note { display: none; }
 }

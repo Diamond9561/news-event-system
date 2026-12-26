@@ -9,9 +9,11 @@ const PORT = 9352
 const PROFILE = path.join(ROOT, 'tmp', 'chrome-ai-repro')
 const OUT = path.join(ROOT, 'tmp')
 const OUT_DOCS = path.join(ROOT, 'docs', 'screenshots', 'ai-hotfix')
+const OUT_SESSION = path.join(ROOT, 'docs', 'screenshots', 'ai-session-fix')
 await fs.rm(PROFILE, { recursive: true, force: true })
 await fs.mkdir(PROFILE, { recursive: true })
 await fs.mkdir(OUT_DOCS, { recursive: true })
+await fs.mkdir(OUT_SESSION, { recursive: true })
 
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, '--disable-gpu',
@@ -75,8 +77,8 @@ async function goto(url, delay = 900) {
   await waitFor('document.readyState === "complete"', 15000)
   await sleep(delay)
 }
-async function clickSelector(selector) {
-  const point = await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el) return null; const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`)
+async function clickSelector(selector, index = 0) {
+  const point = await evaluate(`(() => { const el=[...document.querySelectorAll(${JSON.stringify(selector)})].filter((node)=>node.getClientRects().length)[${index}]; if(!el) return null; const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`)
   if (!point) throw new Error(`找不到 ${selector}`)
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1 })
@@ -159,6 +161,12 @@ try {
     await waitFor('document.querySelector(".ai-chat-root .floating-btn")', 15000)
     await clickSelector('.ai-chat-root .floating-btn')
     await waitFor('document.querySelector(".ai-panel .chat-head")', 8000)
+    const beforeNewTopic = await evaluate(`(() => { const b=document.querySelector('.new-topic-btn'); const r=b.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return { messages:document.querySelectorAll('.message-row').length, welcome:Boolean(document.querySelector('.welcome')), buttons:[...document.querySelectorAll('.new-topic-btn')].map((b)=>({text:b.innerText,rect:b.getBoundingClientRect().toJSON()})), hit:{tag:hit?.tagName,cls:hit?.className,text:hit?.innerText?.slice(0,40)} }; })()`)
+    await clickSelector('.new-topic-btn')
+    await sleep(300)
+    const afterNewTopic = await evaluate(`({ messages:document.querySelectorAll('.message-row').length, welcome:Boolean(document.querySelector('.welcome')), quickChips:document.querySelectorAll('.quick-chips button').length, storage:Object.keys(localStorage).filter((k)=>k.startsWith('ai_chat_')).map((k)=>[k,localStorage.getItem(k)]) })`)
+    console.log('NEW_TOPIC_DEBUG', JSON.stringify({ role, beforeNewTopic, afterNewTopic }))
+    await waitFor('document.querySelector(".quick-chips button")', 6000)
     await clickSelector('.quick-chips button')
     await waitFor('document.querySelector(".message-row.assistant .disclaimer, .message-row.assistant .message-error")', 45000)
     const answer = await evaluate(`(() => { const rows=[...document.querySelectorAll('.message-row.assistant')]; const row=rows[rows.length-1]; return { text:row?.querySelector('.message-text')?.innerText || '', mode:row?.querySelector('.mode-pill')?.textContent.trim() || '', model:row?.querySelector('.model-name')?.textContent.trim() || '', citations:row?.querySelectorAll('.citation-card').length || 0, error:row?.querySelector('.message-error')?.innerText || '' }; })()`)
@@ -194,6 +202,121 @@ try {
       siteSmoke,
     })
   }
+
+  const sessionFlow = {}
+  await goto('/')
+  await loginAs('admin')
+  await evaluate(`(() => { Object.keys(localStorage).filter((key)=>key.startsWith('ai_chat_active_session:')||key.startsWith('ai_chat_new_topic:')).forEach((key)=>localStorage.removeItem(key)); localStorage.removeItem('ai_chat_button_position'); localStorage.removeItem('ai_chat_panel_position'); return true; })()`)
+  await goto('/', 900)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelector(".new-topic-btn")', 8000)
+  await clickSelector('.new-topic-btn')
+  await waitFor('document.querySelector(".quick-chips button") && document.querySelectorAll(".message-row").length === 0', 6000)
+  await clickSelector('.quick-chips button')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 45000)
+  sessionFlow.questionState = await evaluate(`(() => ({ question:document.querySelector('.message-row.user .message-text')?.innerText || '', answer:document.querySelector('.message-row.assistant .message-text')?.innerText || '', citations:document.querySelectorAll('.message-row.assistant .citation-card').length, sessionStorage:Object.keys(localStorage).filter((key)=>key.startsWith('ai_chat_active_session:')).map((key)=>[key,localStorage.getItem(key)]) }))()`)
+  await captureTo('01-question-with-citations.png', OUT_SESSION)
+
+  await clickSelector('.message-row.assistant .citation-card', 0)
+  await waitFor('location.pathname.startsWith("/news/")', 8000)
+  const firstNews = await evaluate(`({ path:location.pathname, title:document.querySelector('.article-head h1')?.innerText || '' })`)
+  await captureTo('02-citation-1-news.png', OUT_SESSION)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 12000)
+  sessionFlow.afterFirstJump = await evaluate(`(() => ({ messages:document.querySelectorAll('.message-row').length, citations:document.querySelectorAll('.message-row.assistant .citation-card').length, question:document.querySelector('.message-row.user .message-text')?.innerText || '' }))()`)
+  await captureTo('03-session-restored-after-jump.png', OUT_SESSION)
+
+  await send('Page.reload', { ignoreCache: true })
+  await waitFor('document.readyState === "complete"', 15000)
+  await sleep(1000)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 12000)
+  sessionFlow.afterRefresh = await evaluate(`(() => ({ messages:document.querySelectorAll('.message-row').length, citations:document.querySelectorAll('.message-row.assistant .citation-card').length, question:document.querySelector('.message-row.user .message-text')?.innerText || '' }))()`)
+  await captureTo('04-session-restored-after-refresh.png', OUT_SESSION)
+
+  await clickSelector('.head-actions button[title="历史会话"]')
+  await waitFor('document.querySelector(".history-panel")', 6000)
+  sessionFlow.historyDrawer = await evaluate(`(() => { const panel=document.querySelector('.history-panel').getBoundingClientRect(); const chat=document.querySelector('.ai-panel').getBoundingClientRect(); return { items:document.querySelectorAll('.history-item').length, x:panel.x, y:panel.y, width:panel.width, height:panel.height, vertical:panel.height>panel.width, insidePanel:panel.left>=chat.left-1&&panel.bottom<=chat.bottom+1 }; })()`)
+  await captureTo('05-history-drawer.png', OUT_SESSION)
+  await clickSelector('.head-actions button[title="历史会话"]')
+  await waitFor('!document.querySelector(".history-panel")', 4000)
+  await clickSelector('.head-actions button[title="历史会话"]')
+  await waitFor('document.querySelector(".history-panel .history-item")', 6000)
+  await clickSelector('.history-item', 0)
+  await waitFor('!document.querySelector(".history-panel") && document.querySelectorAll(".message-row").length >= 2', 6000)
+  sessionFlow.historySelected = await evaluate(`({ messages:document.querySelectorAll('.message-row').length, citations:document.querySelectorAll('.message-row.assistant .citation-card').length, drawerClosed:!document.querySelector('.history-panel') })`)
+
+  await clickSelector('.message-row.assistant .citation-card', 1)
+  await waitFor('location.pathname.startsWith("/news/")', 8000)
+  const secondNews = await evaluate(`({ path:location.pathname, title:document.querySelector('.article-head h1')?.innerText || '' })`)
+  await captureTo('06-citation-2-news.png', OUT_SESSION)
+  sessionFlow.citations = { first: firstNews, second: secondNews, different: firstNews.path !== secondNews.path }
+
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelector(".new-topic-btn") && document.querySelectorAll(".message-row").length >= 2', 10000)
+  sessionFlow.newTopicLayout = await evaluate(`(() => { const chips=document.querySelector('.footer-chips').getBoundingClientRect(); const button=document.querySelector('.new-topic-btn').getBoundingClientRect(); const input=document.querySelector('.input-shell').getBoundingClientRect(); return { text:document.querySelector('.new-topic-btn').innerText.trim(), rightOfChips:button.left>=chips.right-1, aboveInput:button.bottom<=input.top+1 }; })()`)
+  await clickSelector('.new-topic-btn')
+  await waitFor('document.querySelectorAll(".message-row").length === 0 && document.querySelector(".quick-chips button")', 6000)
+  sessionFlow.newTopic = await evaluate(`({ messages:document.querySelectorAll('.message-row').length, welcome:Boolean(document.querySelector('.welcome')), newTopicPending:Object.keys(localStorage).some((key)=>key.startsWith('ai_chat_new_topic:')) })`)
+  await captureTo('07-new-topic-empty.png', OUT_SESSION)
+  await send('Page.reload', { ignoreCache: true })
+  await waitFor('document.readyState === "complete"', 15000)
+  await sleep(900)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await sleep(800)
+  sessionFlow.newTopicAfterRefresh = await evaluate(`({ messages:document.querySelectorAll('.message-row').length, welcome:Boolean(document.querySelector('.welcome')) })`)
+
+  // 游客：仅依赖 localStorage 恢复并支持连续引用跳转
+  await evaluate(`localStorage.removeItem('token'); localStorage.removeItem('userInfo'); localStorage.removeItem('ai_chat_guest_state'); true`)
+  await goto('/', 900)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await clickSelector('.quick-chips button')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 45000)
+  await clickSelector('.message-row.assistant .citation-card', 0)
+  await waitFor('location.pathname.startsWith("/news/")', 8000)
+  const guestFirst = await evaluate('location.pathname')
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 8000)
+  await send('Page.reload', { ignoreCache: true })
+  await waitFor('document.readyState === "complete"', 15000)
+  await sleep(900)
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelectorAll(".message-row.assistant .citation-card").length >= 2', 8000)
+  sessionFlow.guestAfterRefresh = await evaluate(`({ messages:document.querySelectorAll('.message-row').length, citations:document.querySelectorAll('.message-row.assistant .citation-card').length, guestStorage:Boolean(localStorage.getItem('ai_chat_guest_state')) })`)
+  await captureTo('08-guest-refresh-restored.png', OUT_SESSION)
+  await clickSelector('.message-row.assistant .citation-card', 1)
+  await waitFor('location.pathname.startsWith("/news/")', 8000)
+  const guestSecond = await evaluate('location.pathname')
+  sessionFlow.guestCitations = { first: guestFirst, second: guestSecond, different: guestFirst !== guestSecond }
+
+  // 默认定位、回顶避让、输入框对齐、恢复默认与窗口缩放
+  await goto('/')
+  await loginAs('admin')
+  await evaluate(`localStorage.removeItem('ai_chat_button_position'); localStorage.removeItem('ai_chat_panel_position'); true`)
+  await goto('/', 900)
+  const defaultButton = await evaluate(`(() => { const r=document.querySelector('.floating-btn').getBoundingClientRect(); return { rightGap:innerWidth-r.right, bottomGap:innerHeight-r.bottom, left:r.left, top:r.top, width:r.width, height:r.height }; })()`)
+  await evaluate('scrollTo(0, 1200); true')
+  await sleep(500)
+  const topButtonSpacing = await evaluate(`(() => { const ai=document.querySelector('.floating-btn').getBoundingClientRect(); const top=document.querySelector('.back-to-top')?.getBoundingClientRect(); return top ? { aiRight:ai.right, backLeft:top.left, gap:top.left-ai.right, overlap:!(ai.right<=top.left||top.right<=ai.left||ai.bottom<=top.top||top.bottom<=ai.top) } : null; })()`)
+  await captureTo('09-default-position.png', OUT_SESSION)
+  await evaluate('scrollTo(0, 0); true')
+  await clickSelector('.ai-chat-root .floating-btn')
+  await waitFor('document.querySelector(".input-shell textarea")', 6000)
+  const inputLayout = await evaluate(`(() => { const input=document.querySelector('.input-shell textarea').getBoundingClientRect(); const send=document.querySelector('.send-btn').getBoundingClientRect(); const shell=document.querySelector('.input-shell').getBoundingClientRect(); const style=getComputedStyle(document.querySelector('.input-shell textarea')); return { inputHeight:input.height, sendHeight:send.height, inputCenter:input.top+input.height/2, sendCenter:send.top+send.height/2, shellCenter:shell.top+shell.height/2, paddingTop:style.paddingTop, paddingBottom:style.paddingBottom, lineHeight:style.lineHeight }; })()`)
+  await captureTo('10-input-alignment.png', OUT_SESSION)
+  const floatPoint = await evaluate(`(() => { const r=document.querySelector('.floating-btn').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`)
+  await dragMouse(floatPoint.x, floatPoint.y, floatPoint.x - 240, floatPoint.y - 180)
+  await clickSelector('.head-actions button[title="恢复按钮默认位置"]')
+  await sleep(500)
+  const restoredOpen = await evaluate(`(() => { const r=document.querySelector('.floating-btn').getBoundingClientRect(); return { rightGap:innerWidth-r.right, bottomGap:innerHeight-r.bottom }; })()`)
+  await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 640, deviceScaleFactor: 1, mobile: false })
+  await sleep(500)
+  const resized = await evaluate(`(() => { const btn=document.querySelector('.floating-btn').getBoundingClientRect(); const panel=document.querySelector('.ai-panel').getBoundingClientRect(); const inside=(r)=>r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1; return { viewport:{w:innerWidth,h:innerHeight}, button:{left:btn.left,right:btn.right,top:btn.top,bottom:btn.bottom}, panel:{left:panel.left,right:panel.right,top:panel.top,bottom:panel.bottom}, buttonInside:inside(btn), panelInside:inside(panel) }; })()`)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
+  sessionFlow.layout = { defaultButton, topButtonSpacing, inputLayout, restoredOpen, resized }
+
+  report.sessionFlow = sessionFlow
   report.errors = errors
   report.requests = requests
   report.apiResponses = apiResponses
@@ -203,6 +326,7 @@ try {
     fix: 'Moved body.ai-chat-open .back-to-top into an unscoped style block so only the back-to-top button is hidden.',
     localStorageCases: report.cases.map((item) => ({ test: item.test, bodyOpacity: item.after.body.opacity, panelVisible: Boolean(item.after.panel) && item.after.panel.opacity === '1', errors: errors.length })),
     roles: report.roles.map((item) => ({ role: item.role, answer: item.answer, bodyOpacity: item.panelReopened.bodyOpacity, dragMoved: item.dragMoved, dragInViewport: item.dragInViewport, positionPersisted: item.positionPersisted, errors: item.errors, failedRequests: item.failedRequests, apiResponses: item.apiResponses, siteSmoke: item.siteSmoke })),
+    sessionFlow: report.sessionFlow,
     errors,
     requests,
     apiResponses,
