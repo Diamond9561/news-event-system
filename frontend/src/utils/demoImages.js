@@ -1,5 +1,5 @@
 export const FALLBACK_IMAGE = '/images/demo/fallback.svg'
-export const IMAGE_ASSET_VERSION = '20261226-real-photos'
+export const IMAGE_ASSET_VERSION = '20261226-topic-audit-1'
 
 export function versionedImage(source) {
   const path = source || FALLBACK_IMAGE
