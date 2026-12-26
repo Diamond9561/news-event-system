@@ -202,7 +202,8 @@ const panelPosition = reactive({ x: null, y: null })
 let dragState = null
 let panelDragState = null
 
-const rootStyle = computed(() => ({ left: `${position.x}px`, top: `${position.y}px` }))
+const displayedPosition = computed(() => clampButtonPosition(position.x, position.y))
+const rootStyle = computed(() => ({ left: `${displayedPosition.value.x}px`, top: `${displayedPosition.value.y}px` }))
 const panelStyle = computed(() => {
   if (!open.value || viewport.width <= 640) return {}
   const panelWidth = Math.min(430, viewport.width - 20)
@@ -247,11 +248,12 @@ function clampPanelPosition(x, y, width = panelSize().width, height = panelSize(
 
 function defaultPanelPosition(width, height) {
   const size = buttonSize()
+  const anchor = displayedPosition.value
   const gap = 12
-  let left = position.x - width - gap
-  if (left < 10) left = position.x + size.width + gap
+  let left = anchor.x - width - gap
+  if (left < 10) left = anchor.x + size.width + gap
   left = Math.min(Math.max(10, left), Math.max(10, viewport.width - width - 10))
-  let top = position.y - height - gap
+  let top = anchor.y - height - gap
   if (top < 10) top = 10
   top = Math.min(Math.max(10, top), Math.max(10, viewport.height - height - 10))
   return { left, top }
@@ -268,7 +270,8 @@ function restorePanelPosition() {
   try {
     const saved = JSON.parse(localStorage.getItem(PANEL_POSITION_KEY) || 'null')
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
-      applyPanelPosition(Number(saved.x), Number(saved.y), false)
+      panelPosition.x = Number(saved.x)
+      panelPosition.y = Number(saved.y)
       return
     }
   } catch {}
@@ -279,10 +282,7 @@ function restorePanelPosition() {
 function ensureInitialPanelPosition() {
   if (!open.value || viewport.width <= 640) return
   restorePanelPosition()
-  if (panelPosition.x !== null) {
-    applyPanelPosition(panelPosition.x, panelPosition.y, false)
-    return
-  }
+  if (panelPosition.x !== null) return
   const panelWidth = Math.min(430, viewport.width - 20)
   const panelHeight = Math.min(760, viewport.height - 20)
   const next = defaultPanelPosition(panelWidth, panelHeight)
@@ -332,7 +332,8 @@ function restorePosition() {
   try {
     const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null')
     if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
-      applyPosition(Number(saved.x), Number(saved.y), false)
+      position.x = Number(saved.x)
+      position.y = Number(saved.y)
       return
     }
   } catch {}
@@ -342,7 +343,8 @@ function restorePosition() {
 function startDrag(event) {
   if (event.button !== undefined && event.button !== 0) return
   const size = buttonSize()
-  dragState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: position.x, originY: position.y, width: size.width, height: size.height, moved: false }
+  const anchor = displayedPosition.value
+  dragState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: anchor.x, originY: anchor.y, width: size.width, height: size.height, moved: false }
   try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
 }
 
@@ -359,8 +361,8 @@ function onDragMove(event) {
 }
 
 function snapToEdge(width, height) {
-  let x = position.x
-  let y = position.y
+  let x = displayedPosition.value.x
+  let y = displayedPosition.value.y
   if (x <= SNAP_THRESHOLD) x = EDGE_MARGIN
   if (x + width >= viewport.width - SNAP_THRESHOLD) x = viewport.width - width - EDGE_MARGIN
   if (y <= SNAP_THRESHOLD) y = EDGE_MARGIN
@@ -441,14 +443,11 @@ function cancelPanelDrag() {
 function handleResize() {
   viewport.width = window.innerWidth
   viewport.height = window.innerHeight
-  applyPosition(position.x, position.y, false)
-  if (open.value && panelPosition.x !== null) applyPanelPosition(panelPosition.x, panelPosition.y, false)
 }
 
 async function toggleOpen() {
   viewport.width = window.innerWidth
   viewport.height = window.innerHeight
-  applyPosition(position.x, position.y, false)
   const opening = !open.value
   open.value = opening
   if (opening) {
@@ -630,6 +629,11 @@ function scrollBottom() {
 watch(open, (value) => {
   document.body.classList.toggle('ai-chat-open', value)
   if (value) nextTick(ensureInitialPanelPosition)
+})
+
+watch(() => [userStore.isLoggedIn, userStore.userInfo?.id, userStore.loginEpoch], () => {
+  open.value = false
+  showHistory.value = false
 })
 
 onMounted(() => {

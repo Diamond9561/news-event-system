@@ -58,7 +58,14 @@ export const useAiChatStore = defineStore('aiChat', () => {
     return `user:${identity}`
   }
 
-  function activeKey(scope) { return ACTIVE_SESSION_PREFIX + scope }
+  function boundKeyFor(userStore, scope = scopeFor(userStore)) {
+    return `${scope}|${userStore.loginEpoch || ''}`
+  }
+
+  function activeKey(scope, userStore) {
+    const loginEpoch = userStore.loginEpoch || 'anonymous'
+    return `${ACTIVE_SESSION_PREFIX}${scope}:${loginEpoch}`
+  }
   function newTopicKey(scope) { return NEW_TOPIC_PREFIX + scope }
 
   function persistGuest() {
@@ -70,11 +77,12 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
   function persistSession(scope, userStore) {
     if (!userStore.isLoggedIn) return
+    const key = activeKey(scope, userStore)
     if (sessionId.value) {
-      localStorage.setItem(activeKey(scope), String(sessionId.value))
+      localStorage.setItem(key, String(sessionId.value))
       localStorage.removeItem(newTopicKey(scope))
     } else {
-      localStorage.removeItem(activeKey(scope))
+      localStorage.removeItem(key)
     }
   }
 
@@ -100,7 +108,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     const scope = scopeFor(userStore)
     sessionId.value = Number(id)
     messages.value = (res.result || []).map(mapRemoteMessage)
-    boundScope = scope
+    boundScope = boundKeyFor(userStore, scope)
     ready.value = true
     persistSession(scope, userStore)
     return true
@@ -108,11 +116,12 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
   async function restore(userStore, force = false) {
     const scope = scopeFor(userStore)
-    if (!force && boundScope === scope && ready.value) return
-    if (!force && restorePromise && boundScope === scope) return restorePromise
+    const binding = boundKeyFor(userStore, scope)
+    if (!force && boundScope === binding && ready.value) return
+    if (!force && restorePromise && boundScope === binding) return restorePromise
 
     const version = ++restoreVersion
-    boundScope = scope
+    boundScope = binding
     ready.value = false
     messages.value = []
     sessionId.value = null
@@ -132,20 +141,12 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
       await loadSessions(userStore)
       if (version !== restoreVersion) return
-      const savedId = Number(localStorage.getItem(activeKey(scope)) || 0)
-      const startedNewTopic = localStorage.getItem(newTopicKey(scope)) === '1'
+      const savedId = Number(localStorage.getItem(activeKey(scope, userStore)) || 0)
       if (savedId) {
         try {
           await loadSession(savedId, userStore, version)
         } catch {
-          localStorage.removeItem(activeKey(scope))
-          messages.value = []
-          sessionId.value = null
-        }
-      } else if (!startedNewTopic && sessions.value.length) {
-        try {
-          await loadSession(sessions.value[0].id, userStore, version)
-        } catch {
+          localStorage.removeItem(activeKey(scope, userStore))
           messages.value = []
           sessionId.value = null
         }
@@ -164,7 +165,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     if (!id || !userStore.isLoggedIn) return
     sessionId.value = Number(id)
     persistSession(scopeFor(userStore), userStore)
-    boundScope = scopeFor(userStore)
+    boundScope = boundKeyFor(userStore)
     ready.value = true
   }
 
@@ -187,12 +188,12 @@ export const useAiChatStore = defineStore('aiChat', () => {
     messages.value = []
     sessionId.value = null
     if (userStore.isLoggedIn) {
-      localStorage.removeItem(activeKey(scope))
+      localStorage.removeItem(activeKey(scope, userStore))
       localStorage.setItem(newTopicKey(scope), '1')
     } else {
       localStorage.removeItem(GUEST_STATE_KEY)
     }
-    boundScope = scope
+    boundScope = boundKeyFor(userStore, scope)
     ready.value = true
   }
 

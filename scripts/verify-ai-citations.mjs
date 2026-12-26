@@ -8,7 +8,7 @@ const OUT = path.resolve(ROOT, process.env.AI_OUT || 'docs/screenshots/ai-citati
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PORT = Number(process.env.CDP_PORT || 9360)
 const PROFILE = path.join(ROOT, 'tmp', `chrome-ai-citations-${PORT}`)
-const QUESTION = '湿地保护有哪些新报道？'
+const QUESTION = process.env.AI_QUESTION || '湿地保护有哪些新报道？'
 
 await fs.rm(PROFILE, { recursive: true, force: true })
 await fs.mkdir(PROFILE, { recursive: true })
@@ -420,6 +420,15 @@ try {
     panelInside: insideViewport(resized.panel, resized.viewport),
   }
 
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(450)
+  const resizeRestored = await layout()
+  report.boundaryChecks.resizeRestored = {
+    layout: resizeRestored,
+    preferredPositionUnaffected: Math.abs(resizeRestored.root.left - draggedOpen.root.left) <= 0.5
+      && Math.abs(resizeRestored.root.top - draggedOpen.root.top) <= 0.5,
+  }
+
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false })
   await sleep(500)
   const mobileOpen = await layout()
@@ -478,6 +487,7 @@ try {
       && report.boundaryChecks.reopenedInside
       && report.boundaryChecks.resize?.buttonInside
       && report.boundaryChecks.resize?.panelInside
+      && report.boundaryChecks.resizeRestored?.preferredPositionUnaffected
       && report.boundaryChecks.mobile?.openButtonInside
       && report.boundaryChecks.mobile?.openPanelInside
       && report.boundaryChecks.mobile?.closedButtonInside
@@ -502,6 +512,8 @@ try {
     buttonFullyVisible: item.buttonFullyVisible,
     rootLeft: item.afterJump.root?.left,
     rootTop: item.afterJump.root?.top,
+    openRootLeft: item.beforeClick.root?.left,
+    openRootTop: item.beforeClick.root?.top,
   })), defaultPosition: report.defaultPosition ? {
     aiVisible: report.defaultPosition.aiVisible,
     backVisible: report.defaultPosition.backVisible,
@@ -525,6 +537,11 @@ try {
     closedInside: report.boundaryChecks.closedInside,
     reopenedInside: report.boundaryChecks.reopenedInside,
     resize: report.boundaryChecks.resize,
+    resizeRestored: report.boundaryChecks.resizeRestored ? {
+      preferredPositionUnaffected: report.boundaryChecks.resizeRestored.preferredPositionUnaffected,
+      rootLeft: report.boundaryChecks.resizeRestored.layout.root.left,
+      rootTop: report.boundaryChecks.resizeRestored.layout.root.top,
+    } : null,
     mobile: report.boundaryChecks.mobile ? {
       openButtonInside: report.boundaryChecks.mobile.openButtonInside,
       openPanelInside: report.boundaryChecks.mobile.openPanelInside,

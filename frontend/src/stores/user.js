@@ -2,6 +2,13 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { login as loginApi, register as registerApi, getMe } from '@/api/auth'
 
+const LOGIN_EPOCH_KEY = 'auth_login_epoch'
+
+function createLoginEpoch() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
 
@@ -12,6 +19,15 @@ export const useUserStore = defineStore('user', () => {
       return null
     }
   })())
+
+  const loginEpoch = ref(localStorage.getItem(LOGIN_EPOCH_KEY) || '')
+  if (token.value && !loginEpoch.value) {
+    loginEpoch.value = createLoginEpoch()
+    localStorage.setItem(LOGIN_EPOCH_KEY, loginEpoch.value)
+  } else if (!token.value && loginEpoch.value) {
+    loginEpoch.value = ''
+    localStorage.removeItem(LOGIN_EPOCH_KEY)
+  }
 
   const isLoggedIn = computed(() => Boolean(token.value))
 
@@ -33,6 +49,8 @@ export const useUserStore = defineStore('user', () => {
       realName: data.realName,
       roleCode: data.roleCode,
     })
+    loginEpoch.value = createLoginEpoch()
+    localStorage.setItem(LOGIN_EPOCH_KEY, loginEpoch.value)
     return data
   }
 
@@ -49,15 +67,23 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function logout() {
+    const identity = userInfo.value?.id || userInfo.value?.username
+    if (identity) {
+      localStorage.removeItem(`ai_chat_active_session:user:${identity}`)
+      if (loginEpoch.value) localStorage.removeItem(`ai_chat_active_session:user:${identity}:${loginEpoch.value}`)
+    }
     token.value = ''
     userInfo.value = null
+    loginEpoch.value = ''
     localStorage.removeItem('token')
     localStorage.removeItem('userInfo')
+    localStorage.removeItem(LOGIN_EPOCH_KEY)
   }
 
   return {
     token,
     userInfo,
+    loginEpoch,
     isLoggedIn,
     roleCode,
     login,

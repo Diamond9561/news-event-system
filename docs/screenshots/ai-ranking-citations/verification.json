@@ -1,0 +1,1174 @@
+{
+  "base": "http://localhost:18080",
+  "question": "看看当前新闻热度排行",
+  "startedAt": "2026-12-26T09:40:52.053Z",
+  "citations": [
+    {
+      "index": 1,
+      "expectedTitle": "击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给",
+      "clickInsideViewport": true,
+      "beforeClick": {
+        "path": "/",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1290,
+          "bottom": 742,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 800,
+          "top": 10,
+          "right": 1230,
+          "bottom": 770,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": null,
+        "scrollY": 0
+      },
+      "pathBefore": "/",
+      "pathAfter": "/news/99",
+      "pathChanged": true,
+      "heading": "击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给",
+      "titleMatches": true,
+      "sessionState": {
+        "question": "看看当前新闻热度排行",
+        "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "citations": 5,
+        "questionCount": 1,
+        "assistantCount": 1
+      },
+      "sessionRestored": true,
+      "afterJump": {
+        "path": "/news/99",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": null,
+        "scrollY": 0
+      },
+      "rootStable": true,
+      "buttonAtSameTopLeft": true,
+      "panelStable": true,
+      "buttonFullyVisible": true
+    },
+    {
+      "index": 2,
+      "expectedTitle": "国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大",
+      "clickInsideViewport": true,
+      "beforeClick": {
+        "path": "/news/99",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1290,
+          "bottom": 742,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 800,
+          "top": 10,
+          "right": 1230,
+          "bottom": 770,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": null,
+        "scrollY": 0
+      },
+      "pathBefore": "/news/99",
+      "pathAfter": "/news/73",
+      "pathChanged": true,
+      "heading": "国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大",
+      "titleMatches": true,
+      "sessionState": {
+        "question": "看看当前新闻热度排行",
+        "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "citations": 5,
+        "questionCount": 1,
+        "assistantCount": 1
+      },
+      "sessionRestored": true,
+      "afterJump": {
+        "path": "/news/73",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": null,
+        "scrollY": 0
+      },
+      "rootStable": true,
+      "buttonAtSameTopLeft": true,
+      "panelStable": true,
+      "buttonFullyVisible": true
+    },
+    {
+      "index": 3,
+      "expectedTitle": "嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多",
+      "clickInsideViewport": true,
+      "beforeClick": {
+        "path": "/news/73",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1290,
+          "bottom": 742,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 800,
+          "top": 10,
+          "right": 1230,
+          "bottom": 770,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": null,
+        "scrollY": 0
+      },
+      "pathBefore": "/news/73",
+      "pathAfter": "/news/21",
+      "pathChanged": true,
+      "heading": "嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多",
+      "titleMatches": true,
+      "sessionState": {
+        "question": "看看当前新闻热度排行",
+        "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "citations": 5,
+        "questionCount": 1,
+        "assistantCount": 1
+      },
+      "sessionRestored": true,
+      "afterJump": {
+        "path": "/news/21",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": null,
+        "scrollY": 0
+      },
+      "rootStable": true,
+      "buttonAtSameTopLeft": true,
+      "panelStable": true,
+      "buttonFullyVisible": true
+    },
+    {
+      "index": 4,
+      "expectedTitle": "京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁",
+      "clickInsideViewport": true,
+      "beforeClick": {
+        "path": "/news/21",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1290,
+          "bottom": 742,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 800,
+          "top": 10,
+          "right": 1230,
+          "bottom": 770,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": null,
+        "scrollY": 0
+      },
+      "pathBefore": "/news/21",
+      "pathAfter": "/news/120",
+      "pathChanged": true,
+      "heading": "京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁",
+      "titleMatches": true,
+      "sessionState": {
+        "question": "看看当前新闻热度排行",
+        "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "citations": 5,
+        "questionCount": 1,
+        "assistantCount": 1
+      },
+      "sessionRestored": true,
+      "afterJump": {
+        "path": "/news/120",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": null,
+        "scrollY": 0
+      },
+      "rootStable": true,
+      "buttonAtSameTopLeft": true,
+      "panelStable": true,
+      "buttonFullyVisible": true
+    },
+    {
+      "index": 5,
+      "expectedTitle": "考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件",
+      "clickInsideViewport": true,
+      "beforeClick": {
+        "path": "/news/120",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1290,
+          "bottom": 742,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 800,
+          "top": 10,
+          "right": 1230,
+          "bottom": 770,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": null,
+        "scrollY": 0
+      },
+      "pathBefore": "/news/120",
+      "pathAfter": "/news/94",
+      "pathChanged": true,
+      "heading": "考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件",
+      "titleMatches": true,
+      "sessionState": {
+        "question": "看看当前新闻热度排行",
+        "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "citations": 5,
+        "questionCount": 1,
+        "assistantCount": 1
+      },
+      "sessionRestored": true,
+      "afterJump": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": null,
+        "scrollY": 0
+      },
+      "rootStable": true,
+      "buttonAtSameTopLeft": true,
+      "panelStable": true,
+      "buttonFullyVisible": true
+    }
+  ],
+  "defaultPosition": {
+    "layout": {
+      "path": "/news/94",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "rootStyle": {
+        "left": "1242px",
+        "top": "694px"
+      },
+      "root": {
+        "left": 1242,
+        "top": 694,
+        "right": 1352,
+        "bottom": 748,
+        "width": 110,
+        "height": 54,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "block"
+      },
+      "button": {
+        "left": 1242,
+        "top": 694,
+        "right": 1290,
+        "bottom": 742,
+        "width": 48,
+        "height": 48,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "inline-flex"
+      },
+      "panel": {
+        "left": 800,
+        "top": 10,
+        "right": 1230,
+        "bottom": 770,
+        "width": 430,
+        "height": 760,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "flex"
+      },
+      "back": {
+        "left": 1376,
+        "top": 772,
+        "right": 1418,
+        "bottom": 814,
+        "width": 42,
+        "height": 42,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "grid"
+      },
+      "scrollY": 2547
+    },
+    "aiVisible": true,
+    "backVisible": true,
+    "overlap": false,
+    "aiUpperLeftOfBack": true,
+    "horizontalGap": 86,
+    "verticalGap": 30,
+    "hit": {
+      "ai": {
+        "tag": "path",
+        "className": {},
+        "isTarget": true
+      },
+      "back": {
+        "tag": "path",
+        "className": {},
+        "isTarget": true
+      },
+      "hasBack": true,
+      "hasButton": true
+    },
+    "closed": {
+      "layout": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1242px",
+          "top": "694px"
+        },
+        "root": {
+          "left": 1242,
+          "top": 694,
+          "right": 1352,
+          "bottom": 748,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1242,
+          "top": 692,
+          "right": 1352,
+          "bottom": 746,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": {
+          "left": 1376,
+          "top": 772,
+          "right": 1418,
+          "bottom": 814,
+          "width": 42,
+          "height": 42,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "grid"
+        },
+        "scrollY": 2547
+      },
+      "aiVisible": true,
+      "backVisible": true,
+      "overlap": false,
+      "aiUpperLeftOfBack": true,
+      "horizontalGap": 24,
+      "verticalGap": 26,
+      "hit": {
+        "ai": {
+          "tag": "SPAN",
+          "isTarget": true
+        },
+        "back": {
+          "tag": "path",
+          "isTarget": true
+        }
+      },
+      "backClickScrolledTop": true
+    }
+  },
+  "boundaryChecks": {
+    "draggedOpen": {
+      "path": "/news/94",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "rootStyle": {
+        "left": "1316px",
+        "top": "832px"
+      },
+      "root": {
+        "left": 1316,
+        "top": 832,
+        "right": 1426,
+        "bottom": 886,
+        "width": 110,
+        "height": 54,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "block"
+      },
+      "button": {
+        "left": 1316,
+        "top": 832,
+        "right": 1364,
+        "bottom": 880,
+        "width": 48,
+        "height": 48,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "inline-flex"
+      },
+      "panel": {
+        "left": 800,
+        "top": 10,
+        "right": 1230,
+        "bottom": 770,
+        "width": 430,
+        "height": 760,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "flex"
+      },
+      "back": {
+        "left": 1376,
+        "top": 772,
+        "right": 1418,
+        "bottom": 814,
+        "width": 42,
+        "height": 42,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "grid"
+      },
+      "scrollY": 600
+    },
+    "draggedClosed": {
+      "path": "/news/94",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "rootStyle": {
+        "left": "1316px",
+        "top": "832px"
+      },
+      "root": {
+        "left": 1316,
+        "top": 832,
+        "right": 1426,
+        "bottom": 886,
+        "width": 110,
+        "height": 54,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "block"
+      },
+      "button": {
+        "left": 1316,
+        "top": 830,
+        "right": 1426,
+        "bottom": 884,
+        "width": 110,
+        "height": 54,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "inline-flex"
+      },
+      "panel": null,
+      "back": {
+        "left": 1376,
+        "top": 772,
+        "right": 1418,
+        "bottom": 814,
+        "width": 42,
+        "height": 42,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "grid"
+      },
+      "scrollY": 600
+    },
+    "draggedReopened": {
+      "path": "/news/94",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "rootStyle": {
+        "left": "1316px",
+        "top": "832px"
+      },
+      "root": {
+        "left": 1316,
+        "top": 832,
+        "right": 1426,
+        "bottom": 886,
+        "width": 110,
+        "height": 54,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "block"
+      },
+      "button": {
+        "left": 1316,
+        "top": 832,
+        "right": 1364,
+        "bottom": 880,
+        "width": 48,
+        "height": 48,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "inline-flex"
+      },
+      "panel": {
+        "left": 874,
+        "top": 60,
+        "right": 1304,
+        "bottom": 820,
+        "width": 430,
+        "height": 760,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "flex"
+      },
+      "back": {
+        "left": 1376,
+        "top": 772,
+        "right": 1418,
+        "bottom": 814,
+        "width": 42,
+        "height": 42,
+        "opacity": "1",
+        "visibility": "visible",
+        "pointerEvents": "auto",
+        "display": "grid"
+      },
+      "scrollY": 600
+    },
+    "openInside": true,
+    "closedInside": true,
+    "reopenedInside": true,
+    "resize": {
+      "layout": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 900,
+          "height": 640
+        },
+        "rootStyle": {
+          "left": "776px",
+          "top": "572px"
+        },
+        "root": {
+          "left": 776,
+          "top": 572,
+          "right": 886,
+          "bottom": 626,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 776,
+          "top": 572,
+          "right": 824,
+          "bottom": 620,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 460,
+          "top": 10,
+          "right": 890,
+          "bottom": 554,
+          "width": 430,
+          "height": 544,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": {
+          "left": 836,
+          "top": 512,
+          "right": 878,
+          "bottom": 554,
+          "width": 42,
+          "height": 42,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "grid"
+        },
+        "scrollY": 600
+      },
+      "buttonInside": true,
+      "panelInside": true
+    },
+    "resizeRestored": {
+      "layout": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "rootStyle": {
+          "left": "1316px",
+          "top": "832px"
+        },
+        "root": {
+          "left": 1316,
+          "top": 832,
+          "right": 1426,
+          "bottom": 886,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 1316,
+          "top": 832,
+          "right": 1364,
+          "bottom": 880,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": {
+          "left": 874,
+          "top": 60,
+          "right": 1304,
+          "bottom": 820,
+          "width": 430,
+          "height": 760,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": {
+          "left": 1376,
+          "top": 772,
+          "right": 1418,
+          "bottom": 814,
+          "width": 42,
+          "height": 42,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "grid"
+        },
+        "scrollY": 600
+      },
+      "preferredPositionUnaffected": true
+    },
+    "mobile": {
+      "open": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "rootStyle": {
+          "left": "266px",
+          "top": "776px"
+        },
+        "root": {
+          "left": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "width": 390,
+          "height": 844,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 328,
+          "top": 782,
+          "right": 376,
+          "bottom": 830,
+          "width": 48,
+          "height": 48,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "panel": {
+          "left": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "width": 390,
+          "height": 844,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "flex"
+        },
+        "back": {
+          "left": 336,
+          "top": 730,
+          "right": 376,
+          "bottom": 770,
+          "width": 40,
+          "height": 40,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "grid"
+        },
+        "scrollY": 600
+      },
+      "closed": {
+        "path": "/news/94",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "rootStyle": {
+          "left": "210px",
+          "top": "660px"
+        },
+        "root": {
+          "left": 210,
+          "top": 660,
+          "right": 320,
+          "bottom": 714,
+          "width": 110,
+          "height": 54,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "block"
+        },
+        "button": {
+          "left": 210,
+          "top": 660,
+          "right": 320,
+          "bottom": 710,
+          "width": 110,
+          "height": 50,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "inline-flex"
+        },
+        "panel": null,
+        "back": {
+          "left": 336,
+          "top": 730,
+          "right": 376,
+          "bottom": 770,
+          "width": 40,
+          "height": 40,
+          "opacity": "1",
+          "visibility": "visible",
+          "pointerEvents": "auto",
+          "display": "grid"
+        },
+        "scrollY": 600
+      },
+      "openButtonInside": true,
+      "openPanelInside": true,
+      "closedButtonInside": true,
+      "closedBackInside": true,
+      "overlap": false,
+      "hit": {
+        "ai": {
+          "tag": "SPAN",
+          "isTarget": true
+        },
+        "back": {
+          "tag": "path",
+          "isTarget": true
+        }
+      }
+    }
+  },
+  "runtimeErrors": [],
+  "failedRequests": [],
+  "conversation": {
+    "question": "看看当前新闻热度排行",
+    "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+    "citations": [
+      {
+        "title": "击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给",
+        "meta": "中国青年报 · 12-15 10:40"
+      },
+      {
+        "title": "国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大",
+        "meta": "中国日报 · 12-15 09:15"
+      },
+      {
+        "title": "嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多",
+        "meta": "新华社 · 07-15 09:15"
+      },
+      {
+        "title": "京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁",
+        "meta": "人民网 · 04-15 09:15"
+      },
+      {
+        "title": "考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件",
+        "meta": "光明网 · 06-14 09:15"
+      }
+    ]
+  },
+  "sessionAfterFive": {
+    "path": "/news/94",
+    "question": "看看当前新闻热度排行",
+    "answer": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [击剑馆开进商场、射箭场做起会员课：小众项目补上体育消费新供给]：中国击剑选手栾菊杰、仲满、雷声、孙一文曾在奥运会夺金，张娟娟在2008年夺得中国射箭首枚奥运金牌；击剑、射箭项目通过俱乐部、商场体验店和校园社团扩大参与，成为体育消费的组成部分。 [1]\n2. [国家级基层立法联系点十年增至60个：上海中学生调研建议送进全国人大]：2015年7月首批4个国家级基层立法联系点设立，到2025年底增至60个，覆盖31个省级行政区。2025年，上海华政附中学生通过虹桥街道基层立法联系点提交多条立法建议，被送交全国人大常委会法工 [2]\n3. [嫦娥六号月背样品揭示28亿年前火山活动，玉兔二号超期服役7年多]：2024年6月25日，嫦娥六号从月球背面带回1935.3克样品；中国科研团队随后在《自然》发表论文，确认样品中的玄武岩约在28亿年前形成，说明当时月背仍有火山活动。嫦娥四号任务的玉兔二号月球车 [3]\n4. [京津冀铁路、高速路里程均破1.1万公里，所有地级市通高铁]：截至2025年底，京津冀三省市营运性铁路总里程突破1.1万公里、较2014年增长近四成，高速公路总里程达1.1万公里、增长41.7%；区域内高铁里程增至2675公里，所有地级市实现高铁覆盖。 [4]\n5. [考古队下探方、竹编艺人收徒弟：文化遗产保护不能只修物件]：新修订的文物保护法2025年3月1日施行，田野考古和馆藏管理有了更明确的规范；竹编等非遗技艺2008年列入第二批国家级非遗名录，非遗工坊和研学让传统手艺继续传人。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+    "citations": 5
+  },
+  "finishedAt": "2026-12-26T09:41:17.095Z",
+  "checks": {
+    "fiveCitations": true,
+    "sessionsPreserved": true,
+    "buttonStable": true,
+    "buttonInsideViewport": true,
+    "defaultButtonsSeparate": true,
+    "boundaryClamp": true,
+    "noRuntimeErrors": true
+  },
+  "passed": true
+}
