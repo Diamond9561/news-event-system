@@ -18,7 +18,7 @@
       <section v-if="carouselItems.length" class="hero-layout">
         <div class="hero-stage">
           <div class="hero-image-wrap" @click="goNews(activeCarousel?.id)">
-            <img :src="activeCarousel?.coverImage || FALLBACK_IMAGE" :alt="activeCarousel?.title" @error="imageFallback" />
+            <img :src="versionedImage(activeCarousel?.coverImage || FALLBACK_IMAGE)" :alt="activeCarousel?.title" @error="imageFallback" />
             <div class="hero-shade"></div>
             <span class="hero-kicker">头条聚焦 · {{ activeCarousel?.categoryName || '要闻' }}</span>
             <button class="hero-arrow prev" @click.stop="step(-1)">‹</button>
@@ -72,7 +72,7 @@
             <div v-else class="important-grid">
               <article v-for="(item, index) in overview.latestChinaNews" :key="item.id" class="important-item" :class="{ lead: index === 0 }" @click="goNews(item.id)">
                 <div class="important-img">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <span>{{ item.categoryName || '要闻' }}</span>
                 </div>
                 <div class="important-body">
@@ -111,7 +111,7 @@
               </div>
               <div class="category-news-grid">
                 <article v-for="item in section.news" :key="item.id" class="category-news-card" @click="goNews(item.id)">
-                  <div class="category-thumb"><img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" /></div>
+                  <div class="category-thumb"><img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" /></div>
                   <div class="category-news-body">
                     <h4>{{ item.title }}</h4>
                     <p>{{ item.summary || '暂无摘要' }}</p>
@@ -127,7 +127,7 @@
               <div class="block-head red-head compact"><div><span class="head-bar"></span><h2>高度关注事件</h2></div><button @click="router.push('/events')">更多 →</button></div>
               <div class="focus-list">
                 <article v-for="item in overview.highFocusEvents" :key="item.id" class="focus-item" @click="goEvent(item.id)">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.eventName" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.eventName" @error="imageFallback" />
                   <div>
                     <div class="event-badges"><span class="event-level high">高度关注</span><span class="event-state" :class="`state-${item.status}`">{{ eventStatusText(item.status) }}</span></div>
                     <h3>{{ item.eventName }}</h3>
@@ -243,7 +243,7 @@ import { useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import AiBadge from '@/components/AiBadge.vue'
 import { getHomeOverview } from '@/api/home'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
 import { eventStatusText } from '@/utils/eventStatus'
 

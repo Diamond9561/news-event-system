@@ -35,7 +35,7 @@
 
               <figure class="article-figure">
                 <button type="button" class="article-image-button" aria-label="放大查看新闻封面图" @click="openImageLightbox('cover')">
-                  <img :src="news.coverImage || FALLBACK_IMAGE" :alt="news.imageCaption || news.title" @error="imageFallback" />
+                  <img :src="versionedImage(news.coverImage || FALLBACK_IMAGE)" :alt="news.imageCaption || news.title" @error="imageFallback" />
                   <span class="image-zoom-hint">点击放大</span>
                 </button>
                 <figcaption>{{ news.imageCaption || '新闻配图' }}<span>{{ news.imageCredit || '图片来源' }}</span></figcaption>
@@ -73,7 +73,7 @@
                       <p>{{ paragraph }}</p>
                       <figure v-if="idx === Math.min(1, contentParagraphs.length - 1)" class="content-figure">
                         <button type="button" class="content-image-button" aria-label="放大查看新闻正文配图" @click="openImageLightbox('content')">
-                          <img :src="news.contentImage || FALLBACK_IMAGE" :alt="news.contentImageCaption || news.title" @error="imageFallback" />
+                          <img :src="versionedImage(news.contentImage || FALLBACK_IMAGE)" :alt="news.contentImageCaption || news.title" @error="imageFallback" />
                           <span class="image-zoom-hint">点击放大</span>
                         </button>
                         <figcaption>{{ news.contentImageCaption || '正文配图' }}<span>{{ news.contentImageCredit || '图片来源' }}</span></figcaption>
@@ -145,7 +145,7 @@
               <div class="section-head"><div><span class="section-line" style="background:var(--theme)"></span><h2>相关推荐</h2></div><small>基于分类与事件关联</small></div>
               <div class="related-grid">
                 <article v-for="item in news.relatedNews" :key="item.id" class="related-card" @click="router.push(`/news/${item.id}`)">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div><span>{{ item.categoryName || '新闻' }}</span><h3>{{ item.title }}</h3><p>{{ item.summary || '暂无摘要' }}</p><small>{{ item.sourceName || '-' }} · {{ formatTime(item.publishTime) }}</small></div>
                 </article>
               </div>
@@ -207,7 +207,7 @@ import { getNewsDetail } from '@/api/news'
 import { addFollow, checkFollow, removeFollow } from '@/api/follow'
 import { createComment, deleteComment, getComments, getLikeState, submitReport, toggleLike } from '@/api/v14'
 import { useUserStore } from '@/stores/user'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
 
 const route = useRoute()
@@ -240,8 +240,8 @@ const newsImages = computed(() => {
   const current = news.value
   if (!current) return []
   const items = []
-  if (current.coverImage) items.push({ key: 'cover', src: current.coverImage, alt: current.imageCaption || current.title, caption: current.imageCaption || '新闻封面', credit: current.imageCredit || '图片来源' })
-  if (current.contentImage) items.push({ key: 'content', src: current.contentImage, alt: current.contentImageCaption || current.title, caption: current.contentImageCaption || '正文配图', credit: current.contentImageCredit || '图片来源' })
+  if (current.coverImage) items.push({ key: 'cover', src: versionedImage(current.coverImage), alt: current.imageCaption || current.title, caption: current.imageCaption || '新闻封面', credit: current.imageCredit || '图片来源' })
+  if (current.contentImage) items.push({ key: 'content', src: versionedImage(current.contentImage), alt: current.contentImageCaption || current.title, caption: current.contentImageCaption || '正文配图', credit: current.contentImageCredit || '图片来源' })
   return items
 })
 

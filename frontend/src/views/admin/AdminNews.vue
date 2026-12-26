@@ -273,13 +273,13 @@
         <el-row v-if="form.coverImage || form.contentImage" :gutter="16">
           <el-col :span="12">
             <div v-if="form.coverImage" class="image-preview">
-              <img :src="form.coverImage" alt="封面图预览" @error="imageFallback" />
+              <img :src="versionedImage(form.coverImage)" alt="封面图预览" @error="imageFallback" />
               <span>封面图预览</span>
             </div>
           </el-col>
           <el-col :span="12">
             <div v-if="form.contentImage" class="image-preview">
-              <img :src="form.contentImage" alt="正文配图预览" @error="imageFallback" />
+              <img :src="versionedImage(form.contentImage)" alt="正文配图预览" @error="imageFallback" />
               <span>正文配图预览</span>
             </div>
           </el-col>
@@ -358,11 +358,11 @@
           <div><span>提交/更新</span><strong>{{ formatTime(detailNews.submitTime || detailNews.updateTime) }}</strong></div>
           <div><span>阅读量</span><strong>{{ Number(detailNews.readCount || detailNews.viewCount || 0).toLocaleString() }}</strong></div>
         </div>
-        <img v-if="detailNews.coverImage" class="news-detail-cover" :src="detailNews.coverImage" :alt="detailNews.title" @error="imageFallback" />
+        <img v-if="detailNews.coverImage" class="news-detail-cover" :src="versionedImage(detailNews.coverImage)" :alt="detailNews.title" @error="imageFallback" />
         <div v-if="detailNews.imageCaption" class="news-detail-caption">封面：{{ detailNews.imageCaption }} · {{ detailNews.imageCredit || '图片来源' }}</div>
         <section class="news-detail-block"><h4>摘要</h4><p>{{ detailNews.summary || '暂无摘要' }}</p></section>
         <section v-if="detailNews.keyPoints" class="news-detail-block"><h4>要点摘录</h4><p class="pre-line">{{ detailNews.keyPoints }}</p></section>
-        <section class="news-detail-block"><h4>正文</h4><img v-if="detailNews.contentImage" class="news-detail-cover" :src="detailNews.contentImage" :alt="detailNews.contentImageCaption || detailNews.title" @error="imageFallback" /><div v-if="detailNews.contentImageCaption" class="news-detail-caption">正文：{{ detailNews.contentImageCaption }} · {{ detailNews.contentImageCredit || '图片来源' }}</div><p v-for="(paragraph, index) in detailParagraphs" :key="index">{{ paragraph }}</p><p v-if="!detailParagraphs.length">暂无正文内容</p></section>
+        <section class="news-detail-block"><h4>正文</h4><img v-if="detailNews.contentImage" class="news-detail-cover" :src="versionedImage(detailNews.contentImage)" :alt="detailNews.contentImageCaption || detailNews.title" @error="imageFallback" /><div v-if="detailNews.contentImageCaption" class="news-detail-caption">正文：{{ detailNews.contentImageCaption }} · {{ detailNews.contentImageCredit || '图片来源' }}</div><p v-for="(paragraph, index) in detailParagraphs" :key="index">{{ paragraph }}</p><p v-if="!detailParagraphs.length">暂无正文内容</p></section>
         <section class="news-detail-block"><h4>原文链接</h4><a v-if="detailNews.sourceUrl" :href="detailNews.sourceUrl" target="_blank" rel="noopener noreferrer">{{ detailNews.sourceUrl }}</a><span v-else>未填写原文链接</span></section>
       </div>
       <template #footer>
@@ -451,7 +451,7 @@ import { getTagList } from '@/api/tag'
 import { getCategoryList } from '@/api/category'
 import { getReviewRecords } from '@/api/review'
 import { useUserStore } from '@/stores/user'
-import { DEMO_IMAGES, imageFallback } from '@/utils/demoImages'
+import { DEMO_IMAGES, imageFallback, versionedImage } from '@/utils/demoImages'
 
 const userStore = useUserStore()
 const route = useRoute()

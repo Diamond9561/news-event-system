@@ -27,7 +27,7 @@
           <main class="theme-main">
             <section v-if="theme.headline" class="lead-story" @click="goNews(theme.headline.id)">
               <div class="lead-image">
-                <img :src="theme.headline.coverImage || FALLBACK_IMAGE" :alt="theme.headline.title" @error="imageFallback" />
+                <img :src="versionedImage(theme.headline.coverImage || FALLBACK_IMAGE)" :alt="theme.headline.title" @error="imageFallback" />
                 <span>{{ theme.category.categoryName }}头条</span>
               </div>
               <div class="lead-body">
@@ -42,7 +42,7 @@
               <div class="ribbon-head"><span class="head-mark"></span><h2>最新聚焦</h2><small>按发布时间更新</small></div>
               <div class="slide-grid">
                 <article v-for="item in theme.slides" :key="item.id" class="slide-card" @click="goNews(item.id)">
-                  <div class="slide-img"><img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" /></div>
+                  <div class="slide-img"><img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" /></div>
                   <div><h3>{{ item.title }}</h3><p>{{ item.summary || '暂无摘要' }}</p><span>{{ formatTime(item.publishTime) }}</span></div>
                 </article>
               </div>
@@ -54,7 +54,7 @@
               <div class="listing-grid">
                 <article v-for="(item, index) in theme.importantNews" :key="item.id" class="listing-card" @click="goNews(item.id)">
                   <span class="listing-no">{{ String(index + 1).padStart(2, '0') }}</span>
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div><h3>{{ item.title }}</h3><p>{{ item.summary || '暂无摘要' }}</p><div class="story-meta"><span>{{ item.sourceName || '-' }}</span><span>{{ formatTime(item.publishTime) }}</span></div></div>
                 </article>
               </div>
@@ -64,7 +64,7 @@
               <div class="listing-head"><div><span class="head-mark"></span><h2>{{ theme.eventSectionTitle || '关联事件' }}</h2></div><button @click="router.push('/events')">全部事件 →</button></div>
               <div class="event-grid">
                 <article v-for="item in theme.highFocusEvents" :key="item.id" class="event-card" @click="router.push(`/events/${item.id}`)">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.eventName" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.eventName" @error="imageFallback" />
                   <div class="event-overlay"><span>{{ focusText(item.focusLevel) }}</span><h3>{{ item.eventName }}</h3><p>{{ item.latestProgress || '暂无最新进展' }}</p></div>
                 </article>
               </div>
@@ -96,7 +96,7 @@
               </div>
             </section>
 
-            <section v-if="theme.slides?.[0]" class="visual-panel" :style="{ backgroundImage: `linear-gradient(180deg,rgba(10,20,35,.08),rgba(10,20,35,.9)),url(${theme.slides[0].coverImage})` }" @click="goNews(theme.slides[0].id)">
+            <section v-if="theme.slides?.[0]" class="visual-panel" :style="{ backgroundImage: `linear-gradient(180deg,rgba(10,20,35,.08),rgba(10,20,35,.9)),url(${versionedImage(theme.slides[0].coverImage)})` }" @click="goNews(theme.slides[0].id)">
               <span>编辑推荐</span><h3>{{ theme.slides[0].title }}</h3><p>阅读全文 →</p>
             </section>
           </aside>
@@ -111,7 +111,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FrontLayout from '@/components/FrontLayout.vue'
 import { getCategoryTheme } from '@/api/category'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
 
 const route = useRoute()

@@ -1,4 +1,11 @@
 export const FALLBACK_IMAGE = '/images/demo/fallback.svg'
+export const IMAGE_ASSET_VERSION = '20261226-real-photos'
+
+export function versionedImage(source) {
+  const path = source || FALLBACK_IMAGE
+  if (/^(data:|blob:)/i.test(path) || /[?&]v=/.test(path)) return path
+  return `${path}${path.includes('?') ? '&' : '?'}v=${IMAGE_ASSET_VERSION}`
+}
 
 export const DEMO_IMAGES = [
   { label: '集成电路芯片特写', value: '/images/demo/news-165.webp' },
@@ -19,6 +26,6 @@ export function imageFallback(event) {
   const target = event?.target
   if (target && !target.dataset.fallbackApplied) {
     target.dataset.fallbackApplied = '1'
-    target.src = FALLBACK_IMAGE
+    target.src = versionedImage(FALLBACK_IMAGE)
   }
 }

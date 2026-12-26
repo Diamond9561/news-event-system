@@ -65,7 +65,7 @@
       <el-empty v-if="!loading && list.length === 0" description="暂无符合条件的已发布新闻" />
       <article v-for="item in list" :key="item.id" class="news-card" @click="goDetail(item.id)">
         <div class="news-cover">
-          <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+          <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
           <span :style="{ background: themeOf(item.categoryName).primary }">{{ item.categoryName || '新闻' }}</span>
         </div>
         <div class="news-body">
@@ -100,7 +100,7 @@ import { getTagList } from '@/api/tag'
 import { getSourceList } from '@/api/source'
 import { clearSearchHistory, getHotSearch, getSearchHistory } from '@/api/v14'
 import { useUserStore } from '@/stores/user'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { categoryTheme, formatCompact, formatDateTime } from '@/utils/categoryTheme'
 
 const route = useRoute()

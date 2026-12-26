@@ -141,7 +141,7 @@
             <div class="column-head"><span class="column-index">01</span><div><h3>稿件内容</h3><small>编辑提交的待审版本</small></div></div>
             <h2>{{ detailRow.title }}</h2>
             <div class="manuscript-meta"><el-tag size="small" effect="plain">{{ detailRow.categoryName || '-' }}</el-tag><span>{{ detailRow.sourceName || '-' }}</span><span>{{ formatTime(detailRow.publishTime || detailRow.submitTime) }}</span><span>{{ detailRow.region || '-' }}</span></div>
-            <img v-if="detailRow.coverImage" class="detail-cover" :src="detailRow.coverImage || FALLBACK_IMAGE" :alt="detailRow.title" @error="imageFallback" />
+            <img v-if="detailRow.coverImage" class="detail-cover" :src="versionedImage(detailRow.coverImage || FALLBACK_IMAGE)" :alt="detailRow.title" @error="imageFallback" />
             <div v-if="detailRow.imageCaption" class="image-caption">{{ detailRow.imageCaption }} · {{ detailRow.imageCredit || '图片来源' }}</div>
             <div class="detail-block"><h4>摘要</h4><p>{{ detailRow.summary || '暂无摘要' }}</p></div>
             <div class="detail-block"><h4>要点摘录</h4><p class="pre-line">{{ detailRow.keyPoints || '暂无要点摘录' }}</p></div>
@@ -233,7 +233,7 @@ import { aiReviewAssist } from '@/api/ai'
 import AiBadge from '@/components/AiBadge.vue'
 import ReviewTimeline from '@/components/ReviewTimeline.vue'
 import ExpandableText from '@/components/ExpandableText.vue'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 
 const route = useRoute()
 const activeTab = ref('pending')

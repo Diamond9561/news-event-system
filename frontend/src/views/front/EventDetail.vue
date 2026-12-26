@@ -11,7 +11,7 @@
 
         <section class="event-hero" :class="`focus-${event.focusLevel}`">
           <div class="hero-image">
-            <img :src="event.coverImage || FALLBACK_IMAGE" :alt="event.imageCaption || event.eventName" @error="imageFallback" />
+            <img :src="versionedImage(event.coverImage || FALLBACK_IMAGE)" :alt="event.imageCaption || event.eventName" @error="imageFallback" />
             <span class="status-chip" :class="`status-${event.status}`">{{ eventStatusText(event.status) }}</span>
           </div>
           <div class="hero-content">
@@ -75,7 +75,7 @@
               <div class="panel-head"><span class="line"></span><h2>关联新闻</h2><small>共 {{ event.newsList.length }} 条已发布报道</small></div>
               <div class="event-news-grid">
                 <article v-for="item in event.newsList" :key="item.id" class="event-news-card" @click="router.push(`/news/${item.id}`)">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div><span>{{ item.categoryName || '新闻' }}</span><h3>{{ item.title }}</h3><p>{{ item.summary || '暂无摘要' }}</p><small>{{ item.sourceName || '-' }} · {{ formatTime(item.publishTime) }}</small></div>
                 </article>
               </div>
@@ -137,7 +137,7 @@ import { addFavorite, checkFavorite, removeFavorite } from '@/api/favorite'
 import { addFollow, checkFollow, removeFollow } from '@/api/follow'
 import { aiEventReport } from '@/api/ai'
 import { useUserStore } from '@/stores/user'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { formatDateTime } from '@/utils/categoryTheme'
 import { eventStatusText } from '@/utils/eventStatus'
 

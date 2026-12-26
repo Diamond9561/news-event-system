@@ -154,7 +154,7 @@
                   class="history-item"
                   @click="goRoute(item.route)"
                 >
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div class="history-body">
                     <div class="history-head">
                       <el-tag size="small" effect="plain">{{ item.targetType === 'NEWS' ? '新闻' : '事件' }}</el-tag>
@@ -194,7 +194,7 @@
                   :class="{ special: item.special }"
                   @click="openFollow(item)"
                 >
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div class="follow-body">
                     <div class="follow-head">
                       <div class="follow-title-wrap">
@@ -246,7 +246,7 @@
                 >
                   <img
                     v-if="item.coverImage"
-                    :src="item.coverImage || FALLBACK_IMAGE"
+                    :src="versionedImage(item.coverImage || FALLBACK_IMAGE)"
                     :alt="item.eventName"
                     class="favorite-cover"
                     @error="imageFallback"
@@ -316,7 +316,7 @@
                   class="recommend-card"
                   @click="goNews(item.id)"
                 >
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div class="recommend-body">
                     <div class="recommend-meta">
                       <el-tag size="small" effect="plain">{{ item.categoryName || '-' }}</el-tag>
@@ -725,7 +725,7 @@
               <el-empty v-if="!(analystStats.followEvents || []).length" description="暂无关注事件" />
               <div v-else class="follow-event-list">
                 <div v-for="item in analystStats.followEvents || []" :key="item.id" class="follow-event-item" @click="openFollow(item)">
-                  <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+                  <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                   <div class="follow-event-body">
                     <div class="follow-event-title">
                       <h4>{{ item.title }}</h4>
@@ -983,7 +983,7 @@
           <h4>{{ workPreviewRow.status === 'pending' ? '当前审核进度' : '审核记录' }}</h4>
           <ReviewTimeline :records="workPreviewRecords" compact />
         </section>
-        <img v-if="workPreviewRow.coverImage" :src="workPreviewRow.coverImage || FALLBACK_IMAGE" class="work-preview-cover" :alt="workPreviewRow.title" @error="imageFallback" />
+        <img v-if="workPreviewRow.coverImage" :src="versionedImage(workPreviewRow.coverImage || FALLBACK_IMAGE)" class="work-preview-cover" :alt="workPreviewRow.title" @error="imageFallback" />
         <div v-if="workPreviewRow.imageCaption" class="work-preview-caption">{{ workPreviewRow.imageCaption }} · {{ workPreviewRow.imageCredit || '图片来源' }}</div>
         <section class="work-preview-block"><h4>摘要</h4><p>{{ workPreviewRow.summary || '暂无摘要' }}</p></section>
         <section class="work-preview-block"><h4>正文</h4><p v-for="(paragraph, index) in workPreviewParagraphs" :key="index">{{ paragraph }}</p><p v-if="!workPreviewParagraphs.length">暂无正文内容</p></section>
@@ -1134,7 +1134,7 @@ import {
 import { getLogs } from '@/api/logs'
 import { removeFavorite } from '@/api/favorite'
 import { getMyPoints, getMyFeedback, submitFeedback, getAnnouncements } from '@/api/v14'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { eventStatusText } from '@/utils/eventStatus'
 
 const router = useRouter()

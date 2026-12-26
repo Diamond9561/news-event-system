@@ -94,7 +94,7 @@
           @keydown.enter="openHighFocusEvent(item)"
         >
           <img
-            :src="item.coverImage || FALLBACK_IMAGE"
+            :src="versionedImage(item.coverImage || FALLBACK_IMAGE)"
             :alt="item.eventName"
             @error="imageFallback"
           />
@@ -175,7 +175,7 @@ import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { getAnalyticsOverview, recordAnalyticsExport } from '@/api/analytics'
 import { getEventList } from '@/api/event'
-import { FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 
 const loading = ref(false)
 const router = useRouter()

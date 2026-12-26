@@ -138,7 +138,7 @@
         </el-form-item>
 
         <div v-if="form.coverImage" class="image-preview">
-          <img :src="form.coverImage" alt="事件封面预览" @error="imageFallback" />
+          <img :src="versionedImage(form.coverImage)" alt="事件封面预览" @error="imageFallback" />
           <span>事件封面预览</span>
         </div>
 
@@ -209,7 +209,7 @@
     <el-drawer v-model="detailVisible" :title="detailEvent?.eventName || '事件详情'" size="78%" class="admin-drawer-below-topbar" @closed="handleDetailClosed">
       <div v-if="detailEvent" v-loading="detailLoading" class="event-detail-drawer">
         <div class="detail-hero">
-          <img :src="detailEvent.coverImage || FALLBACK_IMAGE" :alt="detailEvent.imageCaption || detailEvent.eventName" @error="imageFallback" />
+          <img :src="versionedImage(detailEvent.coverImage || FALLBACK_IMAGE)" :alt="detailEvent.imageCaption || detailEvent.eventName" @error="imageFallback" />
           <div class="detail-hero-copy">
             <div class="detail-tags">
               <el-tag :type="focusTagType(detailEvent.focusLevel)" effect="plain">{{ focusText(detailEvent.focusLevel) }}</el-tag>
@@ -241,7 +241,7 @@
           <el-empty v-if="!detailEvent.newsList?.length" description="暂无关联新闻" :image-size="55" />
           <div v-else class="related-news-grid">
             <button v-for="item in detailEvent.newsList" :key="item.id" type="button" @click="goRelatedNews(item.id)">
-              <img :src="item.coverImage || FALLBACK_IMAGE" :alt="item.title" @error="imageFallback" />
+              <img :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
               <div><span>{{ item.categoryName || '新闻' }} · {{ formatTime(item.publishTime) }}</span><strong>{{ item.title }}</strong><p>{{ item.summary || '点击查看完整新闻' }}</p></div>
             </button>
           </div>
@@ -280,7 +280,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEventList, getEventDetail, createEvent, updateEvent, deleteEvent } from '@/api/event'
-import { DEMO_IMAGES, FALLBACK_IMAGE, imageFallback } from '@/utils/demoImages'
+import { DEMO_IMAGES, FALLBACK_IMAGE, imageFallback, versionedImage } from '@/utils/demoImages'
 import { EVENT_STATUS_OPTIONS, eventStatusMeta } from '@/utils/eventStatus'
 
 const demoImages = DEMO_IMAGES
