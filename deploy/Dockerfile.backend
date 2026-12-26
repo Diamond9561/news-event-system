@@ -1,8 +1,23 @@
-FROM eclipse-temurin:17-jdk
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+WORKDIR /workspace/backend
+
+# 先解析依赖，源码变化时可以复用这一层 Maven 缓存。
+COPY backend/pom.xml ./pom.xml
+RUN mvn -B -ntp -DskipTests dependency:go-offline
+
+COPY backend/src ./src
+RUN for attempt in 1 2 3 4 5; do \
+        mvn -B -ntp clean package -DskipTests && break; \
+        if [ "$attempt" -eq 5 ]; then exit 1; fi; \
+        sleep 5; \
+    done
+
+FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-COPY backend/target/news-event-backend-1.0.0.jar app.jar
+COPY --from=build /workspace/backend/target/news-event-backend-1.0.0.jar /app/app.jar
 
 EXPOSE 8081
 

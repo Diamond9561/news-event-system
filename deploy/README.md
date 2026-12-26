@@ -1,236 +1,252 @@
-# Docker 与 Nginx 部署说明
+# 国际新闻事件管理系统部署与上线说明
 
-本说明对应开发实施手册第 11 步。部署采用：
+系统使用三个容器运行：
 
-- MySQL 8.0 容器：只在内网提供 3306 端口，不向宿主机暴露。
-- Spring Boot 后端容器：JDK 17 运行 JAR，内部端口 8081。
-- Nginx 前端容器：托管 `frontend/dist`，将 `/api/` 反向代理到 `backend:8081`。
-- Docker 自定义网络：`news-event-net`，容器之间通过服务名访问。
+- `mysql`：MySQL 8.0，仅在 Compose 内网提供 3306 端口。
+- `backend`：Spring Boot + JDK 17，容器内监听 8081。
+- `frontend`：Nginx 托管 Vue 构建产物，并把 `/api/` 反向代理到后端。
 
-## 目录
+后端和前端镜像均为多阶段构建。Docker 构建阶段负责 Maven 打包与 Vite 构建，服务器和本地都不需要预先安装 Java、Maven 或 Node，也不需要先生成 `backend/target`、`frontend/dist`。
 
-```text
-deploy/
-├─ Dockerfile.backend    # JDK 17 运行后端 JAR
-├─ Dockerfile.frontend   # Nginx 托管前端 dist
-├─ nginx.conf            # SPA history fallback + /api/ 反向代理
-├─ docker-compose.yml    # mysql / backend / frontend 编排
-├─ .env.example          # 环境变量样例
-└─ README.md             # 本说明
-```
+## 一、本地一键构建启动
 
-## 一、本地构建
-
-### 1. 后端打包
+环境要求：Git、Docker Engine、Docker Compose 插件。首次使用时准备环境变量文件：
 
 ```powershell
-cd backend
-.\mvnw clean package -DskipTests
-cd ..
+if (-not (Test-Path deploy/.env)) { Copy-Item deploy/.env.example deploy/.env }
+notepad deploy/.env
 ```
-
-生成：`backend/target/news-event-backend-1.0.0.jar`
-
-### 2. 前端构建
-
-```powershell
-cd frontend
-npm install
-npm run build
-cd ..
-```
-
-生成：`frontend/dist`
-
-当前项目依赖 Node 22.18+ 或 24.12+；构建环境请使用 Node 22 或 24。
-
-## 二、配置环境变量
-
-```powershell
-Copy-Item deploy\.env.example deploy\.env
-```
-
-编辑 `deploy/.env`：
-
-```text
-MYSQL_ROOT_PASSWORD=替换为数据库 root 密码
-MYSQL_APP_PASSWORD=替换为应用数据库用户密码
-JWT_SECRET=替换为至少 32 字符的随机密钥
-FRONTEND_PORT=8080
-```
-
-Compose 会把 `MYSQL_APP_PASSWORD` 同时用于 MySQL 应用账号和后端数据库连接，把 `JWT_SECRET` 注入后端。`backend/src/main/resources/application.yml` 中保留的数据库密码和 JWT 密钥默认值只用于本地开发，Docker 启动时由环境变量覆盖。
-
-## 三、启动容器
 
 在项目根目录执行：
 
 ```powershell
 docker compose -f deploy/docker-compose.yml up -d --build
-```
-
-如果使用旧版 Compose 命令，也可以使用：
-
-```powershell
-docker-compose -f deploy/docker-compose.yml up -d --build
-```
-
-查看状态和日志：
-
-```powershell
 docker compose -f deploy/docker-compose.yml ps
-docker compose -f deploy/docker-compose.yml logs -f backend
+docker compose -f deploy/docker-compose.yml logs --tail=200 backend
 ```
 
-停止并移除容器（保留数据库卷）：
+页面端口由 `deploy/.env` 的 `FRONTEND_PORT` 决定；本机当前可使用 `18080`，`.env.example` 的默认样例为 `8080`。启动后验证：
 
 ```powershell
-docker compose -f deploy/docker-compose.yml down
+curl.exe -sS -o NUL -w "home=%{http_code}`n" http://localhost:18080/
+curl.exe -sS -o NUL -w "spa=%{http_code}`n" http://localhost:18080/news/1
+curl.exe -sS http://localhost:18080/api/hello
 ```
 
-## 四、访问方式
+预期首页和 `/news/1` 均返回 200，`/api/hello` 返回后端结果。`/api/` 代理已关闭缓冲，AI SSE 回答可以流式返回。
 
-示例默认端口为 8080；当前本机 `deploy/.env` 使用 `FRONTEND_PORT=18080`，访问：
+手工执行 `mvnw clean package` 和 `npm run build` 仅用于脱离 Docker 的开发调试，不是 Compose 构建的前置条件。
 
-```text
-http://localhost:18080
+## 二、云服务器准备
+
+建议配置为 2 核 4G、Ubuntu 22.04/24.04 LTS、3–5 Mbps 带宽。安全组或云防火墙只放行：
+
+- `22/TCP`：SSH。
+- `80/TCP`：HTTP。
+- `443/TCP`：使用 HTTPS 时放行。
+
+不要放行 `3306` 和 `8081`。Compose 只把前端容器的 80 映射到宿主机，MySQL 和后端仅位于 `news-event-net` 容器网络。
+
+以下命令以 Ubuntu 官方 Docker 软件源安装 Docker Engine 和 Compose 插件。本说明统一使用普通用户操作仓库文件、`sudo` 执行 Docker 命令，因此不需要把当前用户加入 `docker` 组：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+docker --version
+docker compose version
 ```
 
-如果本机端口已被占用，可以在 `deploy/.env` 中修改 `FRONTEND_PORT`。
+`docker compose version` 能输出版本号即可继续。
 
-API 经 Nginx 代理访问（以下以当前 `18080` 为例）：
+## 三、Linux 服务器部署
 
-```text
-http://localhost:18080/api/hello
-http://localhost:18080/api/auth/login
+### 1. 获取已验收版本
+
+使用已经完成验收的标签或提交号，不要直接部署仍在修改中的中间版本：
+
+```bash
+git clone <仓库地址> news-event-system
+cd news-event-system
+git checkout <已验收标签或提交号>
+git rev-parse HEAD
 ```
 
-验证反向代理和路由：
+记录最后一条命令输出的完整提交号，作为本次部署版本。
 
-```powershell
-curl.exe http://localhost:18080/
-curl.exe -I http://localhost:18080/news/1
-curl.exe http://localhost:18080/api/hello
+### 2. 配置 `deploy/.env`
+
+```bash
+cp deploy/.env.example deploy/.env
+chmod 600 deploy/.env
+nano deploy/.env
 ```
 
-`/news/1` 的 `try_files` 规则会返回前端 `index.html`，即使刷新前端子路由也不会由 Nginx 返回 404。
+逐项配置以下内容，真实值只保存在服务器，不提交到 Git：
 
-## 五、容器网络说明
+- `MYSQL_ROOT_PASSWORD`：数据库 root 强密码，不能沿用样例值。
+- `MYSQL_APP_PASSWORD`：应用数据库用户强密码，不能沿用样例值；Compose 会同时用于 MySQL 应用账号和后端连接。
+- `JWT_SECRET`：至少 32 字符的随机串，可用 `openssl rand -hex 32` 生成。
+- `FRONTEND_PORT=80`：直接通过服务器 IP 访问。若 80 已被占用，可改用 `18080`，同时要在安全组放行该端口。
+- AI 配置：有 DeepSeek Key 时设置 `AI_ENABLED=true`、`AI_PROVIDER=deepseek`、`AI_BASE_URL=https://api.deepseek.com/v1`、`AI_MODEL=deepseek-chat`、`AI_API_KEY=<Key>`。没有 Key 时保持 `AI_ENABLED=false` 且 `AI_API_KEY=` 为空，系统使用本地规则模拟，演示功能不会中断。
 
-- 三个容器都在自定义桥接网络 `news-event-net` 中。
-- 后端通过 `DB_URL` 中的主机名 `mysql` 访问数据库。
-- 前端 Nginx 通过 `proxy_pass http://backend:8081/api/` 访问后端。
-- MySQL 容器只暴露在容器网络内，宿主机无法直接连接 3306。
-- 首次创建 `mysql_data` 卷时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/seed.sql`。
-- 已有 v1.3（commit 326ac71）数据卷升级到 v1.3.1 修复版时，不要直接删除数据卷。将结构、数据和种子脚本复制到 MySQL 容器并执行：
+修改 AI 环境变量后需要重新创建后端容器：
 
-  ```powershell
-  docker cp sql\upgrade-v13-1.sql news-event-mysql:/tmp/upgrade-v13-1.sql
-  docker cp sql\upgrade-v13-1-data.sql news-event-mysql:/tmp/upgrade-v13-1-data.sql
-  docker cp sql\seed.sql news-event-mysql:/tmp/seed.sql
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-v13-1-data.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/seed.sql;"
-  ```
-
-  `upgrade-v13-1.sql` 增加用户资料字段、`news.submit_time`、日志结果/IP 和登录结果字段；`upgrade-v13-1-data.sql` 完成配图互换、事实年份与发布时间对齐、角色个人中心种子补齐；`seed.sql` 使用固定主键和 `REPLACE INTO` 更新演示数据，可重复执行，不删除手工新闻等非种子数据。
-
-- 如果数据卷还是 v1.2，先执行 `sql/upgrade-v13.sql`，再执行上面的 v1.3.1 升级命令。如果数据卷还是 v1.1 或更早，再先按以下顺序补齐结构，然后执行 v1.3/v1.3.1：
-
-  ```powershell
-  docker cp sql\upgrade-category.sql news-event-mysql:/tmp/upgrade-category.sql
-  docker cp sql\upgrade-news-content.sql news-event-mysql:/tmp/upgrade-news-content.sql
-  docker cp sql\upgrade-china-positioning.sql news-event-mysql:/tmp/upgrade-china-positioning.sql
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-category.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-news-content.sql;"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/upgrade-china-positioning.sql;"
-  ```
-
-  `upgrade-category.sql` 和 `upgrade-news-content.sql` 分别只应对尚未包含分类表/分类列、内容与图片字段的数据库执行一次；`upgrade-china-positioning.sql` 使用固定主键 upsert 更新演示数据；`seed.sql` 可重复执行。如果数据库早于 v1.1，先执行历史脚本 `upgrade-content-fields.sql`（增加 `event.description`、`event.latest_progress`、`news.key_points`）。
-
-- 升级后必须重建前端镜像并清缓存，否则会继续看到旧版 `/profile` 页面。完整顺序：
-
-  ```powershell
-  cd backend
-  .\mvnw clean package -DskipTests
-  cd ..\frontend
-  npm install
-  npm run build
-  cd ..
-  docker compose -f deploy/docker-compose.yml up -d --build
-  ```
-
-  如果怀疑 Docker 层缓存，先执行 `docker compose -f deploy/docker-compose.yml build --no-cache frontend backend`，再 `up -d`。Nginx 已对 `index.html` 设置 `Cache-Control: no-store`，但仍建议浏览器 Ctrl+F5 强制刷新。以页面页脚出现 `v1.3.1` 和 `editor` 个人中心出现 7 个菜单为准。
-- 如果确认要清空重建，删除数据卷前先备份，删除卷会丢失数据库内数据。
-
-## 六、安全与上线注意
-
-- 上线前必须修改 `MYSQL_ROOT_PASSWORD`、`MYSQL_APP_PASSWORD` 和 `JWT_SECRET`，不要使用样例值。
-- 不要把 `deploy/.env` 提交到代码仓库。
-- 公网部署时只开放 SSH、80、443，不开放 MySQL 3306。
-- 配置 HTTPS 时，可在 Nginx 前增加证书配置，或使用云服务器/网关的 HTTPS 终止。
-- 后端应用本身未实现短信、验证码、Redis、消息队列等课程手册之外的技术。
-
-## 七、v1.4 升级与部署
-
-v1.4 在 v1.3.1 基础上新增 23 张表、页面全宽改造、图片去重与 5 项 AI 功能。已有 Docker 数据卷不要删除，按以下顺序升级。
-
-### 1. 备份当前库
-
-```powershell
-New-Item -ItemType Directory -Force backups | Out-Null
-docker exec news-event-mysql mysqldump -uroot -p<root密码> --default-character-set=utf8mb4 --single-transaction news_event > backups\news_event_pre_v14.sql
+```bash
+sudo docker compose -f deploy/docker-compose.yml up -d --force-recreate backend
 ```
 
-### 2. 执行升级脚本
+### 3. 构建并启动
 
-```powershell
-$files = @('upgrade-v13.sql','upgrade-v13-1.sql','upgrade-v13-1-data.sql','upgrade-v14.sql','upgrade-v14-data.sql','upgrade-v14-enhance.sql','upgrade-v14-polish.sql','upgrade-v15-polish.sql','upgrade-v151-media.sql','upgrade-v152-media-audit.sql','upgrade-v164-real-photos.sql','seed.sql')
-foreach ($file in $files) {
-  docker cp "sql\$file" "news-event-mysql:/tmp/$file"
-  docker exec news-event-mysql mysql -uroot -p<root密码> --default-character-set=utf8mb4 -e "source /tmp/$file;"
-}
+在项目根目录执行：
+
+```bash
+sudo docker compose -f deploy/docker-compose.yml up -d --build
+sudo docker compose -f deploy/docker-compose.yml ps
+sudo docker compose -f deploy/docker-compose.yml logs --tail=200 backend
 ```
 
-`upgrade-v14.sql` 创建 18-40 号新表并补充 `news.view_count`；`upgrade-v14-data.sql` 写入新表演示数据并校验积分余额；`upgrade-v14-enhance.sql` 补充账号安全字段、完整审核链、事件多状态、公告全文、图片署名、评论/举报/敏感词/反馈/导入报告等数据；`upgrade-v14-polish.sql` 同步 514 条多样化审核记录、393 条新闻版本、18 个附件和 25 个事件的长背景/进展；`upgrade-v15-polish.sql` 同步 48 条非已发布新闻配图、两条 200 字以上首页长评论和两条长反馈；`upgrade-v151-media.sql` 与 `upgrade-v152-media-audit.sql` 是历史媒体整改脚本；`upgrade-v164-real-photos.sql` 增加独立正文图注/署名并同步 245 张 Pexels 真实照片的图注与署名；最新 `seed.sql` 已同步全部补充数据，可重复执行。不要在 v1.6.4 迁移和最新 `seed.sql` 之后再次执行历史媒体脚本。
+多阶段构建会自行完成 Maven 与 npm 构建。预期 `mysql` 为 `running (healthy)`，`backend` 和 `frontend` 为 `running`；后端最近日志没有启动异常、数据库连接异常或反复重启。
 
-### 3. AI 环境变量
+### 4. 首次初始化与数据卷
 
-在 `deploy/.env` 中配置（不填 Key 或 `AI_ENABLED=false` 时自动本地模拟）：
+全新服务器第一次启动时，MySQL 仅在 `mysql_data` 卷首次创建时自动执行：
 
-```text
-AI_ENABLED=false
-AI_PROVIDER=deepseek
-AI_BASE_URL=https://api.deepseek.com/v1
-AI_MODEL=deepseek-chat
-AI_API_KEY=
+1. `sql/schema.sql`
+2. `sql/seed.sql`
+
+初始化完成后应直接包含 40 张表，新闻状态为 `published 82 / offline 30 / pending 7 / draft 7 / rejected 4`。全新环境不需要执行任何 upgrade 脚本。
+
+初始化脚本不会在已有数据卷上重复执行。日常更新只重建镜像，不要删除 `mysql_data` 卷；`docker compose down -v`、`docker volume rm` 或手工删除卷都会清库，执行前必须先备份。
+
+## 四、上线验收
+
+以下项目全部通过后再对外交付。截图统一保存到部署验收记录中，文件名可参考 `01-home.png` 至 `06-mobile-public.png`，最终报告同时记录服务器 IP/域名、版本提交号、Docker 版本、系统版本和执行时间。
+
+### 1. 首页与导航
+
+浏览器打开 `http://<服务器IP>`（配置域名后使用域名）。确认：
+
+- 顶部导航为全宽布局，12 个栏目完整显示。
+- 央视式轮播正常展示、切换。
+- AI 问答悬浮按钮可见、可打开。
+
+留存桌面端首页截图。
+
+### 2. 新闻资讯页
+
+打开新闻资讯页，确认页面显示“共 82 条”，抽查并核对封面和正文图片无重复。数据库辅助核对：
+
+```bash
+sudo docker compose -f deploy/docker-compose.yml exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot --default-character-set=utf8mb4 news_event -e "SELECT COUNT(*) AS published_total, COUNT(DISTINCT cover_image) AS unique_covers, COUNT(DISTINCT content_image) AS unique_content_images FROM news WHERE status = \"published\";"'
 ```
 
-通义千问兼容接口可改为：
+预期 `published_total=82`，已发布新闻唯一封面数为 82；如验收同时要求正文配图唯一，`unique_content_images` 也应为 82。页面显示和实际图片仍需人工查看确认。
 
-```text
-AI_PROVIDER=qwen
-AI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-AI_MODEL=qwen-plus
+### 3. SQL 数据校验
+
+```bash
+sudo docker compose -f deploy/docker-compose.yml exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot --default-character-set=utf8mb4 news_event -e "SELECT COUNT(*) AS table_count FROM information_schema.tables WHERE table_schema = \"news_event\"; SELECT status, COUNT(*) AS total FROM news GROUP BY status ORDER BY FIELD(status, \"published\", \"offline\", \"pending\", \"draft\", \"rejected\");"'
 ```
 
-### 4. 重建镜像
+预期：`table_count=40`；状态分别为 `published 82`、`offline 30`、`pending 7`、`draft 7`、`rejected 4`。留存完整命令和输出。
 
-```powershell
-cd backend
-mvn clean package -DskipTests
-cd ..\frontend
-npm run build
-cd ..
-docker compose -f deploy/docker-compose.yml up -d --build
+### 4. 五种角色与 AI 问答
+
+演示账号为 `admin`、`editor`、`reviewer`、`analyst`、`user`，初始演示密码均为 `123456`。逐个登录并核对个人中心：
+
+- 编辑：角色专属板块为 7 个，包括个人信息、我的稿件、我的导入记录、消息通知、个人采编统计、账号安全、我的收藏事件。
+- 管理员：角色专属板块为 5 个，包括个人信息、账号安全、我的操作记录、消息通知、管理概览。
+- 审核：角色专属板块为 7 个，包括个人信息、我的待办、我的审核记录、审核统计、消息通知、账号安全、我的收藏事件。
+- 分析员：角色专属板块为 6 个，包括个人信息、我的关注、消息通知、个人研判统计、账号安全、我的收藏事件。
+- 普通用户：包含个人信息、观看历史、我的关注新闻、我的收藏事件、推荐新闻、账号安全等板块。
+
+上述 7/5/7/6 是原角色板块验收口径。当前版本还增加了积分与等级、意见反馈、系统公告等公共板块，所以页面左侧实际可见总菜单数会高于角色专属板块数；验收时应确认原有角色板块全部存在且新增公共板块数据正常。
+
+五类账号分别打开 AI 问答，确认能返回答案并列出引用来源；从返回模式说明中记录当前为真实 AI 模型还是本地模拟。
+
+### 5. SPA 子路由与 API 反代
+
+```bash
+curl -sS -o /dev/null -w 'home=%{http_code}\n' http://127.0.0.1/
+curl -sS -o /dev/null -w 'spa=%{http_code}\n' http://127.0.0.1/news/1
+curl -sS -w '\napi=%{http_code}\n' http://127.0.0.1/api/hello
 ```
 
-v1.4 Compose 自动创建 `backend_uploads`、`backend_backups` 持久卷；Nginx 对 `/api/` 关闭缓冲，用于 AI SSE 流式回答。
+如果 `FRONTEND_PORT` 改为 `18080`，把地址中的端口同步改为 `http://127.0.0.1:18080`。预期 `/`、`/news/1`、`/api/hello` 均返回 200；刷新 `/news/1` 不会出现 Nginx 404。
 
-### 5. 升级验收
+### 6. 公网与移动网络验收
 
-```powershell
-docker exec news-event-mysql mysql -uroot -p<root密码> -N news_event -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='news_event'; SELECT status,COUNT(*) FROM news GROUP BY status; SELECT COUNT(DISTINCT cover_image),COUNT(*) FROM news WHERE status='published';"
+断开服务器本机访问，使用另一台电脑以及手机移动流量访问公网 IP 或域名，确认首页、新闻详情、登录和 AI 问答可正常使用。手机端留存一张包含完整浏览器地址栏的截图。
+
+建议的交付证据表：
+
+| 验收项 | 实际结果 | 证据 |
+| --- | --- | --- |
+| 首页 12 栏目、轮播、AI 按钮 | 待上线填写 | `01-home.png` |
+| 新闻资讯 82 条、图片核对 | 待上线填写 | `02-news-list.png` |
+| 表数量与新闻状态 SQL | 待上线填写 | 数据库命令输出 |
+| 五类角色与 AI 引用来源 | 待上线填写 | 各角色页面及 AI 截图 |
+| SPA 子路由与反代 | 待上线填写 | `curl` 输出 |
+| 另一设备/移动网络 | 待上线填写 | `06-mobile-public.png` |
+
+## 五、安全、备份与更新
+
+### 1. 文件与账号安全
+
+- `deploy/.env` 必须保持 `chmod 600`，不能提交 GitHub。
+- 安全组不开放 3306、8081，后端端口只经 Nginx 反代。
+- 课程演示环境保留 `admin/editor/reviewer/analyst/user` 的演示账号和初始密码，方便验收；正式环境必须修改全部默认密码，尤其要首先修改 `admin`。改密后不要把新密码写进仓库。
+- 定期把 `backups/` 中的数据库文件复制到服务器之外的安全存储，并检查备份文件非空、可读。
+
+### 2. 数据库备份
+
+以下命令在项目根目录执行，使用运行中的 MySQL 容器内环境变量，文件名带服务器日期时间：
+
+```bash
+mkdir -p backups
+sudo docker compose -f deploy/docker-compose.yml exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysqldump -uroot --default-character-set=utf8mb4 --single-transaction --routines --triggers news_event' > "backups/news_event_$(date +%Y%m%d_%H%M%S).sql"
+ls -lh backups/
 ```
 
-预期：表数量 40；新闻状态 `published 82 / offline 30 / pending 7 / draft 7 / rejected 4`；已发布新闻 82 条、唯一封面 82 张。访问 `http://localhost:18080`，页脚与个人中心版本号为 `v1.5.2`，后台可见“运营管理”“菜单与权限”“AI 调用统计”。
+恢复前先确认目标备份文件非空，并尽量暂停写入：
+
+```bash
+sudo docker compose -f deploy/docker-compose.yml stop frontend backend
+sudo docker compose -f deploy/docker-compose.yml exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot --default-character-set=utf8mb4 news_event' < backups/news_event_YYYYMMDD_HHMMSS.sql
+sudo docker compose -f deploy/docker-compose.yml start backend frontend
+```
+
+恢复后按“第四节”重新核对表数量、新闻状态和接口。
+
+### 3. 更新已上线版本
+
+每次更新都按以下顺序执行：
+
+1. 先按上一节完整备份数据库，并确认备份文件非空。
+2. 切换到已验收的提交：`git pull --ff-only`，或按发布说明检出指定标签/提交。
+3. 如果版本说明包含表结构变更，先在现有数据库执行该版本明确要求的 upgrade 脚本；不要在新库上补跑历史脚本。示例：
+
+   ```bash
+   sudo docker compose -f deploy/docker-compose.yml exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot --default-character-set=utf8mb4 news_event' < sql/upgrade-版本文件名.sql
+   ```
+
+4. 重建并替换容器：
+
+   ```bash
+   sudo docker compose -f deploy/docker-compose.yml up -d --build
+   sudo docker compose -f deploy/docker-compose.yml ps
+   ```
+
+5. 按第四节做快速验收，至少覆盖首页、82 条新闻、SQL 状态分布、五类角色登录、AI 问答、SPA 子路由和 `/api/hello`。
+
+只重建应用镜像不会重新执行 MySQL 初始化脚本，也不会删除 `mysql_data`、`backend_uploads`、`backend_backups` 数据卷。
+
+## 六、可选：域名与 HTTPS
+
+把域名 A 记录解析到服务器公网 IP，在安全组放行 443；可使用云平台免费证书，或在宿主机反向代理或 Certbot 方案中终止 TLS，再把流量转发到前端容器的 80 端口。启用 HTTPS 后配置 80 到 443 的跳转，并重新验证 SPA 子路由、`/api/hello` 和 AI SSE 流式回答。没有域名时直接用 `http://服务器IP` 演示即可。
