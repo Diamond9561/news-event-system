@@ -170,6 +170,7 @@
             <div class="rank-list">
               <button v-for="(item, index) in overview.hotNews" :key="item.id" class="rank-item" @click="goNews(item.id)">
                 <span class="rank-no" :class="`n${index + 1}`">{{ index + 1 }}</span>
+                <img class="rank-thumb" :src="versionedImage(item.coverImage || FALLBACK_IMAGE)" :alt="item.title" @error="imageFallback" />
                 <div class="rank-info">
                   <strong>{{ item.title }}</strong>
                   <span>{{ item.categoryName || '-' }} · {{ formatCompact(item.viewCount) }} 阅读</span>
@@ -302,9 +303,9 @@ const carouselItems = computed(() => {
       const base = baseBriefMap.value.get(Number(banner.newsId)) || {}
       return {
         id: banner.newsId || base.id,
-        title: banner.title,
+        title: base.title || banner.title,
         summary: banner.subtitle || base.summary,
-        coverImage: banner.imageUrl || base.coverImage,
+        coverImage: base.coverImage || banner.imageUrl,
         sourceName: banner.sourceName || base.sourceName,
         publishTime: base.publishTime,
         categoryName: base.categoryName,
@@ -624,6 +625,7 @@ onBeforeUnmount(stopCarousel)
 .rank-item { width: 100%; padding: 8px 5px; border: none; border-bottom: 1px solid rgba(255,255,255,.08); background: transparent; display: flex; align-items: flex-start; gap: 9px; color: inherit; text-align: left; cursor: pointer; }
 .rank-item:hover { background: rgba(255,255,255,.06); }
 .rank-no { flex-shrink: 0; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #cbd5e1; font-size: 11px; font-weight: 800; }
+.rank-thumb { width: 46px; height: 32px; flex-shrink: 0; border-radius: 5px; object-fit: cover; background: rgba(255,255,255,.08); }
 .rank-no.n1 { background: #dc2626; color: #fff; } .rank-no.n2 { background: #f59e0b; color: #fff; } .rank-no.n3 { background: #eab308; color: #422006; }
 .rank-info { min-width: 0; flex: 1; }
 .rank-info strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #f8fafc; font-size: 12px; font-weight: 600; line-height: 1.45; }

@@ -2,7 +2,9 @@ package com.pengsisi.newseventbackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pengsisi.newseventbackend.entity.CarouselBanner;
+import com.pengsisi.newseventbackend.entity.News;
 import com.pengsisi.newseventbackend.mapper.CarouselBannerMapper;
+import com.pengsisi.newseventbackend.mapper.NewsMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -14,6 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CarouselBannerService {
     private final CarouselBannerMapper bannerMapper;
+    private final NewsMapper newsMapper;
 
     public List<CarouselBanner> listActive(int limit) {
         LocalDateTime now = LocalDateTime.now();
@@ -35,9 +38,18 @@ public class CarouselBannerService {
     }
 
     public CarouselBanner save(CarouselBanner banner, Long userId) {
-        if (!StringUtils.hasText(banner.getTitle()) || !StringUtils.hasText(banner.getImageUrl())) {
-            throw new com.pengsisi.newseventbackend.common.BizException(400, "轮播标题和图片不能为空");
+        if (banner.getNewsId() == null) {
+            throw new com.pengsisi.newseventbackend.common.BizException(400, "轮播必须关联新闻");
         }
+        News linked = newsMapper.selectById(banner.getNewsId());
+        if (linked == null || !"published".equals(linked.getStatus())) {
+            throw new com.pengsisi.newseventbackend.common.BizException(400, "轮播关联新闻不存在或尚未发布");
+        }
+        if (!StringUtils.hasText(linked.getCoverImage())) {
+            throw new com.pengsisi.newseventbackend.common.BizException(400, "关联新闻缺少封面图");
+        }
+        banner.setTitle(linked.getTitle());
+        banner.setImageUrl(linked.getCoverImage());
         if (banner.getId() == null) {
             banner.setCreateBy(userId);
             bannerMapper.insert(banner);

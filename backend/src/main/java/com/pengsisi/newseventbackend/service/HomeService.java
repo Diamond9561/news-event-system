@@ -71,9 +71,9 @@ public class HomeService {
             News linked = banner.getNewsId() == null ? null : newsMapper.selectById(banner.getNewsId());
             if (linked == null || !"published".equals(linked.getStatus())) continue;
             NewsBriefVO brief = newsService.toBrief(linked);
-            brief.setTitle(banner.getTitle());
+            brief.setTitle(linked.getTitle());
             brief.setSummary(banner.getSubtitle());
-            brief.setCoverImage(banner.getImageUrl());
+            brief.setCoverImage(linked.getCoverImage());
             brief.setSourceName(banner.getSourceName());
             bannerBriefs.add(brief);
         }
