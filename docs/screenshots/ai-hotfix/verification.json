@@ -1,0 +1,568 @@
+{
+  "rootCause": "Vue scoped CSS compiled :global(body.ai-chat-open) .back-to-top into body.ai-chat-open, hiding the whole body when AI chat opened.",
+  "fix": "Moved body.ai-chat-open .back-to-top into an unscoped style block so only the back-to-top button is hidden.",
+  "localStorageCases": [
+    {
+      "test": "fresh",
+      "bodyOpacity": "1",
+      "panelVisible": true,
+      "errors": 0
+    },
+    {
+      "test": "stale-button",
+      "bodyOpacity": "1",
+      "panelVisible": true,
+      "errors": 0
+    },
+    {
+      "test": "stale-both",
+      "bodyOpacity": "1",
+      "panelVisible": true,
+      "errors": 0
+    },
+    {
+      "test": "malformed",
+      "bodyOpacity": "1",
+      "panelVisible": true,
+      "errors": 0
+    }
+  ],
+  "roles": [
+    {
+      "role": "admin",
+      "answer": {
+        "text": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "mode": "本地模拟",
+        "model": "local-v1",
+        "citations": 5,
+        "error": ""
+      },
+      "bodyOpacity": "1",
+      "dragMoved": true,
+      "dragInViewport": true,
+      "positionPersisted": true,
+      "errors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/stream",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/stats",
+          "status": 200
+        }
+      ],
+      "siteSmoke": [
+        {
+          "route": "/",
+          "textLength": 7168,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/news",
+          "textLength": 3104,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/category/1",
+          "textLength": 1426,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/news/1",
+          "textLength": 2000,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/events/1",
+          "textLength": 2431,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/profile",
+          "textLength": 676,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/dashboard",
+          "textLength": 502,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/users",
+          "textLength": 629,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/logs",
+          "textLength": 875,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/operations",
+          "textLength": 1478,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/access",
+          "textLength": 1518,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/ai-stats",
+          "textLength": 3101,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/sources",
+          "textLength": 1140,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/tags",
+          "textLength": 2027,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/categories",
+          "textLength": 760,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        }
+      ]
+    },
+    {
+      "role": "editor",
+      "answer": {
+        "text": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "mode": "本地模拟",
+        "model": "local-v1",
+        "citations": 5,
+        "error": ""
+      },
+      "bodyOpacity": "1",
+      "dragMoved": true,
+      "dragInViewport": true,
+      "positionPersisted": true,
+      "errors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/stream",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        }
+      ],
+      "siteSmoke": [
+        {
+          "route": "/admin/editor",
+          "textLength": 507,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/news",
+          "textLength": 1268,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/events",
+          "textLength": 2110,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/profile",
+          "textLength": 695,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        }
+      ]
+    },
+    {
+      "role": "reviewer",
+      "answer": {
+        "text": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "mode": "本地模拟",
+        "model": "local-v1",
+        "citations": 5,
+        "error": ""
+      },
+      "bodyOpacity": "1",
+      "dragMoved": true,
+      "dragInViewport": true,
+      "positionPersisted": true,
+      "errors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/stream",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        }
+      ],
+      "siteSmoke": [
+        {
+          "route": "/admin/review",
+          "textLength": 794,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/admin/operations",
+          "textLength": 1455,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/profile",
+          "textLength": 690,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        }
+      ]
+    },
+    {
+      "role": "analyst",
+      "answer": {
+        "text": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "mode": "本地模拟",
+        "model": "local-v1",
+        "citations": 5,
+        "error": ""
+      },
+      "bodyOpacity": "1",
+      "dragMoved": true,
+      "dragInViewport": true,
+      "positionPersisted": true,
+      "errors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/stream",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        }
+      ],
+      "siteSmoke": [
+        {
+          "route": "/admin/analytics",
+          "textLength": 3606,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/profile",
+          "textLength": 684,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "answer": {
+        "text": "基于站内已发布新闻，我检索到 5 条相关信息：\n1. [数据资源“入表”：制造与能源数据可按规定计入资产]：财政部《企业数据资源相关会计处理暂行规定》自2024年1月1日施行；2024年全国数据企业超过40万家，数据产业规模5.86万亿元，较“十三五”末增长117%。 [1]\n2. [青海盐湖碳酸锂产能突破15万吨，塔拉滩光伏板下养起羊群]：2024年青海碳酸锂产能突破15万吨、产值超过300亿元，已探明锂资源储量占全国80%以上。海南州塔拉滩光伏产业园规划面积609平方公里，2022年起探索光伏治沙与生态畜牧业结合，板下放牧藏羊 [2]\n3. [新能源汽车年产1662.6万辆，国内新车销量占比过半]：2025年中国新能源汽车产销分别完成1662.6万辆和1649万辆，同比分别增长29%和28.2%，国内新车销量占比达50.8%；截至2025年底，全国电动汽车充电设施（枪）达2009.2万个 [3]\n4. [中国宣布2035年温室气体净排放较峰值下降7%-10%，COP30通过贝伦一揽子成果]：2025年9月24日，习近平主席在联合国气候变化峰会视频致辞中宣布中国2035年国家自主贡献，提出全经济范围温室气体净排放比峰值下降7%-10%。同年11月，COP30在巴西贝伦通过贝伦一揽子 [4]\n5. [社区广场来了健康机器人，县域医共体让乡镇卫生院连上县医院]：截至2024年8月，全国已有2100多个县建立紧密型县域医共体。2023年6月底，重点人群家庭医生签约覆盖率超过70%；截至2025年9月，95%以上村卫生室纳入医保。 [5]\n以上内容由系统检索整理，AI 生成，请人工核实。",
+        "mode": "本地模拟",
+        "model": "local-v1",
+        "citations": 5,
+        "error": ""
+      },
+      "bodyOpacity": "1",
+      "dragMoved": true,
+      "dragInViewport": true,
+      "positionPersisted": true,
+      "errors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/stream",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18080/api/ai/chat/sessions",
+          "status": 200
+        }
+      ],
+      "siteSmoke": [
+        {
+          "route": "/",
+          "textLength": 7162,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/news",
+          "textLength": 3174,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/category/1",
+          "textLength": 1420,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/news/1",
+          "textLength": 1994,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/events/1",
+          "textLength": 2429,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/profile",
+          "textLength": 679,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        },
+        {
+          "route": "/favorites",
+          "textLength": 780,
+          "bodyOpacity": "1",
+          "bodyVisibility": "visible",
+          "appChildren": 1,
+          "horizontalOverflow": false
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "requests": [],
+  "apiResponses": [
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/stats",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/stream",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:18080/api/ai/chat/sessions",
+      "status": 200
+    }
+  ]
+}
