@@ -69,7 +69,7 @@
         </div>
         <div class="footer-bottom">
           <span>课程项目声明：页面内容为课程演示数据，配图为演示配图，不代表具体文章原文。</span>
-          <span>Spring Boot 3 + Vue 3 · v1.4 · 课程项目演示</span>
+          <span>Spring Boot 3 + Vue 3 · v1.5.2 · 课程项目演示</span>
         </div>
       </div>
     </footer>

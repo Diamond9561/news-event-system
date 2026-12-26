@@ -1,4 +1,8 @@
 {
+  "versionLabels": {
+    "footer": "Spring Boot 3 + Vue 3 · v1.5.2 · 课程项目演示",
+    "profile": "v1.5.2"
+  },
   "titleStyle": {
     "color": "rgb(96, 98, 102)",
     "tdColor": "rgb(96, 98, 102)",

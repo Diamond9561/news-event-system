@@ -131,6 +131,7 @@ try {
   await loginAs('editor')
   await goto('/profile?section=works&workTab=rejected', 1000)
   await waitFor('document.querySelector(".work-title-link")', 15000, '我的稿件标题')
+  checks.versionLabels = await evaluate('({ footer:document.querySelector(".footer-bottom span:last-child")?.textContent.trim() || "", profile:[...document.querySelectorAll(".el-tag")].map((item)=>item.textContent.trim()).find((text)=>text.startsWith("v1.")) || "" })')
   checks.titleStyle = await evaluate('(() => { const link=document.querySelector(".work-title-link"); const td=link.closest("td"); const a=getComputedStyle(link), b=getComputedStyle(td); return { color:a.color, tdColor:b.color, weight:a.fontWeight, tdWeight:b.fontWeight, backgroundSize:a.backgroundSize, text:link.textContent.trim() }; })()')
   const titlePoint = await evaluate('(() => { const r=document.querySelector(".work-title-link").getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()')
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: titlePoint.x, y: titlePoint.y })
@@ -199,7 +200,7 @@ try {
   await screenshot('admin-analytics-backtop.png')
 
   // 全站 245 个最终图片引用全部通过浏览器解码为 1280x720
-  const auditCsv = await fs.readFile(path.join(ROOT, 'docs', 'v1.5.1全量图片核对清单.csv'), 'utf8')
+  const auditCsv = await fs.readFile(path.join(ROOT, 'docs', 'v1.5.2全量图片核对清单.csv'), 'utf8')
   const names = [...new Set([...auditCsv.matchAll(/(?:news|event|banner)-\d+\.webp/g)].map((match) => match[0]))]
   checks.newImageSizes = await evaluate('(async () => { const names=' + JSON.stringify(names) + '; const results=await Promise.all(names.map((name)=>new Promise((resolve)=>{const img=new Image();img.onload=()=>resolve({name,width:img.naturalWidth,height:img.naturalHeight,ok:img.naturalWidth===1280&&img.naturalHeight===720});img.onerror=()=>resolve({name,width:0,height:0,ok:false});img.src="/images/demo/"+name;}))); return {total:results.length,bad:results.filter((x)=>!x.ok)}; })()')
 

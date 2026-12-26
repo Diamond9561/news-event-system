@@ -7,7 +7,7 @@
           <p class="page-desc">{{ roleDescription }}</p>
         </div>
         <div class="header-tags">
-          <el-tag type="info" effect="plain">v1.4</el-tag>
+          <el-tag type="info" effect="plain">v1.5.2</el-tag>
           <el-tag type="primary" effect="plain">{{ roleName }}</el-tag>
         </div>
       </div>

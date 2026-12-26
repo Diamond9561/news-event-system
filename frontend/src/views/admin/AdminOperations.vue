@@ -2,7 +2,7 @@
   <div class="ops-page" v-loading="loading">
     <div class="page-intro">
       <div><h2>内容与系统运营</h2><p>统一处理评论、举报、公告、轮播、字典、敏感词、反馈和备份；所有操作受角色权限表约束。</p></div>
-      <div class="intro-badges"><span>角色：{{ userStore.roleCode }}</span><span>v1.4 运营中心</span></div>
+      <div class="intro-badges"><span>角色：{{ userStore.roleCode }}</span><span>v1.5.2 运营中心</span></div>
     </div>
 
     <el-tabs v-model="activeTab" class="ops-tabs" @tab-change="handleTabChange">
@@ -248,7 +248,7 @@ function openReply(row) { feedbackTarget.value = row; Object.assign(replyForm, {
 async function submitReply() { if (!replyForm.replyContent.trim()) return ElMessage.warning('请填写回复内容'); try { await replyFeedback(feedbackTarget.value.id, replyForm); feedbackVisible.value=false; ElMessage.success('回复已发送并通知用户'); await loadFeedback() } catch (e) { ElMessage.error(e.response?.data?.message || '回复失败') } }
 
 function openBackupDetail(row) { backupTarget.value = row; backupDetailVisible.value = true }
-async function runBackup() { backupLoading.value = true; try { const res = await triggerBackup('v1.4 运营中心手动备份'); ElMessage.success(`备份已生成：${res.result?.backupName || ''}`); await loadBackups() } catch (e) { ElMessage.error(e.response?.data?.message || '备份失败') } finally { backupLoading.value = false } }
+async function runBackup() { backupLoading.value = true; try { const res = await triggerBackup('v1.5.2 运营中心手动备份'); ElMessage.success(`备份已生成：${res.result?.backupName || ''}`); await loadBackups() } catch (e) { ElMessage.error(e.response?.data?.message || '备份失败') } finally { backupLoading.value = false } }
 
 onMounted(async () => { try { const res = await getDicts('announcement_type'); typeDicts.value = res.result || [] } catch (e) {} await loadActive() })
 </script>

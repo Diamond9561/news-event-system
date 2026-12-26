@@ -3,7 +3,7 @@
     <aside class="sidebar" :class="{ collapsed: collapsed }" :style="{ width: collapsed ? '68px' : '232px' }">
       <div class="sidebar-brand" @click="router.push('/')">
         <span class="brand-badge">N</span>
-        <div v-if="!collapsed"><strong>新闻事件管理系统</strong><small>后台管理 · v1.4</small></div>
+        <div v-if="!collapsed"><strong>新闻事件管理系统</strong><small>后台管理 · v1.5.2</small></div>
       </div>
 
       <el-menu :default-active="activeMenu" class="sidebar-menu" :collapse="collapsed" background-color="transparent" text-color="rgba(255,255,255,.78)" active-text-color="#ffffff" router>

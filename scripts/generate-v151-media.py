@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the 81 unique v1.5.1 news/event/banner illustrations locally.
+"""Generate the 81 unique v1.5.2 news/event/banner illustrations locally.
 
 This script is optional project tooling. It uses an installed CUDA-capable
 PyTorch and diffusers environment, downloads a public Stable Diffusion XL
@@ -109,7 +109,7 @@ PROMPTS: dict[str, str] = {
     "banner-008.webp": "modular space station in low Earth orbit with solar arrays and the curved blue Earth below, clean unmarked hardware",
 }
 
-# Existing published assets that failed the v1.5.1 content audit: visible
+# Existing published assets that failed the v1.5.2 content audit: visible
 # flags/brands/bib numbers, unrelated subjects, or captions that did not match
 # the headline.  These replace the old files one-for-one and remain unique.
 EXTRA_PROMPTS: dict[str, str] = {
@@ -344,7 +344,13 @@ RETRY6_PROMPTS: dict[str, str] = {
     "news-146.webp": "top-down centered close-up of one spherical soccer ball with black pentagons and white hexagons on empty grass, association football, the ball is the only object, no people, feet, shoes, text, logos or graphics",
 }
 
-ALL_PROMPTS = {**PROMPTS, **EXTRA_PROMPTS, **RETRY_PROMPTS, **RETRY2_PROMPTS, **RETRY3_PROMPTS, **RETRY4_PROMPTS, **RETRY5_PROMPTS, **RETRY6_PROMPTS}
+RETRY7_PROMPTS: dict[str, str] = {
+    "banner-008.webp": "Chinese Tiangong-style modular space station in low Earth orbit, three cylindrical lab modules forming a compact T shape, docked Shenzhou and Tianzhou spacecraft, solar arrays extended, curved blue Earth below, clean unmarked white hardware, no flags, logos or text",
+    "news-176.webp": "Chinese Tiangong-style crewed space station photographed from a different angle above Earth, compact T-shaped three-module configuration with Tianhe core, Wentian and Mengtian labs, docked spacecraft and solar arrays, no long truss, no flags, logos or text",
+    "news-069.webp": "close-up still life of traditional Chinese calligraphy brushes resting on a bamboo brush rack beside a carved inkstone and ink stick, blank rice paper blurred at the lower edge, wooden desk, no visible writing, characters, letters, seals, logos or text",
+}
+
+ALL_PROMPTS = {**PROMPTS, **EXTRA_PROMPTS, **RETRY_PROMPTS, **RETRY2_PROMPTS, **RETRY3_PROMPTS, **RETRY4_PROMPTS, **RETRY5_PROMPTS, **RETRY6_PROMPTS, **RETRY7_PROMPTS}
 
 
 def main() -> None:

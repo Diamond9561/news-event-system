@@ -233,4 +233,4 @@ v1.4 Compose 自动创建 `backend_uploads`、`backend_backups` 持久卷；Ngin
 docker exec news-event-mysql mysql -uroot -p<root密码> -N news_event -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='news_event'; SELECT status,COUNT(*) FROM news GROUP BY status; SELECT COUNT(DISTINCT cover_image),COUNT(*) FROM news WHERE status='published';"
 ```
 
-预期：表数量 40；新闻状态 `published 82 / offline 30 / pending 7 / draft 7 / rejected 4`；已发布新闻 82 条、唯一封面 82 张。访问 `http://localhost:18080`，页脚与个人中心版本号为 `v1.4`，后台可见“运营管理”“菜单与权限”“AI 调用统计”。
+预期：表数量 40；新闻状态 `published 82 / offline 30 / pending 7 / draft 7 / rejected 4`；已发布新闻 82 条、唯一封面 82 张。访问 `http://localhost:18080`，页脚与个人中心版本号为 `v1.5.2`，后台可见“运营管理”“菜单与权限”“AI 调用统计”。
